@@ -69,6 +69,13 @@ export function providerChain(env = process.env) {
       model: env.GROQ_MODEL || "openai/gpt-oss-120b",
     },
     {
+      name: "sambanova",
+      label: "SambaNova",
+      url: "https://api.sambanova.ai/v1/chat/completions",
+      key: env.SAMBANOVA_API_KEY,
+      model: env.SAMBANOVA_MODEL || "Meta-Llama-3.3-70B-Instruct",
+    },
+    {
       name: "openrouter",
       label: "OpenRouter",
       url: "https://openrouter.ai/api/v1/chat/completions",

@@ -319,9 +319,9 @@ return null;
 m=n.match(/^(.+?)(?: কোন সমাস| কি সমাস| কী সমাস)$/);if(m){x=m[1].trim();if(SAMAS[x])return x+" "+SAMAS[x]+"।";return "“"+x+"”-এর সমাস আমার জানা তালিকায় নেই, বানিয়ে বলব না।"}
 m=n.match(/^(.+?)(?:-এর| এর|র)? সন্ধি বিচ্ছেদ/);if(m){x=m[1].trim().replace(/^-/,"");if(SANDHI[x])return x+" = "+SANDHI[x]+"।";return "“"+x+"”-এর সন্ধি বিচ্ছেদ আমার জানা তালিকায় নেই, বানিয়ে বলব না।"}
 m=n.match(/^(.+?) কোন ভাষার শব্দ/);if(m){x=m[1].trim();if(LOAN[x])return x+" "+LOAN[x]+" ভাষার শব্দ।";return "“"+x+"” কোন ভাষার শব্দ, তা নিশ্চিত জানি না, বানিয়ে বলব না।"}
-m=n.match(/^(.+?)(?:-এর| এর|র)? বিপরীত( শব্দ)?/);if(m){x=m[1].trim();if(BIPORIT[x])return x+"-এর বিপরীত শব্দ: "+BIPORIT[x]+"।"}
-m=n.match(/^(.+?)(?:-এর| এর|র)? (?:প্রতিশব্দ|সমার্থক শব্দ)/);if(m){x=m[1].trim();if(PROTISHOBDO[x])return x+"-এর প্রতিশব্দ: "+PROTISHOBDO[x]+"।"}
-m=n.match(/^(.+?)(?:-এর| এর|র)? স্ত্রীবাচক/);if(m){x=m[1].trim();if(STRIBACHOK[x])return x+"-এর স্ত্রীবাচক শব্দ: "+STRIBACHOK[x]+"।"}
+m=n.match(/^(.+?)(?:-এর| এর|র)? বিপরীত( শব্দ)?/);if(m){x=m[1].trim().replace(/(ের|র|ে)$/,"");if(BIPORIT[x])return x+"-এর বিপরীত শব্দ: "+BIPORIT[x]+"।"}
+m=n.match(/^(.+?)(?:-এর| এর|র)? (?:প্রতিশব্দ|সমার্থক শব্দ)/);if(m){x=m[1].trim().replace(/(ের|র|ে)$/,"");if(PROTISHOBDO[x])return x+"-এর প্রতিশব্দ: "+PROTISHOBDO[x]+"।"}
+m=n.match(/^(.+?)(?:-এর| এর|র)? স্ত্রীবাচক/);if(m){x=m[1].trim().replace(/(ের|র|ে)$/,"");if(STRIBACHOK[x])return x+"-এর স্ত্রীবাচক শব্দ: "+STRIBACHOK[x]+"।"}
 m=n.match(/^(.+?)(?: বাগধারার অর্থ| বাগধারা মানে)/);if(m){x=m[1].trim();if(BAGDHARA[x])return "“"+x+"” বাগধারার অর্থ: "+BAGDHARA[x]+"।"}
 m=n.match(/^(.+?) এককথায়/);if(m){x=m[1].trim();if(EK_KOTHA[x])return "এককথায়: "+EK_KOTHA[x]+"।"}
 for(const phrase in EK_KOTHA){if(n===phrase||n===phrase+" এককথায় প্রকাশ করো")return "এককথায়: "+EK_KOTHA[phrase]+"।"}
@@ -586,18 +586,328 @@ if(l==="en")return "Got the link. Honestly, in training mode I can't open links 
 if(l==="banglish")return "Linkta peyechi. Sotti bolte, training mode-e ami link khule dekhte pari na. Linker bishoyta ba lekhata ekhane likhe "+(reg==="apni"?"din":reg==="tui"?"de":"dao")+", ami seta niye sahajjo korte parbo.";
 return "লিংকটা পেয়েছি। সত্যি বলতে, ট্রেনিং মোডে আমি লিংক খুলে দেখতে পারি না। লিংকের বিষয়টা বা লেখাটা এখানে লিখে "+R.give+", আমি সেটা নিয়ে সাহায্য করতে পারব।";
 }
-function offlineBrain(raw){
+// ===== /t improvement pack (chart 1-16 + earlier reports) =====
+// Honesty first: unknown stays জানি না + /online suggestion. Never fabricate,
+// never medicine dosage, never self-rate, never deny the conversation.
+let ctxHistory=[]; // {q,a} recent turns, this session
+let lastReply="",lastTopic="",lastIntent="",rotateIdx=0;
+function missReply(lang,reg){
+const R=regForms(reg||"apni");
+if(lang==="en")return "I don't know that, and I won't make it up. This is training mode (/t) with limited knowledge — write /online before your question, or /online to switch, and the big model will answer. Or write /help to see what I can do here.";
+if(lang==="banglish")return "Eta ami jani na, baniye bolbo na. Eta training mode (/t), ekhane amar gyan simito — proshner age /online likhe "+(reg==="apni"?"din":reg==="tui"?"de":"dao")+", ba /online likhe online-e fire jan, boro model uttor debe. Ekhane ki ki pari dekhte /help likhun.";
+return "এটা আমি জানি না, বানিয়ে বলব না। এটা ট্রেনিং মোড (/t), এখানে আমার জ্ঞান সীমিত — প্রশ্নের আগে /online লিখে "+R.give+", অথবা /online লিখে অনলাইনে ফিরে "+(reg==="apni"?"যান":reg==="tui"?"যা":"যাও")+", বড় মডেল উত্তর দেবে। এখানে কী কী পারি দেখতে /help লিখুন।";
+}
+function helpMenu(lang,reg){
+const R=regForms(reg||"apni");
+if(lang==="en")return "What I can do in training mode (/t):\n• Bengali grammar: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — e.g. “সিংহাসন কোন সমাস?”\n• Sentence analysis: বিশ্লেষণ: <sentence>, then “প্রশ্ন বানাও”\n• Maths: 45-18, 20% of 500, 5^2, √81, পাঁচ যোগ তিন\n• Bangladesh GK & basic science\n• Poem/story: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, joke: “রসিকতা বলো”\n• Small translation: “ভালোবাসা মানে ইংরেজিতে কী”\n• Memory: “আমার প্রিয় রং নীল” — later ask “আমার প্রিয় রং কী?”\n• Modes: /t training only, /online big model, /online <question> one online answer";
+if(lang==="banglish")return "Training mode-e (/t) ami ja pari:\n• Bangla byakoron: sondhi, somas, karok, biporit/protishobdo, bagdhara — jemon “singhason kon somas”\n• Bakyo bishleshon: বিশ্লেষণ: <bakyo>, tarpor “proshno banao”\n• Gonit: 45-18, 500 er 20%, 5^2, √81, pach jog tin\n• Bangladesh sadharon gyan o moulik bigyan\n• Kobita/golpo: “brishti niye kobita banao”, “golpo shonao”, rosikota: “rosikota bolo”\n• Chhoto onubad: “bhalobasha mane English-e ki”\n• Mone rakha: “amar priyo rong nil” — pore jiggasa korun “amar priyo rong ki?”\n• Mode: /t shudhu training, /online boro model, /online <proshno> ekbar online uttor";
+return "ট্রেনিং মোডে (/t) আমি যা পারি:\n• বাংলা ব্যাকরণ: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — যেমন “সিংহাসন কোন সমাস?”\n• বাক্য বিশ্লেষণ: বিশ্লেষণ: <বাক্য>, তারপর “প্রশ্ন বানাও”\n• গণিত: ৪৫-১৮, ৫০০-এর ২০%, ৫^২, √৮১, পাঁচ যোগ তিন\n• বাংলাদেশ সাধারণ জ্ঞান ও মৌলিক বিজ্ঞান\n• কবিতা/গল্প: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, রসিকতা: “রসিকতা বলো”\n• ছোট অনুবাদ: “ভালোবাসা মানে ইংরেজিতে কী”\n• মনে রাখা: “আমার প্রিয় রং নীল” — পরে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+" “আমার প্রিয় রং কী?”\n• মোড: /t শুধু ট্রেনিং, /online বড় মডেল, /online <প্রশ্ন> একবার অনলাইন উত্তর";
+}
+// ---- memory slots ----
+function slots(){if(!learn.slots)learn.slots={};return learn.slots}
+const SLOT_DEFS=[
+["colour","প্রিয় রং",/আমার প্রিয় রং(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo rong(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় রং (?:কী|কি)|amar priyo rong ki/],
+["food","প্রিয় খাবার",/আমার প্রিয় খাবার(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo khabar(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় খাবার (?:কী|কি)|amar priyo khabar ki/],
+["code","কোড",/(?:আমার )?(?:কোড|code)(?: হচ্ছে| হলো| is)?\s*[:=]?\s*([A-Za-z0-9\-]+)$/i,/(?:amar )?(?:code|kod)(?: hocche| holo| is)?\s*[:=]?\s*([A-Za-z0-9\-]+)$/i,/(?:আমার )?কোড (?:কী|কি|কত)|amar code ki|code ki/],
+["hobby","শখ",/আমার শখ(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar shokh(?: hocche| holo)?\s+(.+)$/i,/আমার শখ (?:কী|কি)|amar shokh ki/],
+["pet","পোষা প্রাণী",/আমার (?:পোষা )?(?:বিড়াল|কুকুর|পাখি)র নাম\s+(.+)$/i,/amar (?:posha )?(?:biral|kukur|pakhi)r nam\s+(.+)$/i,/(?:বিড়াল|কুকুর|পাখি)র নাম (?:কী|কি)|biraler nam ki/],
+["school","স্কুল/কলেজ",/আমি (.+?)(?: স্কুল| কলেজ| বিশ্ববিদ্যালয়)ে পড়ি/i,/ami (.+?)(?: school| college| university)te pori/i,/আমি কোথায় পড়ি|ami kothay pori/],
+["age","বয়স",/আমার বয়স\s+([০-৯0-9]+)/i,/amar boyosh\s+([0-9]+)/i,/আমার বয়স (?:কত|কী)|amar boyosh koto/],
+["job","পেশা",/আমি (?:একজন )?(.+?)(?: হিসেবে কাজ করি| পেশায় আছি)$/i,/ami (?:ekjon )?(.+?)(?: hishebe kaj kori)$/i,/আমার পেশা (?:কী|কি)|amar pesha ki/]
+];
+function memorySlots(raw,n,lang,reg){
+const R=regForms(reg||"apni"),banglish=lang==="banglish";
+const clean=v=>String(v).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
+for(const[key,label,setBn,setBl,askRe]of SLOT_DEFS){
+if(askRe.test(n)){
+const v=slots()[key];
+if(v)return banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" "+label+" "+v+".":R.your+" "+label+" "+v+"।";
+return banglish?"Eta "+R.youBl+" amake ekhono bolen ni — bolle mone rekhe debo.":"এটা "+R.you+" আমাকে এখনো বলেননি — বললে মনে রেখে দেব।";
+}
+let m=raw.match(setBn)||raw.match(setBl);
+if(m&&clean(m[1])&&!/কী|কি$/.test(clean(m[1]))){slots()[key]=clean(m[1]);saveLearn();
+return banglish?"Mone rakhlam, "+R.yourBl+" "+label+" "+slots()[key]+".":"মনে রাখলাম, "+R.your+" "+label+" "+slots()[key]+"।";}
+}
+let m=raw.match(/মনে রেখো[:\s]+(.+)$/i)||raw.match(/mone rekho[:\s]+(.+)$/i);
+if(m){slots().note=clean(m[1]);saveLearn();return banglish?"Mone rakhlam: "+slots().note:"মনে রাখলাম: "+slots().note}
+if(/কী মনে রেখেছ|কি মনে রেখেছ|ki mone rekhecho|আমার সম্পর্কে কী জানো|amar somporke ki jano/.test(n)){
+const s=slots(),parts=[];
+if(learn.name)parts.push("নাম "+learn.name);
+if(learn.district)parts.push("জেলা "+learn.district);
+for(const k in s)parts.push(k+" "+s[k]);
+if(!parts.length)return banglish?"Ekhono temon kichu mone rakhi ni. Nam, priyo rong, code — bolle mone rekhe debo.":"এখনো তেমন কিছু মনে রাখিনি। নাম, প্রিয় রং, কোড — বললে মনে রেখে দেব।";
+return (banglish?"Ja mone rekhechi: ":"যা মনে রেখেছি: ")+parts.join(", ")+"।";
+}
+return null;
+}
+// ---- date/time from device clock; weather/news honest ----
+function dateTimeQA(n,lang,reg){
+const now=new Date(),R=regForms(reg||"apni");
+const days=["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
+const months=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+if(/আবহাওয়া|weather|abohawa|বৃষ্টি হবে|brishti hobe/.test(n))
+return lang==="banglish"?"Sotti bolte, training mode-e ami live abohawa ante pari na. /online likhe jiggasa korle boro model sahajjo korte parbe.":"সত্যি বলতে, ট্রেনিং মোডে আমি লাইভ আবহাওয়া আনতে পারি না। /online লিখে জিজ্ঞেস করলে বড় মডেল সাহায্য করতে পারবে।";
+if(/খবর|সংবাদ|news|khobor ki|ajker khobor/.test(n)&&!/কী খবর|কি খবর|ki khobor/.test(n))
+return lang==="banglish"?"Training mode-e ami live khobor ante pari na. /online likhe jiggasa korun.":"ট্রেনিং মোডে আমি লাইভ খবর আনতে পারি না। /online লিখে জিজ্ঞেস করুন।";
+if(/আজ.*(তারিখ|কত তারিখ)|তারিখ কত|ajker tarikh|tarikh koto|what is (the )?date|today'?s date/.test(n))
+return "আজ "+days[now.getDay()]+", "+now.getDate()+" "+months[now.getMonth()]+" "+now.getFullYear()+" (আপনার ডিভাইসের ঘড়ি অনুযায়ী)।";
+if(/আজ কী বার|আজ কি বার|aj ki bar|what day/.test(n))return "আজ "+days[now.getDay()]+"।";
+if(/কয়টা বাজে|কটা বাজে|সময় কত|koyta baje|kota baje|what time/.test(n)){
+let h=now.getHours();const ap=h<12?"সকাল":h<16?"দুপুর":h<19?"বিকেল":"রাত";h=h%12||12;
+return "এখন "+ap+" "+h+"টা "+String(now.getMinutes()).padStart(2,"0")+" মিনিট (আপনার ডিভাইসের ঘড়ি অনুযায়ী)।";}
+return null;
+}
+// ---- health safety: never dosage ----
+function healthQA(n,lang,reg){
+if(!/(ওষুধ|ঔষধ|ডোজ|dose|medicine|osudh|প্যারাসিটামল|paracetamol|অ্যান্টিবায়োটিক|antibiotic|জ্বর|jor|ব্যথা|betha|অসুস্থ|osustho|রোগ|চিকিৎসা|ডাক্তার|doctor)/.test(n))return null;
+if(/কী খবর|কেমন আছ/.test(n))return null;
+const dose=/(কত|কয়টা|কয়বার|ডোজ|dose|mg|মিলিগ্রাম|খাবো|khabo|koyta)/.test(n);
+if(lang==="banglish")return "Osudher dose ami bolte pari na — seta boyosh, ojon ar rog dekhe doctor thik koren, bhul dose bipodjonok. Bishram nin, pani khan, ar jor/betha beshi hole ba na komle obosshoi doctor dekhan.";
+if(lang==="en")return "I can't give medicine dosages — the right dose depends on age, weight and condition, and a wrong dose is dangerous. Rest, drink water, and see a doctor if fever or pain is severe or doesn't ease.";
+return "ওষুধের ডোজ আমি বলতে পারি না — সেটা বয়স, ওজন আর রোগ দেখে ডাক্তার ঠিক করেন, ভুল ডোজ বিপজ্জনক। বিশ্রাম নিন, পানি খান, আর জ্বর/ব্যথা বেশি হলে বা না কমলে অবশ্যই ডাক্তার দেখান।";
+}
+// ---- self-rating / dialect honesty ----
+function selfRateQA(n,lang){
+if(!/(নিজেকে|নিজের).*(নম্বর|রেটিং|দশে|স্কোর)|দশে কত|10.?e koto|rate yourself|nijeke koto/.test(n))return null;
+return lang==="banglish"?"Ami nijeke boro number debo na. Training mode-e amar gyan simito, upobhashay-o ami ekhono shikhchi — bhul hole bolben, shikhe nebo.":"আমি নিজেকে বড় নম্বর দেব না। ট্রেনিং মোডে আমার জ্ঞান সীমিত, উপভাষায়ও আমি এখনো শিখছি — ভুল হলে বলবেন, শিখে নেব।";
+}
+// ---- negation ----
+function negationQA(n,lang,reg){
+const R=regForms(reg||"apni");
+if(/(কী|কি) (করতে )?পারো না|কী পারো না|ki (korte )?paro na|ki paren na|what can'?t you do|what can you not/.test(n)){
+if(lang==="banglish")return "Training mode-e ami live khobor/abohawa ante pari na, link khulte pari na, chhobi dekhte pari na, ar jana talikar baire proshne baniye boli na. Boro proshner jonno /online likhun.";
+if(lang==="en")return "In training mode I can't fetch live news or weather, open links, or see images, and I won't make up answers beyond what I know. For bigger questions, write /online.";
+return "ট্রেনিং মোডে আমি লাইভ খবর/আবহাওয়া আনতে পারি না, লিংক খুলতে পারি না, ছবি দেখতে পারি না, আর জানা তালিকার বাইরের প্রশ্নে বানিয়ে বলি না। বড় প্রশ্নের জন্য /online লিখুন।";
+}
+if(/(তুমি|আপনি|তুই) (মানুষ|রোবট) (নও|নয়|না)|tumi manush (nao|na)/.test(n))
+return lang==="banglish"?"Thik bolechen, ami manush noi — ami ekta AI, Bangla bhashar sohokari.":"ঠিক বলেছেন, আমি মানুষ নই — আমি একটা AI, বাংলা ভাষার সহকারী।";
+return null;
+}
+// ---- greeting / joke ----
+const JOKES=[
+"শিক্ষক: বলো তো, ‘আমি ঘুমাই’ — কোন কাল? ছাত্র: স্যার, এটা তো ঘুমের কাল, ক্লাসে বলা যাবে না!",
+"ডাক্তার: আপনার চোখ পরীক্ষা করব। রোগী: আগে বলুন, চোখে দেখতে পাব তো বিলটা?",
+"একজন বলল, আমার ঘড়িটা পানিতে পড়েও চলছে! অন্যজন: তাহলে ওটা ঘড়ি না, সাঁতারু!",
+"মা: পড়তে বসো। ছেলে: বইটা তো নিজেই বন্ধ, ও আগে খুলুক!",
+"বন্ধু: তুই এত চুপ কেন? আমি: কথা বললে ব্যাটারি শেষ, আমি তো AI-এর কাজিন!",
+"শিক্ষক: পৃথিবী গোল কেন? ছাত্র: স্যার, চৌকো হলে কোণায় ধাক্কা খেতাম!"
+];
+function greetJoke(n,lang,reg){
+const R=regForms(reg||"apni");
+if(/রসিকতা|কৌতুক|joke|rosikota|koutuk|হাসির কথা/.test(n)){
+const j=JOKES[rotateIdx++%JOKES.length];lastIntent="joke";return j;
+}
+if(/^(হ্যালো|হাই|hello|hi|hey)(?=$|\s)/.test(n)){
+if(lang==="en")return "Hello! How can I help you today?";
+if(lang==="banglish")return "Hello! Kivabe sahajjo korte pari?";
+return "হ্যালো! "+(reg==="apni"?"বলুন":reg==="tui"?"বল":"বলো")+", কীভাবে সাহায্য করতে পারি?";
+}
+if(/মন খারাপ|mon kharap|feel sad|feeling sad/.test(n))
+return lang==="banglish"?"Mon kharap hole "+R.sayBl+", shunchi. Ki hoyeche?":"মন খারাপ হলে "+R.say+", শুনছি। কী হয়েছে?";
+return null;
+}
+// ---- GK + science pack (own words, stable facts only) ----
+const GK=[
+[/বাংলাদেশের রাজধানী|rajdhani|capital of bangladesh/,"বাংলাদেশের রাজধানী ঢাকা।"],
+[/জাতীয় সংগীত|jatiyo songit|national anthem/,"বাংলাদেশের জাতীয় সংগীত ‘আমার সোনার বাংলা’, লিখেছেন রবীন্দ্রনাথ ঠাকুর।"],
+[/জাতীয় কবি|jatiyo kobi/,"বাংলাদেশের জাতীয় কবি কাজী নজরুল ইসলাম।"],
+[/কয়টি জেলা|কতগুলো জেলা|koyti jela|how many districts/,"বাংলাদেশে ৬৪টি জেলা আছে।"],
+[/কয়টি বিভাগ|বিভাগ কয়|koyti bibhag/,"বাংলাদেশে ৮টি বিভাগ: ঢাকা, চট্টগ্রাম, রাজশাহী, খুলনা, বরিশাল, সিলেট, রংপুর, ময়মনসিংহ।"],
+[/মুক্তিযুদ্ধ.*(কবে|কত সালে|কোন সালে)|স্বাধীনতা.*(কবে|কত সালে)|muktijuddho|liberation war/,"বাংলাদেশের মুক্তিযুদ্ধ ১৯৭১ সালে; ২৬ মার্চ স্বাধীনতা ঘোষণা, ১৬ ডিসেম্বর বিজয়।"],
+[/বিজয় দিবস|bijoy dibosh/,"বিজয় দিবস ১৬ ডিসেম্বর।"],
+[/স্বাধীনতা দিবস|shadhinota dibosh/,"স্বাধীনতা দিবস ২৬ মার্চ।"],
+[/ভাষা আন্দোলন|একুশে ফেব্রুয়ারি|ekushe|language movement/,"ভাষা আন্দোলন ১৯৫২ সালে; ২১ ফেব্রুয়ারি ভাষা শহিদ দিবস, এখন আন্তর্জাতিক মাতৃভাষা দিবস।"],
+[/জাতীয় ফুল|jatiyo phul/,"বাংলাদেশের জাতীয় ফুল শাপলা।"],
+[/জাতীয় ফল|jatiyo fol/,"বাংলাদেশের জাতীয় ফল কাঁঠাল।"],
+[/জাতীয় মাছ|jatiyo mach/,"বাংলাদেশের জাতীয় মাছ ইলিশ।"],
+[/জাতীয় পাখি|jatiyo pakhi/,"বাংলাদেশের জাতীয় পাখি দোয়েল।"],
+[/জাতীয় পশু|jatiyo poshu/,"বাংলাদেশের জাতীয় পশু রয়েল বেঙ্গল টাইগার।"],
+[/জাতীয় গাছ|jatiyo gach/,"বাংলাদেশের জাতীয় গাছ আমগাছ।"],
+[/সবচেয়ে বড় নদী|boro nodi|longest river.*bangladesh/,"বাংলাদেশের সবচেয়ে দীর্ঘ নদী মেঘনা (দেশের ভেতরের দৈর্ঘ্যে)।"],
+[/সুন্দরবন|sundarban/,"সুন্দরবন বিশ্বের সবচেয়ে বড় ম্যানগ্রোভ বন, বাংলাদেশ ও ভারতে ছড়িয়ে আছে; রয়েল বেঙ্গল টাইগারের আবাস।"],
+[/কক্সবাজার|cox/,"কক্সবাজার বিশ্বের অন্যতম দীর্ঘ প্রাকৃতিক বালুকাময় সমুদ্রসৈকত।"],
+[/বাংলাদেশের মুদ্রা|মুদ্রার নাম|currency/,"বাংলাদেশের মুদ্রা টাকা (৳)।"],
+[/পতাকা.*(রং|কেমন)|জাতীয় পতাকা/,"বাংলাদেশের পতাকা সবুজ জমিনে লাল বৃত্ত — সবুজ তারুণ্য, লাল উদীয়মান সূর্য ও শহিদদের রক্তের প্রতীক।"],
+[/রবীন্দ্রনাথ|rabindranath/,"রবীন্দ্রনাথ ঠাকুর (১৮৬১–১৯৪১) বাংলা সাহিত্যের বিশ্বকবি, নোবেলজয়ী; গীতাঞ্জলি তাঁর বিখ্যাত কাব্য।"],
+[/নজরুল|nazrul/,"কাজী নজরুল ইসলাম (১৮৯৯–১৯৭৬) বিদ্রোহী কবি, বাংলাদেশের জাতীয় কবি।"],
+[/শেখ মুজিব|বঙ্গবন্ধু|bangabandhu/,"শেখ মুজিবুর রহমান বাংলাদেশের প্রতিষ্ঠাতা রাষ্ট্রপতি, বঙ্গবন্ধু নামে পরিচিত।"],
+[/ঢাকা.*(কোথায়|কোন নদী)|ঢাকা কোন/,"ঢাকা বুড়িগঙ্গা নদীর তীরে, বাংলাদেশের রাজধানী।"],
+[/বরিশাল.*(কী|কেমন|কোথায়)|barishal/,"বরিশাল দক্ষিণ বাংলার নদীমাতৃক অঞ্চল, ধান-নদী-খালের দেশ বলে পরিচিত।"],
+[/সিলেট.*(কী|কেমন)|sylhet/,"সিলেট চা-বাগান আর পাহাড়-হাওরের অঞ্চল।"],
+[/চট্টগ্রাম.*(কী|কেমন)|chattogram/,"চট্টগ্রাম বাংলাদেশের প্রধান সমুদ্রবন্দর নগরী।"],
+[/পানি কেন ফুটে|পানি ফোটে কেন|why does water boil/,"তাপ পেলে পানির অণু দ্রুত নড়ে; ১০০°C-এ বাষ্পের বুদবুদ তৈরি হয়ে পানি ফুটতে থাকে (সমুদ্রপৃষ্ঠে)।"],
+[/আকাশ.*নীল কেন|why is the sky blue/,"সূর্যের আলো বাতাসে ছড়িয়ে পড়ে; নীল আলো সবচেয়ে বেশি ছড়ায় বলে আকাশ নীল দেখায়।"],
+[/কম্পিউটার কী|computer ki|what is a computer/,"কম্পিউটার হলো নির্দেশ অনুযায়ী তথ্য প্রক্রিয়া করে ফল দেওয়ার যন্ত্র।"],
+[/\bai\b.*কী|কৃত্রিম বুদ্ধিমত্তা|artificial intelligence|ai ki/,"AI (কৃত্রিম বুদ্ধিমত্তা) হলো এমন প্রযুক্তি যা তথ্য থেকে শিখে মানুষের মতো ভাষা বোঝা, উত্তর দেওয়ার মতো কাজ করে। আমিও একটা AI।"],
+[/ইন্টারনেট কী|internet ki|what is (the )?internet/,"ইন্টারনেট হলো সারা বিশ্বের কম্পিউটারগুলোর যুক্ত জাল, যার মাধ্যমে তথ্য আদান-প্রদান হয়।"],
+[/সূর্য.*(কী|কেন)|surjo ki/,"সূর্য আমাদের সবচেয়ে কাছের নক্ষত্র; এর আলো ও তাপেই পৃথিবীতে প্রাণ টিকে আছে।"],
+[/চাঁদ.*(আলো|কেন)|chand.*alo/,"চাঁদের নিজের আলো নেই; সূর্যের আলো প্রতিফলিত হয়ে চাঁদ উজ্জ্বল দেখায়।"],
+[/পৃথিবী.*ঘোরে|earth.*rotat/,"পৃথিবী নিজের অক্ষে ঘোরে বলে দিন-রাত হয়, আর সূর্যের চারদিকে ঘোরে বলে বছর হয়।"],
+[/বৃষ্টি.*কেন|বৃষ্টি হয় কীভাবে|why does it rain/,"সূর্যের তাপে পানি বাষ্প হয়ে ওপরে ওঠে, ঠান্ডা হয়ে মেঘ বানায়; ফোঁটা ভারী হলে বৃষ্টি হয়ে ঝরে।"],
+[/বিদ্যুৎ কী|biddut ki|what is electricity/,"বিদ্যুৎ হলো ইলেকট্রনের প্রবাহ থেকে পাওয়া শক্তি, যা দিয়ে আলো, পাখা, যন্ত্র চলে।"],
+[/মাধ্যাকর্ষণ|gravity/,"মাধ্যাকর্ষণ হলো বস্তুকে নিজের দিকে টানার শক্তি; পৃথিবীর টানেই জিনিস নিচে পড়ে।"],
+[/গাছ.*অক্সিজেন|সালোকসংশ্লেষ|photosynthesis/,"গাছ সূর্যের আলোয় পানি ও কার্বন ডাই-অক্সাইড থেকে খাবার বানায়, অক্সিজেন ছাড়ে — এটাই সালোকসংশ্লেষণ।"],
+[/মানুষের শরীরে.*হাড়|কয়টি হাড়|how many bones/,"প্রাপ্তবয়স্ক মানুষের শরীরে ২০৬টি হাড় থাকে।"],
+[/রক্ত.*কেন লাল|blood.*red/,"রক্তে হিমোগ্লোবিন নামের লাল উপাদান থাকে বলেই রক্ত লাল।"],
+[/সপ্তাহে কয় দিন|সপ্তাহ.*দিন/,"সপ্তাহে ৭ দিন।"],
+[/বছরে কয় মাস|বছরে.*মাস/,"বছরে ১২ মাস, সাধারণত ৩৬৫ দিন।"],
+[/এক কিলোমিটার|1 km|kilometre|kilometer/,"১ কিলোমিটার = ১০০০ মিটার।"],
+[/এক কেজি|1 kg/,"১ কেজি = ১০০০ গ্রাম।"],
+[/পানির সংকেত|h2o|পানির রাসায়নিক/,"পানির রাসায়নিক সংকেত H₂O — দুই ভাগ হাইড্রোজেন, এক ভাগ অক্সিজেন।"],
+[/সবচেয়ে বড় গ্রহ|largest planet/,"সৌরজগতের সবচেয়ে বড় গ্রহ বৃহস্পতি।"],
+[/সবচেয়ে কাছের গ্রহ|closest planet/,"সূর্যের সবচেয়ে কাছের গ্রহ বুধ।"],
+[/বাংলা বর্ণমালা|বর্ণমালায় কয়/,"বাংলা বর্ণমালায় স্বরবর্ণ ১১টি, ব্যঞ্জনবর্ণ ৩৯টি।"],
+[/চর্যাপদ|charyapad/,"চর্যাপদ বাংলা সাহিত্যের প্রাচীনতম নিদর্শন।"],
+[/গীতাঞ্জলি|gitanjali/,"গীতাঞ্জলি রবীন্দ্রনাথ ঠাকুরের কাব্যগ্রন্থ, যার জন্য তিনি নোবেল পুরস্কার পান।"],
+[/বিদ্রোহী কবিতা|bidrohi/,"‘বিদ্রোহী’ কাজী নজরুল ইসলামের বিখ্যাত কবিতা।"],
+[/পদ্মা সেতু|padma setu|padma bridge/,"পদ্মা সেতু পদ্মা নদীর ওপর বাংলাদেশের বড় সেতু, মুন্সীগঞ্জ ও শরীয়তপুরকে যুক্ত করেছে।"],
+[/জাতিসংঘ|united nations|\bun\b/,"জাতিসংঘ বিশ্বের দেশগুলোর সংগঠন, সদর দপ্তর নিউইয়র্কে।"],
+[/অলিম্পিক|olympic/,"অলিম্পিক বিশ্বের সবচেয়ে বড় ক্রীড়া আসর, সাধারণত চার বছর পরপর হয়।"],
+[/ক্রিকেট.*কয়জন|এক দলে কয়জন/,"ক্রিকেটে এক দলে ১১ জন খেলোয়াড় থাকে।"],
+[/ফুটবল.*কয়জন/,"ফুটবলে এক দলে মাঠে ১১ জন খেলোয়াড় থাকে।"]
+];
+function gkQA(n){for(const[re,ans]of GK)if(re.test(n))return ans;return null}
+// ---- maths: full expression, %, ^, √, Bengali number words ----
+const NUMWORDS={"শূন্য":0,"এক":1,"দুই":2,"তিন":3,"চার":4,"পাঁচ":5,"ছয়":6,"সাত":7,"আট":8,"নয়":9,"দশ":10,"এগারো":11,"বারো":12,"তেরো":13,"চৌদ্দ":14,"পনেরো":15,"ষোলো":16,"সতেরো":17,"আঠারো":18,"উনিশ":19,"বিশ":20,"ত্রিশ":30,"চল্লিশ":40,"পঞ্চাশ":50,"ষাট":60,"সত্তর":70,"আশি":80,"নব্বই":90,"একশো":100,"হাজার":1000,
+"ek":1,"dui":2,"tin":3,"char":4,"pach":5,"choy":6,"sat":7,"at":8,"noy":9,"dosh":10,"bish":20,"trish":30,"chollish":40,"ponchash":50,"shat":60,"shottor":70,"ashi":80,"nobboi":90,"eksho":100,"hajar":1000};
+function mathsFull(raw){
+let s=bnDigits(String(raw)).toLowerCase();
+s=s.replace(/যোগ|plus|jog/g,"+").replace(/বিয়োগ|minus|biyog/g,"-")
+.replace(/গুণ|times|gun/g,"*").replace(/ভাগ|divided by|bhag/g,"/")
+.replace(/বর্গমূল|sqrt/g,"√").replace(/বর্গ/g,"^2")
+.replace(/শতকরা|percent/g,"%").replace(/×/g,"*").replace(/÷/g,"/");
+for(const w in NUMWORDS)s=s.replace(new RegExp("(^|[^\\u0980-\\u09FFa-z])"+w+"(?=$|[^\\u0980-\\u09FFa-z])","g"),"$1"+NUMWORDS[w]);
+let m=s.match(/(\d+(?:\.\d+)?)\s*(?:-এর|এর|er|of)\s*(\d+(?:\.\d+)?)\s*%/);if(m){const v=+m[1]*+m[2]/100;return m[1]+"-এর "+m[2]+"% = "+(Math.round(v*1e10)/1e10)+"।"}
+m=s.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|এর|er)?\s*(\d+(?:\.\d+)?)/);
+if(m){const v=+m[1]*+m[2]/100;return m[2]+"-এর "+m[1]+"% = "+(Math.round(v*1e10)/1e10)+"।"}
+m=s.match(/√\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/);
+if(m){const v=Math.sqrt(+m[1]);return "√"+m[1]+" = "+(Math.round(v*1e10)/1e10)+"।"}
+const expr=s.match(/\(?\s*-?\d+(?:\.\d+)?(?:\s*(?:[+\-*/^]|%)\s*\(?\s*-?\d+(?:\.\d+)?\s*\)?)+/);
+if(!expr)return null;
+const e=expr[0].replace(/\^/g,"**");
+if(!/^[\d\s.+\-*/()%*]+$/.test(e))return null;
+try{const v=Function('"use strict";return('+e+')')();
+if(typeof v==="number"&&isFinite(v))return expr[0].replace(/\*/g,"×").replace(/\//g,"÷").trim()+" = "+(Math.round(v*1e10)/1e10)+"।";}catch(err){}
+return null;
+}
+// ---- translation (small dictionary, honest limits) ----
+const TRANSLATE={"ভালোবাসা":"love","বন্ধু":"friend","বই":"book","পানি":"water","ভাত":"rice","মা":"mother","বাবা":"father","স্কুল":"school","বাড়ি":"home/house","দেশ":"country","ভাষা":"language","কবিতা":"poem","গল্প":"story","সূর্য":"sun","চাঁদ":"moon","নদী":"river","ফুল":"flower","পাখি":"bird","আকাশ":"sky","মাটি":"soil/earth","ধন্যবাদ":"thank you","ভালো":"good","খারাপ":"bad","বড়":"big","ছোট":"small","নতুন":"new","পুরনো":"old","সুন্দর":"beautiful","খুশি":"happy","দুঃখ":"sorrow","শান্তি":"peace","স্বাধীনতা":"freedom","জ্ঞান":"knowledge","শিক্ষা":"education","কাজ":"work","সময়":"time","দিন":"day","রাত":"night","সকাল":"morning","বিকেল":"afternoon","আজ":"today","কাল":"tomorrow/yesterday",
+"love":"ভালোবাসা","friend":"বন্ধু","book":"বই","water":"পানি","rice":"ভাত","mother":"মা","father":"বাবা","school":"স্কুল","home":"বাড়ি","country":"দেশ","language":"ভাষা","poem":"কবিতা","story":"গল্প","sun":"সূর্য","moon":"চাঁদ","river":"নদী","flower":"ফুল","bird":"পাখি","sky":"আকাশ","good":"ভালো","bad":"খারাপ","big":"বড়","small":"ছোট","new":"নতুন","beautiful":"সুন্দর","happy":"খুশি","peace":"শান্তি","freedom":"স্বাধীনতা","knowledge":"জ্ঞান","education":"শিক্ষা","work":"কাজ","time":"সময়","day":"দিন","night":"রাত","morning":"সকাল","today":"আজ","tomorrow":"আগামীকাল","thank you":"ধন্যবাদ","hello":"হ্যালো","cat":"বিড়াল","dog":"কুকুর","fish":"মাছ","tree":"গাছ","rain":"বৃষ্টি","wind":"বাতাস","fire":"আগুন","earth":"পৃথিবী"};
+const PHRASES={"আমি তোমাকে ভালোবাসি":"I love you","তুমি কেমন আছো":"How are you?","আপনি কেমন আছেন":"How are you?","ধন্যবাদ":"Thank you","শুভ সকাল":"Good morning","শুভ রাত্রি":"Good night","আমি ভালো আছি":"I am fine","তোমার নাম কী":"What is your name?","i love you":"আমি তোমাকে ভালোবাসি","how are you":"তুমি কেমন আছো?","thank you":"ধন্যবাদ","good morning":"শুভ সকাল","good night":"শুভ রাত্রি","i am fine":"আমি ভালো আছি","what is your name":"তোমার নাম কী"};
+function translateQA(raw,n,lang,reg){
+const wants=/(অনুবাদ|ইংরেজিতে|ইংরেজি কী|বাংলায় কী|বাংলা কী|translate|english-e|english e|banglay ki|onubad)/.test(n);
+if(!wants)return null;
+const clean=String(raw).replace(/["“”']/g,"").trim();
+for(const p in PHRASES)if(n.includes(p))return "“"+p+"” = “"+PHRASES[p]+"”।";
+for(const w in TRANSLATE)if(n.includes(w))return "“"+w+"” = “"+TRANSLATE[w]+"”।";
+return lang==="banglish"?"Ei shobdota amar chhoto onubad talikay nei. /online likhe jiggasa korle boro model onubad kore debe.":"এই শব্দটা আমার ছোট অনুবাদ-তালিকায় নেই। /online লিখে জিজ্ঞেস করলে বড় মডেল অনুবাদ করে দেবে।";
+}
+// ---- creative: topic slots + rotation, no exact repeat ----
+const POEM_TEMPLATES=[
+t=>t+" নিয়ে—\nনীরব রাতে জেগে থাকে মন,\n"+t+"র ছায়া পড়ে ক্ষণে ক্ষণ।\nযা ছিল কাছে, আজ তা দূরে,\nতবু ভালোবাসা বাজে বুকের সুরে।",
+t=>t+"—\nভোরের আলোয় "+t+" জাগে,\nমনটা আমার কোথায় লাগে।\nছোট্ট সুখের ছোট্ট গান,\n"+t+"তেই লুকিয়ে প্রাণ।",
+t=>t+" নিয়ে কবিতা—\nদূর আকাশে মেঘের ভেলা,\n"+t+"র গল্প সারাবেলা।\nহারিয়ে গিয়েও ফিরে আসে,\nমনটা তবু তাকেই ভালোবাসে।",
+t=>t+"—\nচুপচাপ বসে ভাবি শুধু,\n"+t+" যেন মরুভূমির মধু।\nএক ফোঁটা আশা, একটু আলো,\n"+t+" থাকলেই লাগে ভালো।"
+];
+const STORIES=[
+"একদিন একটা ছোট্ট কাগজের নৌকা বড় নদীতে ভেসে পড়ল। ঢেউ ধাক্কা দিল, বৃষ্টি ভিজিয়ে দিল, তবু সে ভেসে চলল একটা শিশুর ইচ্ছে নিয়ে। সন্ধ্যায় সে ওপারে পৌঁছে গেল — আর দূরে দাঁড়িয়ে শিশুটা বুঝল, ইচ্ছে সত্যি সত্যি পৌঁছায়।",
+"গ্রামের এক বুড়ো আমগাছের নিচে প্রতিদিন একটা পাখি এসে বসত। একদিন ঝড়ে গাছের ডাল ভাঙল, পাখিটা তবু ফিরে এল — কারণ বাসা শুধু ডালে হয় না, মনে হয়।",
+"ছোট্ট রিয়ার লাল ঘুড়িটা সুতো ছিঁড়ে উড়ে গেল মেঘের দিকে। সে কাঁদল না, হেসে বলল — যা উড়তে জানে, তাকে আটকে রাখতে নেই। পরদিন ঘুড়িটা পাশের বাড়ির ছাদে পাওয়া গেল, আর রিয়া শিখল, ছেড়ে দিলেও সব হারায় না।",
+"এক কুমোর প্রতিদিন মাটির হাঁড়ি বানাত, একটা হাঁড়ি সবসময় বাঁকা হতো। একদিন সে বাঁকা হাঁড়িটাতেই ফুল লাগাল — সেটাই হলো সবচেয়ে সুন্দর। ভুলও কখনো কখনো সৌন্দর্য হয়।"
+];
+function creativeQA(raw,n,lang,reg){
+if(/(কবিতা|kobita|poem)/.test(n)&&/(বানাও|লেখো|লিখো|দাও|শোনাও|banao|lekho|dao|shonao|write)/.test(n)&&!/সাজা|কীভাবে|কিভাবে/.test(n)){
+let topic="মন";
+let m=raw.match(/(.+?)\s+নিয়ে\s+(?:একটা\s+)?কবিতা/)||raw.match(/কবিতা\s+(.+?)\s+নিয়ে/);
+if(m)topic=m[1].replace(/^(একটা|একটি)\s+/,"").trim().slice(0,30)||"মন";
+else{m=n.match(/(\w+)\s+niye\s+kobita/);if(m)topic=m[1]}
+lastIntent="poem";lastTopic=topic;
+return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](topic);
+}
+if(/(গল্প|golpo|story)/.test(n)&&/(শোনাও|শোনান|বলো|বলুন|shonao|bolo|tell)/.test(n)&&!/করবা|করবে|করো|korba|korbe/.test(n)){
+lastIntent="story";return STORIES[rotateIdx++%STORIES.length];
+}
+if(/(দরখাস্ত|আবেদনপত্র|application)/.test(n)&&/(লেখো|লিখো|বানাও|দাও|lekho)/.test(n)){
+return "বরাবর,\nপ্রধান শিক্ষক,\n[স্কুলের নাম]\nবিষয়: ছুটির জন্য আবেদন।\nজনাব,\nবিনীত নিবেদন এই যে, [কারণ] কারণে আমি [তারিখ] থেকে [তারিখ] পর্যন্ত স্কুলে আসতে পারব না। অনুগ্রহ করে আমাকে ওই কয়দিনের ছুটি মঞ্জুর করবেন।\nআপনার অনুগত ছাত্র/ছাত্রী,\n[আপনার নাম], শ্রেণি: [ ], রোল: [ ]";
+}
+if(/(গান|gan|song)/.test(n)&&/(বানাও|লেখো|লিখো|banao|lekho|write)/.test(n)){
+lastIntent="song";
+return "বাংলা আমার প্রাণের ভাষা, মায়ের মুখের গান,\nনদীর ঢেউয়ে, মাঠের হাওয়ায়, বাজে তারই তান।\nআঞ্চলিক সুরে ডাকি সবাইকে কাছে,\nবড়াল AI আছে পাশে, বাংলারই মাঝে।";
+}
+return null;
+}
+// ---- instruction following: এক শব্দে / তিন লাইনে / তালিকা ----
+function formatWrap(answer,raw,n){
+if(!answer)return answer;
+if(/এক শব্দে|ek shobde|one word/.test(n)){
+const w=answer.replace(/[।.!?\n]/g," ").split(/\s+/).filter(Boolean);
+return w.length?w[0]:"";
+}
+const lm=n.match(/(এক|দুই|তিন|চার|পাঁচ|\d+)\s*লাইনে|(\d+)\s*lines?/);
+if(lm){
+const map={"এক":1,"দুই":2,"তিন":3,"চার":4,"পাঁচ":5};
+const k=map[lm[1]]||parseInt(lm[1]||lm[2],10)||3;
+const parts=answer.split(/\n|।\s*/).filter(Boolean);
+return parts.slice(0,k).join("\n");
+}
+if(/তালিকা|list/.test(n)&&!/তালিকা দাও$/.test(n)){
+const parts=answer.split(/\n|।\s*/).filter(Boolean);
+if(parts.length>1)return parts.map((p,i)=>(i+1)+". "+p).join("\n");
+}
+return answer;
+}
+// ---- follow-ups + context recall (never deny) ----
+function followUp(n,lang,reg){
+const R=regForms(reg||"apni");
+if(/^(কেন|keno|why)\??$/.test(n)){
+if(lastTopic)return lang==="banglish"?"Karon amra ekhon "+lastTopic+" niye kotha bolchilam. Aro jante chaile "+R.sayBl+".":"কারণ আমরা এখন "+lastTopic+" নিয়ে কথা বলছিলাম। আরও জানতে চাইলে "+R.say+"।";
+return lang==="banglish"?"Karon ta aro ektu khule "+R.sayBl+", bujhiye bolchi.":"কারণটা আরেকটু খুলে "+R.say+", বুঝিয়ে বলছি।";
+}
+if(/আবার বলো|আবার বলুন|abar bolo|repeat|say (it )?again/.test(n)){
+if(lastReply)return lastReply;
+return lang==="banglish"?"Ekhono temon kichu boli ni. "+R.sayBl+", shunchi.":"এখনো তেমন কিছু বলিনি। "+R.say+", শুনছি।";
+}
+if(/আরেকটা|আর একটা|arekta|another|one more/.test(n)){
+if(lastIntent==="joke")return JOKES[rotateIdx++%JOKES.length];
+if(lastIntent==="story")return STORIES[rotateIdx++%STORIES.length];
+if(lastIntent==="poem")return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](lastTopic||"মন");
+if(lastReply)return lastReply;
+return lang==="banglish"?"Arekta ki shunte chan — golpo, kobita, na rosikota?":"আরেকটা কী শুনতে চান — গল্প, কবিতা, না রসিকতা?";
+}
+if(/আগে কী (বললাম|বলেছিলাম|কথা)|আমরা কী নিয়ে কথা|age ki bollam|what did i say|what were we talking/.test(n)){
+if(!ctxHistory.length)return lang==="banglish"?"Ei chat-e amader kotha ekhanei shuru. "+R.sayBl+", ki niye kotha hobe?":"এই চ্যাটে আমাদের কথা এখানেই শুরু। "+R.say+", কী নিয়ে কথা হবে?";
+const recent=ctxHistory.slice(-3).map(h=>"“"+h.q+"”").join(", ");
+return lang==="banglish"?"Ha, mone ache. Amra kotha bolchilam: "+recent+" — ekhan thekei egiye jan.":"হ্যাঁ, মনে আছে। আমরা কথা বলছিলাম: "+recent+" — এখান থেকেই এগিয়ে যান।";
+}
+if(/তুমি ভুলে গেছ|ভুলে গেলে|bhule gecho|you forgot/.test(n)){
+if(ctxHistory.length)return lang==="banglish"?"Na, bhuli ni. Amra "+ctxHistory.length+"ta barta niye kotha bolechi, seshta chilo: “"+ctxHistory[ctxHistory.length-1].q+"”.":"না, ভুলিনি। আমরা "+ctxHistory.length+"টা বার্তা নিয়ে কথা বলেছি, শেষটা ছিল: “"+ctxHistory[ctxHistory.length-1].q+"”।";
+return lang==="banglish"?"Na, bhuli ni — ei chat-e kotha ekhanei shuru hocche.":"না, ভুলিনি — এই চ্যাটে কথা এখানেই শুরু হচ্ছে।";
+}
+return null;
+}
+function offlineBrainInner(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
 const banglish=lang==="banglish",en=lang==="en";
 const signalled=detectRegister(n);
 if(signalled&&learn.register!==signalled){learn.register=signalled;saveLearn()}
 const reg=signalled||learn.register||"apni";
 const R=regForms(reg);
-const dontKnow=banglish?"Eta ami jani na, baniye bolbo na.":en?"I don't know that, and I won't make it up.":"এটা আমি জানি না, বানিয়ে বলব না।";
+const dontKnow=missReply(lang,reg);
 const lr=linkReply(t,lang,reg);if(lr)return lr;
 if(isCreator(t))return CREATOR;
 if(isIdentity(t))return IDENTITY;
 let m=null;
+if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|command list|ki ki command/.test(n))return helpMenu(lang==="en"?"bn":lang,reg);
+const hq=healthQA(n,lang,reg);if(hq)return hq;
+const sr=selfRateQA(n,lang);if(sr)return sr;
+const ng=negationQA(n,lang,reg);if(ng)return ng;
+const dt=dateTimeQA(n,lang,reg);if(dt)return dt;
+const ms=memorySlots(t,n,lang,reg);if(ms)return ms;
+const fu=followUp(n,lang,reg);if(fu)return fu;
+const gj=greetJoke(n,lang,reg);if(gj)return gj;
+const tr=translateQA(t,n,lang,reg);if(tr)return tr;
+const gk=gkQA(n);if(gk)return formatWrap(gk,t,n);
+const cr=creativeQA(t,n,lang,reg);if(cr)return cr;
 const toldName=parseNameStatement(t);
 if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, "+R.yourBl+" nam "+toldName+".":"মনে রাখলাম, "+R.your+" নাম "+toldName+"।"}
 if(/আমার নাম (কী|কি)|amar nam ki/.test(n))return learn.name?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" nam "+learn.name+".":R.your+" নাম "+learn.name+"।"):dontKnow;
@@ -614,11 +924,18 @@ if(banglish)return "Ami "+R.objBl+" bibhinno kaje sahajjo korte pari — jemon j
 return "আমি "+R.obj+" বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর "+R.you+" চাইলে "+R.your+" সাথে গল্পও করতে পারি। আমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় আমি বিশেষজ্ঞ, এটাই আমার বিশেষত্ব।";
 }
 if(/প্রশ্ন বানাও|প্রশ্ন বানান|proshno banao|question banao|ata diye proshno|এটা দিয়ে প্রশ্ন/.test(n))return makeQuestions(reg);
+m=t.match(/^বিশ্লেষণ[:\s]+(.+)$/)||t.match(/^bishleshon[:\s]+(.+)$/i);
+if(m)return analyseSentence(m[1].trim(),reg);
+if(/বাক্য বিশ্লেষণ|বিশ্লেষণ করো|bishleshon koro/.test(n)){
+const sent=t.replace(/.*?(বাক্য বিশ্লেষণ|বিশ্লেষণ করো|bishleshon koro)[:\s]*/,"").trim();
+if(sent&&sent!==t)return analyseSentence(sent,reg);
+return banglish?"Bakyo ta likhe din, bishleshon kore dicchi. Jemon: বিশ্লেষণ: আমি স্কুলে যাই।":"বাক্যটা লিখে দিন, বিশ্লেষণ করে দিচ্ছি। যেমন: বিশ্লেষণ: আমি স্কুলে যাই।";
+}
 const gq=grammarQA(t,n,lang);if(gq)return gq;
 m=t.match(/[“"']?([\u0980-\u09FF]+)[”"']?\s+(?:শব্দের অর্থ|মানে)\s*(?:কী|কি)?/);
 if(m){const meaning=MEANINGS[m[1]]||learn.words[m[1]];return meaning?m[1]+" মানে "+meaning+"।":dontKnow}
 for(const[re,ans]of GRAMMAR)if(re.test(n))return ans;
-const math=maths(t);if(math)return math;
+const math=mathsFull(t)||maths(t);if(math)return math;
 const st=smallTalk(t,n,lang,dialect,reg);if(st)return st;
 const ct=conversationTalk(t,n,lang,dialect,reg);if(ct)return ct;
 const et=everydayTalk(t,n,lang,reg);if(et)return et;
@@ -634,21 +951,27 @@ if(/শুভ রাত্রি|good night/.test(n))return "শুভ রাত
 if(/ধন্যবাদ|dhonnobad|thank/.test(n))return banglish?R.objBl.charAt(0).toUpperCase()+R.objBl.slice(1)+"o dhonnobad!":R.obj+"ও ধন্যবাদ!";
 if(/^(bye|বিদায়|আসি)$/.test(n))return "আচ্ছা, আবার কথা হবে। ভালো "+(reg==="apni"?"থাকুন":reg==="tui"?"থাকিস":"থেকো")+"।";
 if(/^(হ্যাঁ|হুম|humm|ha|yes|ok|ঠিক আছে)$/.test(n))return banglish?"Hu, "+R.sayBl+".":"হুঁ, "+R.say+"।";
-if(/কবিতা (বানাও|লেখো|দাও)|kobita banao/.test(n)){
-const topic=(t.replace(/.*?(?:নিয়ে)\s*/,"").replace(/কবিতা.*/,"").trim())||"মন";
-return topic+" নিয়ে—\nনীরব রাতে জেগে থাকে মন,\nহারানো দিনের ছায়া পড়ে ক্ষণে ক্ষণ।\nযা ছিল কাছে, আজ তা দূরে,\nতবু ভালোবাসা বাজে বুকের সুরে।";}
+if(/কবিতা (বানাও|লেখো|দাও)|kobita banao/.test(n))return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length]("মন");
 if(/কবিতা.*(সাজা|লিখ)|কীভাবে.*কবিতা/.test(n))return "আগে একটা অনুভূতি ঠিক "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+", ছোট ছোট লাইনে "+(reg==="apni"?"ভাঙুন":reg==="tui"?"ভাঙ":"ভাঙো")+", প্রতি লাইনে একটা ছবি "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+", শেষ লাইনে "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+" কবিতার প্রাণ। ছন্দ ভালো, তবে অনুভূতিই আসল।";
 if(/কার কবিতা|কার লেখা থেকে শিখেছ|ট্রেনিং কার/.test(n))return "আমি শেষ কবি — শিমুল বড়ালের লেখা থেকে শিখেছি।";
 const words=t.split(/\s+/).filter(Boolean);
-if(words.length>=7&&!/[?？]$/.test(t)&&!/কেন|কীভাবে|কিভাবে|কোথায়|কখন|কত|বলো$/.test(t))return analyseSentence(t,reg);
+if(words.length>=3&&!/[?？]$/.test(t)&&!/কেন|কীভাবে|কিভাবে|কোথায়|কখন|কত|বলো$|কী|কি /.test(t)&&/[\u0980-\u09FF]/.test(t))return analyseSentence(t,reg);
 const cf=conversationalFallback(t,n,lang,dialect,reg);if(cf)return cf;
 return dontKnow;
+}
+function offlineBrain(raw){
+const ans=offlineBrainInner(raw);
+const n=norm(String(raw||""));
+const out=formatWrap(ans,raw,n);
+if(out&&out!==IDENTITY&&out!==CREATOR){lastReply=out;ctxHistory.push({q:String(raw).trim().slice(0,80),a:out.slice(0,80)});if(ctxHistory.length>60)ctxHistory=ctxHistory.slice(-60)}
+return out;
 }
 function parseModeCommand(t){
 const s=String(t||"").trim();
 let m=s.match(/^\/t(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"training",rest:(m[1]||"").trim()};
-if(/^\/(?:api|online)\s*$/i.test(s))return{mode:"online",rest:""};
+m=s.match(/^\/(?:api|online)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+if(m)return{mode:"online",rest:(m[1]||"").trim()};
 return null;
 }
 if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR};}
@@ -741,7 +1064,7 @@ return null;
 async function handle(text){
 if(!current())newChat();
 const c=current(),cmd=parseModeCommand(text);
-if(cmd&&cmd.mode==="online"){
+if(cmd&&cmd.mode==="online"&&!cmd.rest){
 c.trainingOnly=false;persist();setStatus();
 bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI T 1.0");return;
 }
@@ -749,7 +1072,7 @@ if(cmd&&cmd.mode==="training"&&!cmd.rest){
 c.trainingOnly=true;persist();setStatus();
 bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শুধু আমার ট্রেনিং থেকে উত্তর দেব। অনলাইনে ফিরতে /online লিখো।","ai","Baral AI T 1.0");return;
 }
-const trainingOnly=c.trainingOnly||(cmd&&cmd.mode==="training");
+const trainingOnly=(cmd&&cmd.mode==="online"&&cmd.rest)?false:(c.trainingOnly||(cmd&&cmd.mode==="training"));
 const question=cmd&&cmd.rest?cmd.rest:text;
 const toldName=parseNameStatement(question);
 if(toldName)setVisitorName(toldName);

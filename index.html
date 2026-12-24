@@ -197,9 +197,9 @@ if(/আমার নাম\s*(কী|কি)(?=$|[\s।.!?])|amar nam ki\b/i.tes
 let m=s.match(/আমার নাম(?:\s+(?:হচ্ছে|হলো|হয়))?\s+(.+)$/);
 if(!m)m=s.match(/amar nam(?:\s+(?:hocche|holo|hoy))?\s+(.+)$/i);
 if(!m)return "";
-const stop=new Set(["আমি","তুমি","আপনি","আর","এবং","ami","tumi","apni","ar","ebong"]);
+const stop=new Set(["আমি","তুমি","আপনি","আর","এবং","প্রিয়","পছন্দের","পছন্দ","কোড","গোপন","শখ","বয়স","জেলা","স্কুল","পেশা","ঠিকানা","খাবার","রং","ami","tumi","apni","ar","ebong","priyo","pochondo","pochonder","code","gopon","shokh","boyos","jela","school","pesha","thikana","khabar","rong"]);
 const words=[];
-for(const w of m[1].replace(/[।.!?,;:]+$/,"").split(/\s+/)){
+for(const w of m[1].split(/[,;।.!?]/)[0].trim().split(/\s+/)){
 if(!w||stop.has(w.toLowerCase()))break;
 words.push(w);if(words.length===3)break;
 }

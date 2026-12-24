@@ -132,7 +132,7 @@ const norm=s=>bnDigits(String(s||"").toLowerCase()).replace(/[।,?!;:"'“”�
 function detectLang(t){
 if(/[\u0980-\u09FF]/.test(t))return "bn";
 const n=norm(t);
-if(/\b(tumi|tomi|tomar|amar|ami|kemon|acho|achen|ki|koro|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|paren|paris|koren|koris|bolun)\b/.test(n))return "banglish";
+if(/\b(tumi|tomi|tomar|amar|ami|kemon|acho|achen|ki|koro|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shuncho|shunchen|bujhte|parcho|parchen|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|bhalo lagche|valo lagche|bore|boring lagche)\b/.test(n))return "banglish";
 if(/(vat|bhat|cha|pani)kha(ba|be|iba|iso|icho)/.test(n.replace(/\s+/g,"")))return "banglish";
 return "en";
 }
@@ -154,9 +154,9 @@ function detectDialect(t){const n=norm(t);for(const[d,ws]of DIALECTS)for(const w
 // তুমি forms, তুই if তুই forms, আপনি stays আপনি. Explicit signal wins and
 // is remembered, so later neutral messages keep the same register.
 function detectRegister(n){
-if(/(^|\s)(তুই|তোর|তোকে)(\s|$)|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis)\b/.test(n))return "tui";
-if(/(^|\s)(আপনি|আপনার|আপনাকে)(\s|$)|পারেন|করেন|আছেন|বলুন|লিখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|khaben|kheyechen|ghumaben|jaben)\b/.test(n))return "apni";
-if(/(^|\s)(তুমি|তোমার|তোমাকে)(\s|$)|পারো|করো|আছো|বলো|লিখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao)\b/.test(n))return "tumi";
+if(/(^|\s)(তুই|তোর|তোকে)(\s|$)|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|করবি|বলবি|শুনছিস|বুঝতে পারছিস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis|korbi|bolbi|shunchis)\b/.test(n))return "tui";
+if(/(^|\s)(আপনি|আপনার|আপনাকে)(\s|$)|পারেন|করেন|আছেন|বলুন|লিখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|করবেন|বলবেন|শোনান|শুনছেন|বুঝতে পারছেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|khaben|kheyechen|ghumaben|jaben|korben|bolben|shonan|shunchen|parchen)\b/.test(n))return "apni";
+if(/(^|\s)(তুমি|তোমার|তোমাকে)(\s|$)|পারো|করো|আছো|বলো|লিখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো|বুঝতে পারছো|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho)\b/.test(n))return "tumi";
 return "";
 }
 function regForms(reg){
@@ -343,6 +343,109 @@ if(banglish)return "Ami to AI, amar shorir ba onubhuti nei — betha-klantio lag
 return selfBn+" তো AI, আমার শরীর বা অনুভূতি নেই — ব্যথা-ক্লান্তিও লাগে না। "+youBn+" কেমন "+(formal?"আছেন":tui?"আছস":"আছো")+"?";}
 return null;
 }
+
+// Conversation / story intent: everyday talk is understood by guessing
+// intent and answered warmly, continuing the chat — never a flat জানি না.
+// জানি না stays only for genuinely unknown factual questions.
+function conversationTalk(raw,n,lang,dialect,reg){
+reg=reg||learn.register||"apni";
+const banglish=lang==="banglish",en=lang==="en";
+const R=regForms(reg);
+const formal=reg==="apni",tui=reg==="tui";
+const youBn=R.you,youBl=R.youBl;
+const sayBn=R.say,sayBl=R.sayBl;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+if(/মানে কী|মানে কি|কাকে বলে|কীভাবে|কিভাবে|mane ki|kivabe|what does .* mean|how to/.test(n))return null;
+// ---- tell a story ----
+const tellStory=/(গল্প|কাহিনি|কাহিনী).*(শোনাও|শোনান|বলো|বলুন|বল|শুনাও)|একটা গল্প|গল্প শুনতে চাই/.test(n)||/\b(golpo|kahini)\b.*\b(shonao|shonan|bolo|bolun|bol)\b|\bekta golpo\b|\bgolpo shunte chai\b/.test(n)||/tell (me )?a story|story please/.test(n);
+if(tellStory){
+const ghost=/ভূত|bhut|ghost/.test(n);
+if(en)return ghost?"One rainy night, an old banyan tree by the village road whispered a traveller's name. He stopped, heart pounding — then laughed: it was only the wind through a hollow branch. He walked home humming, and the tree kept its secret.":"Once, a little paper boat set out on a wide river. Waves pushed it, rain soaked it, yet it floated on, carrying a child's wish. At dusk it reached the far bank — and the child, watching, believed wishes do arrive.";
+if(banglish)return ghost?"Ek brishtir rate, gramer rastar pasher purono bot gachhta ek pothiker nam dhore daklo. Se theme gelo, buk dhorfor — tarpor heshe fello: ota chilo fapa daler bhetor diye boye jawa batash. Se gun gun kore gan gaite gaite bari firlo, ar gachhta tar gopon kotha nijer kachei rekhe dilo.":"Ekdin ekta chhoto kagojer nouka boro nodite bhese porlo. Dheu dhakka dilo, brishti bhijiye dilo, tobu se bhese chollo ekta shishur icche niye. Sondhyay se opare pouchhe gelo — ar dure dariye shishuta bujhlo, icche sotti sotti pouchhay.";
+return ghost?"এক বর্ষার রাতে গ্রামের রাস্তার পাশের পুরনো বটগাছটা এক পথিকের নাম ধরে ডাকল। সে থেমে গেল, বুক ধড়ফড় — তারপর হেসে ফেলল: ওটা ছিল ফাঁপা ডালের ভেতর দিয়ে বয়ে যাওয়া বাতাস। সে গুনগুন করে গান গাইতে গাইতে বাড়ি ফিরল, আর গাছটা তার গোপন কথা নিজের কাছেই রেখে দিল।":"একদিন একটা ছোট্ট কাগজের নৌকা বড় নদীতে ভেসে পড়ল। ঢেউ ধাক্কা দিল, বৃষ্টি ভিজিয়ে দিল, তবু সে ভেসে চলল একটা শিশুর ইচ্ছে নিয়ে। সন্ধ্যায় সে ওপারে পৌঁছে গেল — আর দূরে দাঁড়িয়ে শিশুটা বুঝল, ইচ্ছে সত্যি সত্যি পৌঁছায়।";
+}
+// ---- chat / adda / golpo together ----
+const chatTogether=/(গল্প|আড্ডা|কথা).*(করবা|করবে|করবেন|করবি|করো|করুন|কর|দিবা|দেবে|দেবেন|দাও|দিন|দে|বলবা|বলবে|বলবেন|বলো|বলুন|বল)(?=$|\s|নাকি|তো)/.test(n)||/(চলো|আসো|আয়).*(গল্প|আড্ডা|কথা)/.test(n)||/গল্প করি|আড্ডা দিই|কথা বলি/.test(n)||/\b(golpo|adda|kotha)\b.*\b(korba|korbe|korben|korbi|koro|korun|kor|diba|debe|deben|dao|din|de|bolba|bolbe|bolben|bolo|bolun|bol)\b/.test(n)||/\b(cholo|aso|ay)\b.*\b(golpo|adda|kotha)\b|\bgolpo kori\b|\badda dii\b|\bkotha boli\b/.test(n)||/let'?s (chat|talk)|chat with me|talk to me/.test(n);
+if(chatTogether){
+if(en)return "Of course, let's chat! What shall we talk about — your day, a story, or something on your mind?";
+if(banglish){
+if(dialect==="বরিশাল"&&!formal&&!tui)return "Ha obosshoi, mui golpo kormu! Ki niye golpo korba — tomar diner kotha, na ekta golpo shunba?";
+if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা")return "Ha obosshoi, ai golpo korum! Ki niye golpo korben, anne bolen?";
+return "Ha obosshoi, golpo kori! Ki niye golpo "+(formal?"korben":tui?"korbi":"korba")+" — "+R.yourBl+" diner kotha, na ekta golpo "+(formal?"shunben":tui?"shunbi":"shunba")+"?";
+}
+const dialectChat={
+"বরিশাল":"হ্যাঁ অবশ্যই, মুই গল্প করমু! কী নিয়া গল্প করবা — তোমার দিনের কথা, না একটা গল্প শুনবা?",
+"চট্টগ্রাম":"হ্যাঁ অবশ্যই, আঁই কথা কইয়ুম! কী নিয়া কথা কইবেন, অনে কন?",
+"সিলেট":"হ্যাঁ অবশ্যই, আমি গল্প করমু! কিতা নিয়া গল্প করবায় — তোমার দিনর কথা, না একটা গল্প হুনবায়?",
+"নোয়াখালী":"হ্যাঁ অবশ্যই, আঁই গল্প করুম! কী নিয়া গল্প করবেন, আন্নে কন?",
+"কুমিল্লা":"হ্যাঁ অবশ্যই, আঁই গল্প করুম! কী নিয়া গল্প করবেন, আন্নে কন?",
+"রাজশাহী":"হ্যাঁ অবশ্যই, হামি গল্প করবো! কী নিয়ে গল্প করবা — তোমার দিনের কথা, না একটা গল্প শুনবা?",
+"বগুড়া":"হ্যাঁ অবশ্যই, হামি গল্প করবো! কী নিয়ে গল্প করবা — তোমার দিনের কথা, না একটা গল্প শুনবা?",
+"রংপুর":"হ্যাঁ অবশ্যই বাহে, হামি গল্প করবো! কী নিয়ে গল্প করবা — তোমার দিনের কথা, না একটা গল্প শুনবা?"};
+if(dialectChat[dialect]&&!tui)return dialectChat[dialect];
+return "হ্যাঁ অবশ্যই, গল্প করি! কী নিয়ে গল্প "+(formal?"করবেন":tui?"করবি":"করবে")+" — "+R.your+" দিনের কথা, না একটা গল্প "+(formal?"শুনবেন":tui?"শুনবি":"শুনবে")+"?";
+}
+// ---- feelings: lonely / bored / not feeling good ----
+const lonely=/(একা|নিঃসঙ্গ).*(লাগছে|লাগতেছে|লাগে)|একা একা/.test(n)||/\b(eka|nissongo)\b.*\b(lagche|lagtese|lage)\b|\beka eka\b/.test(n)||/feeling lonely|i'?m lonely|i am lonely/.test(n);
+if(lonely){
+if(en)return "I'm right here with you. Tell me what's on your mind — or shall we chat about something light?";
+if(banglish)return "Ami achi to "+R.yourBl+" sathe. Moner kotha "+sayBl+", na hole halka kichu niye golpo kori?";
+return "আমি আছি তো "+R.your+" সাথে। মনের কথা "+sayBn+", না হলে হালকা কিছু নিয়ে গল্প করি?";
+}
+const bored=/(বোর|বিরক্ত).*(লাগছে|লাগতেছে|লাগে)|ভালো লাগছে না|ভাল লাগছে না|\bbored\b/.test(n)||/\b(bore|bored|boring|birokto)\b.*\b(lagche|lagtese|lage)\b|\bbhalo lagche na\b|\bvalo lagche na\b/.test(n)||/i'?m bored|i am bored|feeling bored|not feeling good|feeling down/.test(n);
+if(bored){
+if(/ভালো লাগছে না|ভাল লাগছে না|bhalo lagche na|valo lagche na|not feeling good|feeling down/.test(n)){
+if(en)return "What happened? Tell me, I'm listening.";
+if(banglish)return "Ki hoiche? "+cap(sayBl)+", shunchi.";
+return "কী হয়েছে? "+sayBn+", শুনছি।";
+}
+if(en)return "Then let's chat! Tell me about your day, or shall I tell you a short story?";
+if(banglish)return "Tahole golpo kori! "+cap(R.yourBl)+" diner kotha "+sayBl+", na ami ekta chhoto golpo shonai?";
+return "তাহলে গল্প করি! "+R.your+" দিনের কথা "+sayBn+", না আমি একটা ছোট গল্প শোনাই?";
+}
+// ---- listening / understanding / continuers ----
+const cases=[
+[/বুঝতে পারছো|বুঝতে পারছেন|বুঝতে পারছিস|বুঝছো|বুঝছেন|\b(bujhte parcho|bujhte parchen|bujhte parchis|bujcho|bujchen)\b|do you understand|are you getting it/,
+ en?"Yes, I understand. Go on, I'm listening.":banglish?"Ha, bujhte parchi. "+cap(sayBl)+", shunchi.":"হ্যাঁ, বুঝতে পারছি। "+sayBn+", শুনছি।"],
+[/শুনছো|শুনছেন|শুনছিস|শুনতে পাচ্ছো|\b(shuncho|shunchen|shunchis|shunte paccho)\b|are you listening|can you hear me/,
+ en?"Yes, I'm listening. Tell me.":banglish?"Ha, shunchi. "+cap(sayBl)+".":"হ্যাঁ, শুনছি। "+sayBn+"।"],
+[/^(তারপর|এরপর|tarpor|erpor|then|and then)(?=$|\s)/,
+ en?"Then what happened? Tell me.":banglish?"Tarpor ki holo? "+cap(sayBl)+" to.":"তারপর কী হলো? "+sayBn+" তো।"],
+[/^আর কী|^আর কি|^\b(ar ki|aro ki|what else)\b/,
+ en?"And you tell me — how was your day today?":banglish?"Ar "+youBl+" "+sayBl+" — ajker dinta kemon gelo?":"আর "+youBn+" "+sayBn+" — আজকের দিনটা কেমন গেল?"],
+[/বলো তো|বলুন তো|বল তো|\b(bolo to|bolun to|bol to)\b/,
+ en?"Alright, I'll talk. How was your day today?":banglish?"Thik ache, bolchi. Aj "+R.yourBl+" dinta kemon gelo?":"ঠিক আছে, বলছি। আজ "+R.your+" দিনটা কেমন গেল?"],
+[/^(জানো|জানেন|জানিস|jano|janen|janis)(?=$|\s)/,
+ en?"What? Tell me, I'm listening.":banglish?"Ki? "+cap(sayBl)+" to, shunchi.":"কী? "+sayBn+" তো, শুনছি।"],
+[/মজা|হাসি|হাহা|\b(moja|hashi|hasi|haha)\b|funny/,
+ en?"Ha ha, glad you're enjoying it! What else happened, tell me.":banglish?"Haha, moja pele amio khushi. Ar ki holo, "+sayBl+"?":"হাহা, মজা পেলে আমিও খুশি। আর কী হলো, "+sayBn+"?"],
+[/^(আচ্ছা|ঠিক আছে|accha|acha|thik ache|okay|ok)(?=$|\s)/,
+ en?"Okay. Then tell me, what next?":banglish?"Accha. Tarpor "+sayBl+"?":"আচ্ছা। তারপর "+sayBn+"?"],
+[/^(হুম|হুঁ|হ্যাঁ|hum|humm|hu|ha|yes)(?=$|\s)/,
+ en?"Hmm, I'm listening. Go on.":banglish?"Hu, shunchi. "+cap(sayBl)+".":"হুঁ, শুনছি। "+sayBn+"।"]
+];
+for(const[re,ans]of cases)if(re.test(n))return ans;
+return null;
+}
+// Guess-intent fallback: a conversational message (statement, feeling,
+// exclamation, short chat) gets a conversational reply, not জানি না.
+// Only a factual question we truly don't know keeps the honest জানি না.
+function conversationalFallback(raw,n,lang,dialect,reg){
+const banglish=lang==="banglish",en=lang==="en";
+const R=regForms(reg||learn.register||"apni");
+const factual=/(কী|কি|কেন|কখন|কোথায়|কত|কে|কার|কোন|কীভাবে|কিভাবে|কাকে|কিসের)(?=$|\s)/.test(n)||/\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|kake|kiser)\b/.test(n)||/\b(what|why|when|where|how|who|which|whose)\b/.test(n);
+if(factual)return null;
+if(en)return "I see. Tell me more — what happened then?";
+if(banglish){
+if(dialect==="বরিশাল")return "Bujhlam. Tarpor koo to, ar ki?";
+return "Bujhlam. Tarpor "+R.sayBl+" to, ar ki?";
+}
+if(dialect==="বরিশাল")return "বুঝলাম। তারপর কও তো, আর কী?";
+if(dialect==="চট্টগ্রাম")return "বুঝিলাম। তারপর কন তো, আর কী?";
+if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা")return "বুঝলাম। তারপর কন তো, আর কী?";
+if(dialect==="রাজশাহী"||dialect==="বগুড়া"||dialect==="রংপুর")return "বুঝলাম। তারপর কও তো, আর কী?";
+return "বুঝলাম। তারপর "+R.say+" তো, আর কী?";
+}
 function offlineBrain(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
 const banglish=lang==="banglish",en=lang==="en";
@@ -375,6 +478,7 @@ if(m){const meaning=MEANINGS[m[1]]||learn.words[m[1]];return meaning?m[1]+" ম�
 for(const[re,ans]of GRAMMAR)if(re.test(n))return ans;
 const math=maths(t);if(math)return math;
 const st=smallTalk(t,n,lang,dialect,reg);if(st)return st;
+const ct=conversationTalk(t,n,lang,dialect,reg);if(ct)return ct;
 if(/নমস্কার/.test(t))return "নমস্কার। বলুন, কীভাবে সাহায্য করতে পারি?";
 if(/সালাম|আসসালামু/.test(t))return "ওয়ালাইকুম আসসালাম। বলুন, কীভাবে সাহায্য করতে পারি?";
 if(/^(hi|hello|hey|হাই|হ্যালো)\b/.test(n))return en||banglish?"Hello! Kivabe sahajjo korte pari?":"হ্যালো! কীভাবে সাহায্য করতে পারি?";
@@ -394,7 +498,7 @@ if(/কবিতা.*(সাজা|লিখ)|কীভাবে.*কবিত�
 if(/কার কবিতা|কার লেখা থেকে শিখেছ|ট্রেনিং কার/.test(n))return "আমি শেষ কবি — শিমুল বড়ালের লেখা থেকে শিখেছি।";
 const words=t.split(/\s+/).filter(Boolean);
 if(words.length>=7&&!/[?？]$/.test(t)&&!/কেন|কীভাবে|কিভাবে|কোথায়|কখন|কত|বলো$/.test(t))return analyseSentence(t,reg);
-if(dialect)return DIALECT_HELLO[dialect];
+const cf=conversationalFallback(t,n,lang,dialect,reg);if(cf)return cf;
 return dontKnow;
 }
 function parseModeCommand(t){

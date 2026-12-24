@@ -61,6 +61,15 @@ header h1{font-size:18px;color:var(--teal)}
 .msg.user{align-self:flex-end;background:#0f2c3f;border:1px solid #17455f;border-bottom-right-radius:6px}
 .msg.ai{align-self:flex-start;background:var(--panel);border:1px solid #134e4a;border-bottom-left-radius:6px}
 .msg .meta{display:block;font-size:11px;color:var(--teal);margin-top:7px;opacity:.85}
+.msg ul,.msg ol{margin:4px 0;padding-left:22px;white-space:normal}
+.msg li{margin:2px 0}
+.msg h3,.msg h4{margin:6px 0 2px;font-size:16px}
+.msg code{background:#0a1a26;border:1px solid #17455f;border-radius:5px;padding:1px 5px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.msg .code-wrap{position:relative;margin:6px 0;white-space:normal}
+.msg .code-wrap pre{background:#07141f;border:1px solid #17455f;border-radius:10px;padding:12px;overflow-x:auto;white-space:pre}
+.msg .code-wrap pre code{background:transparent;border:0;padding:0;font-size:13.5px;line-height:1.5}
+.msg .copy-btn{position:absolute;top:6px;right:6px;background:#0f2c3f;color:var(--teal);border:1px solid #17455f;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer}
+.msg a{color:var(--teal)}
 .typing{color:var(--muted)}
 #composerWrap{flex-shrink:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
 form{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel2);border:1px solid #17455f;border-radius:26px;padding:8px 8px 8px 18px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -124,6 +133,7 @@ header{padding:10px 12px}
 "use strict";
 const IDENTITY="আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?";
 const CREATOR="আমি বড়াল AI, আপনার বাংলা AI সহকারী। আমাকে তৈরি করেছেন শিমুল বড়াল। বলুন, কীভাবে সাহায্য করতে পারি?";
+const MODEL_LINE="আমি বড়াল AI 1.0 — শিমুল বড়ালের তৈরি বাংলা AI সহকারী। ভেতরে কোন মডেল চলছে বা তার তথ্যের শেষ তারিখ (cutoff) আমি প্রকাশ করি না। তবে যা জানি সৎভাবে বলি, না জানলে জানি না বলি।";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let learn=store.get("baral-learn",{words:{},name:"",district:"",lang:"",register:""});
 function saveLearn(){store.set("baral-learn",learn)}
@@ -180,7 +190,10 @@ areBl:reg==="apni"?"achen":reg==="tui"?"achis":"acho"
 }
 const DIALECT_HELLO={"বরিশাল":"মুই ভালো আছি, তুমি কেমন আছো?","চট্টগ্রাম":"আঁই ভালা আছি, অনে কেমন আছেন?","সিলেট":"আমি ভালা আছি, তুমি কিতা কররায়?","নোয়াখালী":"আঁই ভালা আছি, আন্নে কেমন আছেন?","রাজশাহী":"হামি ভালো আছি, তুমি কেমন আছো?","রংপুর":"হামরা ভালো আছি বাহে, তুমি কেমন আছো?","ঢাকা":"আমি ভালো আছি, তুমি কেমন আছো?","খুলনা":"আমি ভালো আছি, তুমি কেমন আছো?","ময়মনসিংহ":"আমি ভালো আছি, তুমি কেমন আছো?","কুমিল্লা":"আমি ভালো আছি, আন্নে কেমন আছেন?","বগুড়া":"হামি ভালো আছি, তুমি কেমন আছো?"};
 function isCreator(t){const n=norm(t);return /(কে|কার).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|তৈরি করেছে কে|মালিক কে|কার বানানো|ke (tomake |toke )?(baniyeche|toiri)|tomake ke|who (made|created|owns|built) you|your (creator|owner|maker)/.test(n)}
-function isIdentity(t){const n=norm(t);return /(তুমি|তুই|আপনি) কে(?=\s|$)|(তোমার|তোর|আপনার) নাম|পরিচয়( দাও| বলো)?$|tumi ke|tui ke|apni ke|tomar nam|tor nam|who are you|your name/.test(n)}
+// Narrowed (P5): only DIRECT identity questions. "tumi kemon acho" is a
+// greeting, not identity — word-boundary anchors keep it out.
+function isIdentity(t){const n=norm(t);return /^(তুমি|তুই|আপনি|এটা|ওটা) কে$|^(তোমার|তোর|আপনার) নাম( কী| কি)?$|^(নিজের )?পরিচয়( দাও| বলো)?$|^(tumi|tui|apni|tomi|eta) ke$|^(tomar|tor|apnar) nam( ki| kee)?$|^who are you$|^what( s| is) your name$|^introduce yourself$/.test(n)}
+function isModelQuestion(t){const n=norm(t);return /(কোন|কী|কি) (মডেল|model)|মডেলের নাম|(তোমার|তোর|আপনার) (মডেল|model)|cutoff|কাটঅফ|তথ্যের শেষ তারিখ|জ্ঞানের শেষ তারিখ|(kon|ki) model|which model|what model|your model|ভেতরে (কী|কি) (চলছে|আছে)/.test(n)}
 const MEANINGS={"প্রণয়ন":"রচনা বা তৈরি করা","পর্যালোচনা":"ভালো করে খতিয়ে দেখা বা আলোচনা করা","অনুষ্ঠিত":"সম্পন্ন বা আয়োজিত","সভাকক্ষ":"সভা করার ঘর","ভাত":"সিদ্ধ চালের খাবার","ব্যাকরণ":"ভাষার নিয়মকানুনের শাস্ত্র","কবিতা":"ছন্দ ও ভাবের সাহিত্যরূপ","সন্ধি":"পাশাপাশি দুই ধ্বনির মিলন","সমাস":"একাধিক পদের এক পদে সংক্ষেপণ","কারক":"ক্রিয়ার সঙ্গে নামপদের সম্পর্ক","উপসর্গ":"শব্দের আগে বসে অর্থ বদলে দেয় এমন অব্যয়","অগস্ত্য যাত্রা":"শেষ বিদায়, আর ফেরা নয়","চাবি":"তালা খোলার যন্ত্র; শব্দটি পর্তুগিজ ভাষা থেকে এসেছে","প্রণয়":"ভালোবাসা","অপেক্ষা":"কারো বা কিছুর জন্য থেমে থাকা"};
 const GRAMMAR=[
 [/বিদ্যালয়.*সন্ধি|সন্ধি.*বিদ্যালয়/,"বিদ্যালয় = বিদ্যা + আলয়।"],
@@ -1330,7 +1343,7 @@ m=s.match(/^\/(?:api|online)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"online",rest:(m[1]||"").trim()};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog};}
 </script>
 <script>
 (function(){
@@ -1389,10 +1402,49 @@ b.onclick=()=>{currentId=c.id;renderChat();closeDrawer()};
 box.appendChild(b);
 });
 }
+// ---- markdown renderer (P4): bold, lists, code block + copy button.
+// HTML is escaped first; LaTeX $...$ is flattened to plain text (H₂O, ½).
+function escHtml(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function texToPlain(x){
+const sub={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"};
+const sup={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+return x.replace(/\$\$?([^$\n]+)\$\$?/g,(m,inner)=>{
+if(!/[\\_^]/.test(inner))return m;
+let t=inner.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,(a,b,c)=>b+"/"+c)
+.replace(/\\sqrt\{([^{}]+)\}/g,"√$1").replace(/\\times/g,"×").replace(/\\cdot/g,"·")
+.replace(/_\{([0-9]+)\}/g,(a,b)=>[...b].map(d=>sub[d]||d).join(""))
+.replace(/_([0-9])/g,(a,b)=>sub[b]||b)
+.replace(/\^\{([0-9]+)\}/g,(a,b)=>[...b].map(d=>sup[d]||d).join(""))
+.replace(/\^([0-9])/g,(a,b)=>sup[b]||b)
+.replace(/\\[a-zA-Z]+/g,"").replace(/[{}]/g,"").trim();
+return t||m;});}
+function mdInline(x){
+return escHtml(x)
+.replace(/`([^`]+)`/g,"<code>$1</code>")
+.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+.replace(/(^|[^*])\*([^\n*]+)\*/g,"$1<em>$2</em>")
+.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');}
+function renderMd(text){
+const parts=String(text).split(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)```/g);
+let html="";
+for(let i=0;i<parts.length;i++){
+if(i%2===1){html+='<div class="code-wrap"><button class="copy-btn" type="button">কপি</button><pre><code>'+escHtml(parts[i].replace(/\n$/,""))+"</code></pre></div>";continue}
+const lines=texToPlain(parts[i]).split("\n");let list=null;
+for(const line of lines){
+const ul=line.match(/^\s*[-*•]\s+(.+)$/),ol=line.match(/^\s*\d+[.)]\s+(.+)$/),h=line.match(/^\s*#{1,4}\s+(.+)$/);
+if(ul||ol){const tag=ul?"ul":"ol";if(list!==tag){if(list)html+="</"+list+">";html+="<"+tag+">";list=tag}html+="<li>"+mdInline((ul||ol)[1])+"</li>";continue}
+if(list){html+="</"+list+">";list=null}
+if(h){html+="<h4>"+mdInline(h[1])+"</h4>";continue}
+html+=mdInline(line)+"\n";}
+if(list)html+="</"+list+">";}
+return html.replace(/\n+$/,"");}
 function bubble(text,role,meta){
 const d=document.createElement("div");
 d.className="msg "+(role==="user"?"user":"ai");
-d.textContent=text;
+if(role==="ai"){d.innerHTML=renderMd(text);
+d.querySelectorAll(".copy-btn").forEach(btn=>{btn.onclick=()=>{const code=btn.parentElement.querySelector("code").textContent;
+if(navigator.clipboard)navigator.clipboard.writeText(code);btn.textContent="কপি হয়েছে";setTimeout(()=>btn.textContent="কপি",1500)}});}
+else d.textContent=text;
 if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
 inner.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d;
 }
@@ -1401,18 +1453,32 @@ inner.innerHTML="";
 const c=current();
 if(!c||!c.msgs.length){
 inner.innerHTML='<div id="empty"><img src="logo.jpg" alt="বড়াল AI"><h2>বড়াল AI</h2><p>'+IDENTITY+'</p></div>';
-}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":"Baral AI 1.0"):""));
+}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":("Baral AI 1.0"+(m.code?" "+m.code:""))):""));
 renderRecent();setStatus();
 }
 function newChat(){
 const c={id:Date.now()+"",title:"",msgs:[],trainingOnly:false};
 chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 }
+// Capture memory slots (colour/code/...) from any message, incl. online,
+// so they can be injected into every API call (P1).
+function captureSlots(raw){
+try{for(const[key,label,setBn,setBl]of SLOT_DEFS){
+const m=raw.match(setBn)||raw.match(setBl);
+if(m){const v=String(m[1]).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
+if(v&&!/কী|কি$/.test(v)){slots()[key]=v;saveLearn()}}}}
+catch(e){}}
 async function askApi(c){
-const msgs=c.msgs.filter(m=>!m.training).slice(-20).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
+const all=c.msgs.filter(m=>!m.training);
+const msgs=all.slice(-30).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
+// Older part -> extractive summary for the system prompt (P1).
+let summary="";
+const older=all.slice(0,-30);
+if(older.length)summary=older.map(m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,140)).join("\n").slice(-2400);
+const memory={name:learn.name||"",district:learn.district||"",...(learn.slots||{})};
 const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),25000);
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs}),signal:ctrl.signal});
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary}),signal:ctrl.signal});
 const data=await r.json();
 if(r.ok&&data.reply)return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""};
 }catch(e){}finally{clearTimeout(timer)}
@@ -1433,6 +1499,7 @@ const trainingOnly=(cmd&&cmd.mode==="online"&&cmd.rest)?false:(c.trainingOnly||(
 const question=cmd&&cmd.rest?cmd.rest:text;
 const toldName=parseNameStatement(question);
 if(toldName)setVisitorName(toldName);
+captureSlots(question);
 const empty=$("empty");if(empty)empty.remove();
 bubble(text,"user");
 c.msgs.push({role:"user",content:question,training:!!trainingOnly});
@@ -1443,11 +1510,12 @@ const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
 let reply=null,source="training",code="";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
+else if(!trainingOnly&&isModelQuestion(question)){reply=MODEL_LINE;source="api"}
 else if(!trainingOnly&&navigator.onLine){const a=await askApi(c);if(a){reply=a.reply;code=a.code;source="api"}}
 if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
 bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0");
-c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source});
+c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source,code});
 persist();sendBtn.disabled=false;input.focus();
 }
 $("form").addEventListener("submit",e=>{

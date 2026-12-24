@@ -1,0 +1,1 @@
+{"description":"Baral AI backend router: Gemini -> Gemma -> Groq -> OpenRouter (Vercel serverless)","engines":{"node":">=18"},"name":"baral-ai-router","private":true,"scripts":{"test":"node test/router.test.mjs"},"type":"module","version":"1.0.0"}

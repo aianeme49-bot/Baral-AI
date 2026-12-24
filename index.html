@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বড়াল AI — পরীক্ষা পেজ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Noto Sans Bengali", sans-serif;
+         background:#07111f; color:#e6f4f1; min-height:100dvh; display:flex; flex-direction:column; }
+  header { padding:16px 20px; border-bottom:1px solid #12303a; }
+  header h1 { margin:0; font-size:22px; color:#2dd4bf; }
+  header p { margin:4px 0 0; color:#8fb8b2; font-size:14px; }
+  #chat { flex:1; overflow-y:auto; padding:20px; max-width:760px; width:100%; margin:0 auto; }
+  .msg { margin:10px 0; padding:12px 16px; border-radius:16px; line-height:1.6; white-space:pre-wrap; }
+  .user { background:#0f2c3f; margin-left:15%; }
+  .ai { background:#0a1f2e; border:1px solid #134e4a; margin-right:15%; }
+  .meta { font-size:12px; color:#5eead4; margin-top:6px; }
+  form { display:flex; gap:10px; padding:16px; max-width:760px; width:100%; margin:0 auto; }
+  input { flex:1; padding:14px 18px; border-radius:999px; border:1px solid #134e4a;
+          background:#0a1f2e; color:#e6f4f1; font-size:16px; }
+  button { padding:14px 22px; border:0; border-radius:999px; background:#14b8a6;
+           color:#04211d; font-weight:700; font-size:16px; cursor:pointer; }
+  button:disabled { opacity:.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>বড়াল AI</h1>
+  <p>Baral AI 1.0 — Router পরীক্ষা পেজ (Gemini → Gemma → Groq → OpenRouter)</p>
+</header>
+<div id="chat">
+  <div class="msg ai">আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?</div>
+</div>
+<form id="form">
+  <input id="input" placeholder="বড়াল AI-কে কিছু জিজ্ঞাসা করুন… (Banglish-এও লিখতে পারো: tumi ke)" autocomplete="off">
+  <button id="send" type="submit">পাঠাও</button>
+</form>
+<script>
+  const chat = document.getElementById('chat');
+  const form = document.getElementById('form');
+  const input = document.getElementById('input');
+  const send = document.getElementById('send');
+  const history = [];
+  function add(text, cls, meta) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + cls;
+    div.textContent = text;
+    if (meta) {
+      const m = document.createElement('div');
+      m.className = 'meta'; m.textContent = meta; div.appendChild(m);
+    }
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    add(text, 'user');
+    history.push({ role: 'user', content: text });
+    send.disabled = true;
+    const waiting = add('ভাবছি…', 'ai');
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history.slice(-20) }),
+      });
+      const data = await r.json();
+      const reply = data.reply || data.error || 'দুঃখিত, উত্তর পাইনি।';
+      waiting.textContent = reply;
+      if (data.provider) {
+        const m = document.createElement('div');
+        m.className = 'meta';
+        m.textContent = data.provider + ' · ' + data.model;
+        waiting.appendChild(m);
+      }
+      if (data.reply) history.push({ role: 'assistant', content: data.reply });
+    } catch {
+      waiting.textContent = 'দুঃখিত, সার্ভারে পৌঁছাতে পারিনি। একটু পরে আবার চেষ্টা করো।';
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  });
+</script>
+</body>
+</html>

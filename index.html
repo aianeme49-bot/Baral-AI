@@ -27,7 +27,7 @@
 <body>
 <header>
   <h1>বড়াল AI</h1>
-  <p>Baral AI 1.0 — Router পরীক্ষা পেজ (Gemini → Gemma → Groq → OpenRouter)</p>
+  <p>Baral AI 1.0</p>
 </header>
 <div id="chat">
   <div class="msg ai">আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?</div>
@@ -75,7 +75,7 @@
       if (data.provider) {
         const m = document.createElement('div');
         m.className = 'meta';
-        m.textContent = data.provider + ' · ' + data.model;
+        m.textContent = 'Baral AI 1.0';
         waiting.appendChild(m);
       }
       if (data.reply) history.push({ role: 'assistant', content: data.reply });

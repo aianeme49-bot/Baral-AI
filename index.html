@@ -23,10 +23,24 @@ button{font-family:inherit;cursor:pointer}
 .recent-item{background:transparent;border:1px solid transparent;color:var(--text);text-align:left;padding:10px;border-radius:10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .recent-item:hover{background:var(--panel2)}
 .recent-item.active{background:var(--panel2);border-color:var(--line)}
-.profile{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.profile img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.profile{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.profile:hover{border-color:rgba(45,212,191,.5)}
+.profile .avatar{width:38px;height:38px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
 .profile b{display:block;font-size:14px}
 .profile span{font-size:12px;color:var(--muted)}
+#nameModal{position:fixed;inset:0;background:rgba(2,8,16,.72);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+#nameModal.show{display:flex}
+.name-card{width:min(400px,100%);background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.45);border-radius:20px;padding:26px 24px;box-shadow:0 0 50px rgba(45,212,191,.25);text-align:center}
+.name-card img{width:64px;height:64px;border-radius:16px;object-fit:cover;box-shadow:0 0 24px rgba(45,212,191,.45);margin-bottom:14px}
+.name-card h3{font-size:21px;color:var(--teal);margin-bottom:8px}
+.name-card p{font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+.name-card input{width:100%;background:var(--panel);border:1px solid #17455f;border-radius:14px;color:var(--text);font-size:16px;font-family:inherit;padding:13px 16px;outline:0;text-align:center}
+.name-card input:focus{border-color:var(--teal2)}
+.name-card input::placeholder{color:var(--muted)}
+.name-actions{display:flex;gap:10px;margin-top:16px}
+.name-actions button{flex:1;border-radius:14px;padding:12px;font-size:15px;font-weight:700}
+#nameSave{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;border:0}
+#nameSkip{background:transparent;color:var(--muted);border:1px solid var(--line)}
 #scrim{display:none}
 main{flex:1;display:flex;flex-direction:column;min-width:0}
 header{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(8,22,39,.75)}
@@ -75,7 +89,7 @@ header{padding:10px 12px}
 <button id="newChat">+ নতুন চ্যাট</button>
 <div class="side-label">সাম্প্রতিক আলোচনা</div>
 <div id="recent"></div>
-<div class="profile"><img src="logo.jpg" alt=""><div><b>শিমুল বড়াল</b><span>Baral AI 1.0</span></div></div>
+<div class="profile" id="profileCard" title="নাম বদলাতে চাপ দিন"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span>Baral AI 1.0</span></div></div>
 </aside>
 <div id="scrim"></div>
 <main>
@@ -94,6 +108,18 @@ header{padding:10px 12px}
 </form>
 </div>
 </main>
+<div id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+<div class="name-card">
+<img src="logo.jpg" alt="বড়াল AI">
+<h3 id="nameTitle">আপনার নাম কী?</h3>
+<p>নামটা বললে আপনাকে সেই নামেই ডাকব।</p>
+<input id="nameInput" placeholder="আপনার নাম লিখুন…" autocomplete="name" maxlength="40">
+<div class="name-actions">
+<button id="nameSkip" type="button">পরে বলব</button>
+<button id="nameSave" type="button">সংরক্ষণ</button>
+</div>
+</div>
+</div>
 <script>
 "use strict";
 const IDENTITY="আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?";
@@ -136,6 +162,22 @@ const GRAMMAR=[
 [/রাজার স্ত্রীবাচক/,"রাজার স্ত্রীবাচক শব্দ: রানি।"],
 [/চাবি কোন ভাষা/,"চাবি পর্তুগিজ ভাষার শব্দ।"]
 ];
+function parseNameStatement(t){
+const s=String(t||"").trim();
+if(/আমার নাম\s*(কী|কি)(?=$|[\s।.!?])|amar nam ki\b/i.test(s))return "";
+let m=s.match(/আমার নাম(?:\s+(?:হচ্ছে|হলো|হয়))?\s+(.+)$/);
+if(!m)m=s.match(/amar nam(?:\s+(?:hocche|holo|hoy))?\s+(.+)$/i);
+if(!m)return "";
+const stop=new Set(["আমি","তুমি","আপনি","আর","এবং","ami","tumi","apni","ar","ebong"]);
+const words=[];
+for(const w of m[1].replace(/[।.!?,;:]+$/,"").split(/\s+/)){
+if(!w||stop.has(w.toLowerCase()))break;
+words.push(w);if(words.length===3)break;
+}
+let name=words.join(" ").trim();
+if(/^[a-z]/i.test(name))name=name.charAt(0).toUpperCase()+name.slice(1);
+return name.length>=2?name:"";
+}
 let lastSentence="";
 function analyseSentence(t){
 lastSentence=t.trim();
@@ -170,8 +212,9 @@ const banglish=lang==="banglish",en=lang==="en";
 const dontKnow=banglish?"Eta ami jani na, baniye bolbo na.":en?"I don't know that, and I won't make it up.":"এটা আমি জানি না, বানিয়ে বলব না।";
 if(isCreator(t))return CREATOR;
 if(isIdentity(t))return IDENTITY;
-let m=t.match(/আমার নাম\s+([\u0980-\u09FF\w]+)/)||n.match(/amar nam\s+(\w+)/);
-if(m&&!/কী|কি/.test(t)){learn.name=m[1];saveLearn();return banglish?"Mone rakhlam, tomar nam "+m[1]+".":"মনে রাখলাম, তোমার নাম "+m[1]+"।"}
+let m=null;
+const toldName=parseNameStatement(t);
+if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, tomar nam "+toldName+".":"মনে রাখলাম, তোমার নাম "+toldName+"।"}
 if(/আমার নাম (কী|কি)|amar nam ki/.test(n))return learn.name?(banglish?"Tomar nam "+learn.name+".":"তোমার নাম "+learn.name+"।"):dontKnow;
 m=t.match(/আমার জেলা\s+([\u0980-\u09FF]+)/);
 if(m){learn.district=m[1];saveLearn();return "মনে রাখলাম, তোমার জেলা "+m[1]+"।"}
@@ -223,7 +266,7 @@ if(m)return{mode:"training",rest:(m[1]||"").trim()};
 if(/^\/(?:api|online)\s*$/i.test(s))return{mode:"online",rest:""};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,isIdentity,isCreator,detectDialect,detectLang,IDENTITY,CREATOR};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,detectDialect,detectLang,IDENTITY,CREATOR};}
 </script>
 <script>
 (function(){
@@ -231,6 +274,38 @@ if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 const chatEl=$("chat"),inner=$("chatInner"),input=$("input"),sendBtn=$("send"),statusEl=$("status"),statusText=$("statusText");
 let chats=store.get("baral-chats",[]),currentId=null;
+function updateProfile(){
+const name=(learn.name||"").trim()||"অতিথি";
+$("profileName").textContent=name;
+$("profileAvatar").textContent=[...name][0].toUpperCase();
+}
+function setVisitorName(name){
+learn.name=String(name||"").trim().slice(0,40);
+learn.nameSkipped=false;saveLearn();updateProfile();
+}
+let nameModalFirst=false;
+function openNameModal(first){
+nameModalFirst=!!first;
+$("nameTitle").textContent=first?"আপনার নাম কী?":"আপনার নাম";
+$("nameSkip").textContent=first?"পরে বলব":"বাতিল";
+$("nameInput").value=learn.name||"";
+$("nameModal").classList.add("show");
+setTimeout(()=>$("nameInput").focus(),60);
+}
+function closeNameModal(skipped){
+if(skipped&&nameModalFirst&&!learn.name){learn.nameSkipped=true;saveLearn();updateProfile()}
+$("nameModal").classList.remove("show");input.focus();
+}
+$("nameSave").onclick=()=>{
+const name=$("nameInput").value.trim();
+if(!name){$("nameInput").focus();return}
+setVisitorName(name);closeNameModal(false);
+};
+$("nameSkip").onclick=()=>closeNameModal(true);
+$("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("nameSave").click()}});
+$("nameModal").addEventListener("click",e=>{if(e.target===$("nameModal"))closeNameModal(true)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("nameModal").classList.contains("show"))closeNameModal(true)});
+$("profileCard").onclick=()=>openNameModal(false);
 function current(){return chats.find(c=>c.id===currentId)}
 function persist(){store.set("baral-chats",chats.slice(0,50))}
 function setStatus(){
@@ -291,6 +366,8 @@ bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শু�
 }
 const trainingOnly=c.trainingOnly||(cmd&&cmd.mode==="training");
 const question=cmd&&cmd.rest?cmd.rest:text;
+const toldName=parseNameStatement(question);
+if(toldName)setVisitorName(toldName);
 const empty=$("empty");if(empty)empty.remove();
 bubble(text,"user");
 c.msgs.push({role:"user",content:question,training:!!trainingOnly});
@@ -329,7 +406,9 @@ document.documentElement.style.setProperty("--vh",h+"px");
 if(window.visualViewport){window.visualViewport.addEventListener("resize",fitViewport);window.visualViewport.addEventListener("scroll",fitViewport)}
 window.addEventListener("resize",fitViewport);fitViewport();
 if(chats.length)currentId=chats[0].id;
+updateProfile();
 renderChat();
+if(!learn.name&&!learn.nameSkipped)setTimeout(()=>openNameModal(true),400);
 })();
 </script>
 </body>

@@ -76,6 +76,13 @@ export function providerChain(env = process.env) {
       model: env.SAMBANOVA_MODEL || "Meta-Llama-3.3-70B-Instruct",
     },
     {
+      name: "mistral",
+      label: "Mistral",
+      url: "https://api.mistral.ai/v1/chat/completions",
+      key: env.MISTRAL_API_KEY,
+      model: env.MISTRAL_MODEL || "mistral-small-latest",
+    },
+    {
       name: "openrouter",
       label: "OpenRouter",
       url: "https://openrouter.ai/api/v1/chat/completions",

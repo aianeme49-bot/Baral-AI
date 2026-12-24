@@ -125,14 +125,14 @@ header{padding:10px 12px}
 const IDENTITY="আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?";
 const CREATOR="আমি বড়াল AI, আপনার বাংলা AI সহকারী। আমাকে তৈরি করেছেন শিমুল বড়াল। বলুন, কীভাবে সাহায্য করতে পারি?";
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let learn=store.get("baral-learn",{words:{},name:"",district:"",lang:""});
+let learn=store.get("baral-learn",{words:{},name:"",district:"",lang:"",register:""});
 function saveLearn(){store.set("baral-learn",learn)}
 const bnDigits=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
 const norm=s=>bnDigits(String(s||"").toLowerCase()).replace(/[।,?!;:"'“”‘’()\[\]]/g," ").replace(/\s+/g," ").trim();
 function detectLang(t){
 if(/[\u0980-\u09FF]/.test(t))return "bn";
 const n=norm(t);
-if(/\b(tumi|tomi|tomar|amar|ami|kemon|acho|achen|ki|koro|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|keno|kivabe|ke|nam|baniyeche)\b/.test(n))return "banglish";
+if(/\b(tumi|tomi|tomar|amar|ami|kemon|acho|achen|ki|koro|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|paren|paris|koren|koris|bolun)\b/.test(n))return "banglish";
 if(/(vat|bhat|cha|pani)kha(ba|be|iba|iso|icho)/.test(n.replace(/\s+/g,"")))return "banglish";
 return "en";
 }
@@ -150,9 +150,37 @@ const DIALECTS=[
 ["বগুড়া",["বগুড়া","bogura"]]
 ];
 function detectDialect(t){const n=norm(t);for(const[d,ws]of DIALECTS)for(const w of ws)if(n.includes(w))return d;return ""}
+// Address register: start with আপনি; mirror the user — তুমি if they use
+// তুমি forms, তুই if তুই forms, আপনি stays আপনি. Explicit signal wins and
+// is remembered, so later neutral messages keep the same register.
+function detectRegister(n){
+if(/(^|\s)(তুই|তোর|তোকে)(\s|$)|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis)\b/.test(n))return "tui";
+if(/(^|\s)(আপনি|আপনার|আপনাকে)(\s|$)|পারেন|করেন|আছেন|বলুন|লিখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|khaben|kheyechen|ghumaben|jaben)\b/.test(n))return "apni";
+if(/(^|\s)(তুমি|তোমার|তোমাকে)(\s|$)|পারো|করো|আছো|বলো|লিখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao)\b/.test(n))return "tumi";
+return "";
+}
+function regForms(reg){
+return{
+you:reg==="apni"?"আপনি":reg==="tui"?"তুই":"তুমি",
+your:reg==="apni"?"আপনার":reg==="tui"?"তোর":"তোমার",
+obj:reg==="apni"?"আপনাকে":reg==="tui"?"তোকে":"তোমাকে",
+youBl:reg==="apni"?"apni":reg==="tui"?"tui":"tumi",
+yourBl:reg==="apni"?"apnar":reg==="tui"?"tor":"tomar",
+objBl:reg==="apni"?"apnake":reg==="tui"?"toke":"tomake",
+say:reg==="apni"?"বলুন":reg==="tui"?"বল":"বলো",
+sayBl:reg==="apni"?"bolun":reg==="tui"?"bol":"bolo",
+give:reg==="apni"?"দিন":reg==="tui"?"দে":"দাও",
+take:reg==="apni"?"নিন":reg==="tui"?"নে":"নাও",
+takeBl:reg==="apni"?"nin":reg==="tui"?"ne":"nao",
+willEat:reg==="apni"?"খাবেন":reg==="tui"?"খাবি":"খাবে",
+willEatBl:reg==="apni"?"khaben":reg==="tui"?"khabi":"khaba",
+are:reg==="apni"?"আছেন":reg==="tui"?"আছস":"আছো",
+areBl:reg==="apni"?"achen":reg==="tui"?"achis":"acho"
+};
+}
 const DIALECT_HELLO={"বরিশাল":"মুই ভালো আছি, তুমি কেমন আছো?","চট্টগ্রাম":"আঁই ভালা আছি, অনে কেমন আছেন?","সিলেট":"আমি ভালা আছি, তুমি কিতা কররায়?","নোয়াখালী":"আঁই ভালা আছি, আন্নে কেমন আছেন?","রাজশাহী":"হামি ভালো আছি, তুমি কেমন আছো?","রংপুর":"হামরা ভালো আছি বাহে, তুমি কেমন আছো?","ঢাকা":"আমি ভালো আছি, তুমি কেমন আছো?","খুলনা":"আমি ভালো আছি, তুমি কেমন আছো?","ময়মনসিংহ":"আমি ভালো আছি, তুমি কেমন আছো?","কুমিল্লা":"আমি ভালো আছি, আন্নে কেমন আছেন?","বগুড়া":"হামি ভালো আছি, তুমি কেমন আছো?"};
 function isCreator(t){const n=norm(t);return /(কে|কার).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|তৈরি করেছে কে|মালিক কে|কার বানানো|ke (tomake |toke )?(baniyeche|toiri)|tomake ke|who (made|created|owns|built) you|your (creator|owner|maker)/.test(n)}
-function isIdentity(t){const n=norm(t);return /তুমি কে|তুই কে|আপনি কে|(তোমার|তোর|আপনার) নাম|পরিচয়( দাও| বলো)?$|tumi ke|tui ke|apni ke|tomar nam|tor nam|who are you|your name/.test(n)}
+function isIdentity(t){const n=norm(t);return /(তুমি|তুই|আপনি) কে(?=\s|$)|(তোমার|তোর|আপনার) নাম|পরিচয়( দাও| বলো)?$|tumi ke|tui ke|apni ke|tomar nam|tor nam|who are you|your name/.test(n)}
 const MEANINGS={"প্রণয়ন":"রচনা বা তৈরি করা","পর্যালোচনা":"ভালো করে খতিয়ে দেখা বা আলোচনা করা","অনুষ্ঠিত":"সম্পন্ন বা আয়োজিত","সভাকক্ষ":"সভা করার ঘর","ভাত":"সিদ্ধ চালের খাবার","ব্যাকরণ":"ভাষার নিয়মকানুনের শাস্ত্র","কবিতা":"ছন্দ ও ভাবের সাহিত্যরূপ","সন্ধি":"পাশাপাশি দুই ধ্বনির মিলন","সমাস":"একাধিক পদের এক পদে সংক্ষেপণ","কারক":"ক্রিয়ার সঙ্গে নামপদের সম্পর্ক","উপসর্গ":"শব্দের আগে বসে অর্থ বদলে দেয় এমন অব্যয়","অগস্ত্য যাত্রা":"শেষ বিদায়, আর ফেরা নয়","চাবি":"তালা খোলার যন্ত্র; শব্দটি পর্তুগিজ ভাষা থেকে এসেছে","প্রণয়":"ভালোবাসা","অপেক্ষা":"কারো বা কিছুর জন্য থেমে থাকা"};
 const GRAMMAR=[
 [/বিদ্যালয়.*সন্ধি|সন্ধি.*বিদ্যালয়/,"বিদ্যালয় = বিদ্যা + আলয়।"],
@@ -180,7 +208,8 @@ if(/^[a-z]/i.test(name))name=name.charAt(0).toUpperCase()+name.slice(1);
 return name.length>=2?name:"";
 }
 let lastSentence="";
-function analyseSentence(t){
+function analyseSentence(t,reg){
+const R=regForms(reg||learn.register||"apni");
 lastSentence=t.trim();
 const words=lastSentence.replace(/[।.!?]+$/,"").split(/\s+/);
 const hard=Object.keys(MEANINGS).filter(w=>lastSentence.includes(w));
@@ -188,11 +217,12 @@ let out="বাক্যটা বুঝেছি।\nধরন: "+(words.length
 out+="উদ্দেশ্য: "+words.slice(0,Math.min(4,words.length)).join(" ")+"…\n";
 out+="বিধেয়: …"+words.slice(-4).join(" ")+"।\n";
 if(hard.length)out+="কঠিন শব্দ: "+hard.map(w=>w+" = "+MEANINGS[w]).join("; ")+"।\n";
-if(/^সালে/.test(lastSentence))out+="খেয়াল করো, বাক্যে সালের সংখ্যাটা নেই — কোন সাল, তা বলা হয়নি।\n";
-return out+"এটা দিয়ে প্রশ্ন বানাতে চাইলে বলো: প্রশ্ন বানাও।";
+if(/^সালে/.test(lastSentence))out+="খেয়াল "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+", বাক্যে সালের সংখ্যাটা নেই — কোন সাল, তা বলা হয়নি।\n";
+return out+"এটা দিয়ে প্রশ্ন বানাতে চাইলে "+R.say+": প্রশ্ন বানাও।";
 }
-function makeQuestions(){
-if(!lastSentence)return "আগে একটা বাক্য দাও, তারপর বলো: প্রশ্ন বানাও।";
+function makeQuestions(reg){
+const R=regForms(reg||learn.register||"apni");
+if(!lastSentence)return "আগে একটা বাক্য "+R.give+", তারপর "+R.say+": প্রশ্ন বানাও।";
 const qs=[];
 if(/সভা/.test(lastSentence))qs.push("সভাটি কোথায় অনুষ্ঠিত হয়?","সভার বিষয় কী ছিল?");
 if(/প্রণয়ন/.test(lastSentence))qs.push("“প্রণয়ন” শব্দের অর্থ কী?");
@@ -210,7 +240,8 @@ return null;
 // Everyday small talk, robust to many phrasings: the AI never claims it
 // ate / drank / slept / went out / felt anything, however it is asked.
 // Returns a reply string, or null when the message is not small talk.
-function smallTalk(raw,n,lang,dialect){
+function smallTalk(raw,n,lang,dialect,reg){
+reg=reg||learn.register||"apni";
 const banglish=lang==="banglish",en=lang==="en";
 const sq=n.replace(/\s+/g,"");
 if(n.split(/\s+/).filter(Boolean).length>14)return null;
@@ -218,8 +249,9 @@ if(n.split(/\s+/).filter(Boolean).length>14)return null;
 if(/মানে কী|মানে কি|কাকে বলে|কীভাবে (বানাব|বানায়|রান্না|তৈরি)|রান্না.*কীভাবে|উপকার|ক্ষতি|ক্যালোরি|রেসিপি|mane ki|kivabe (banabo|ranna)|recipe|calorie|what does .* mean|how to (make|cook)/.test(n))return null;
 // Third-person statements ("সে ভাত খাবে", "মা খেয়েছে") are not about the AI.
 if(/^(সে|তারা|মা|বাবা|ভাই|বোন|দিদি|দাদা|ছেলে|মেয়ে|মানুষ)(?=\s|$)/.test(n)&&!/(তুমি|আপনি|তুই|আন্নে|অনে)/.test(n))return null;
-const formal=/আপনি|আন্নে|অনে|খেয়েছেন|খাইছেন|খাবেন|খাইবেন|খাচ্ছেন|ঘুমাইছেন|ঘুমিয়েছেন|ঘুমাবেন|যাবেন|গেছেন|যাচ্ছেন|\b(apni|anne|one|kheyechen|khaichen|khaicen|khaben|khacchen|ghumaichen|ghumaben|jaben|gechen|jacchen)\b/.test(n);
-const tui=/তুই|খাইছস|খাবি|খাচ্ছস|ঘুমাইছস|ঘুমাবি|যাবি|গেছস|যাচ্ছস|\b(tui|khaisos|khabi|khaccos|ghumaisos|ghumabi|jabi|gesos)\b/.test(n);
+const formal=reg==="apni"||/আপনি|আন্নে|অনে|খেয়েছেন|খাইছেন|খাবেন|খাইবেন|খাচ্ছেন|ঘুমাইছেন|ঘুমিয়েছেন|ঘুমাবেন|যাবেন|গেছেন|যাচ্ছেন|\b(apni|anne|one|kheyechen|khaichen|khaicen|khaben|khacchen|ghumaichen|ghumaben|jaben|gechen|jacchen)\b/.test(n);
+const tui=!formal&&(reg==="tui"||/তুই|খাইছস|খাবি|খাচ্ছস|ঘুমাইছস|ঘুমাবি|যাবি|গেছস|যাচ্ছস|\b(tui|khaisos|khabi|khaccos|ghumaisos|ghumabi|jabi|gesos)\b/.test(n));
+const R=regForms(formal?"apni":tui?"tui":"tumi");
 const youBn=formal?"আপনি":tui?"তুই":"তুমি";
 const eatBn=formal?"খান":tui?"খা":"খাও";
 const ateBn=formal?"খেয়েছেন তো":tui?"খাইছস তো":"খেয়েছো তো";
@@ -247,7 +279,7 @@ function foodReply(){
 if(en)return "I'm an AI, so eating isn't possible for me. You eat, I'll keep you company — have you eaten? What are you having?";
 const thanks=(inviteBn||inviteBl)?(banglish?"Dhonnobad! ":"ধন্যবাদ! "):"";
 if(banglish){
-if(dialect==="বরিশাল")return thanks+"Mui to AI, mor pokkhe khawa somvob na. Tumi khao, mui golpo kormu. Khaiso to? Ki diya khaitaso?";
+if(dialect==="বরিশাল"&&!formal&&!tui)return thanks+"Mui to AI, mor pokkhe khawa somvob na. Tumi khao, mui golpo kormu. Khaiso to? Ki diya khaitaso?";
 if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা")return thanks+"Ai to AI, ar pokkhe khawa somvob no. Anne khan, ai golpo korum. Khaichen ni? Ki diya khaitachen?";
 return thanks+"Ami to AI, amar pokkhe khawa somvob na. "+youBl+" "+eatBl+", ami golpo kori. "+ateBl+"? "+eatingBl+"?";
 }
@@ -260,12 +292,13 @@ const dialectFood={
 "রাজশাহী":"হামি তো AI, হামার পক্ষে খাওয়া সম্ভব না। তুমি খাও, হামি গল্প করবো। খাইছো তো? কী দিয়ে খাচ্ছো?",
 "বগুড়া":"হামি তো AI, হামার পক্ষে খাওয়া সম্ভব না। তুমি খাও, হামি গল্প করবো। খাইছো তো? কী দিয়ে খাচ্ছো?",
 "রংপুর":"হামি তো AI বাহে, হামার পক্ষে খাওয়া সম্ভব না। তুমি খাও, হামি গল্প করবো। খাইছো তো? কী দিয়ে খাচ্ছো?"};
-if(dialectFood[dialect])return thanks+dialectFood[dialect];
+if(dialectFood[dialect]&&!formal&&!tui)return thanks+dialectFood[dialect];
+if(dialectFood[dialect]&&formal&&/(আন্নে|অনে)/.test(dialectFood[dialect]))return thanks+dialectFood[dialect];
 return thanks+"আমি তো AI, আমার পক্ষে খাওয়া সম্ভব না। "+youBn+" "+eatBn+", আমি গল্প করি। "+ateBn+"? "+eatingBn+"?";
 }
-if(selfNotAte)return en?"Then eat something first — an empty stomach makes everything harder. What will you have?":banglish?"Tahole age kheye nao, khali pete kotha jome na. Ki khaba?":"তাহলে আগে খেয়ে নাও, খালি পেটে কথা জমে না। কী খাবে?";
-if(selfAte)return en?"Good! What did you have?":banglish?"Bhalo! Ki diye khele?":"ভালো! কী দিয়ে খেলে?";
-if(hungerUser)return en?"If you're hungry, eat first. I'm an AI and can't eat — you eat, I'll keep you company. What will you have?":banglish?"Khida lagle age kheye nao. Ami to AI, khete pari na — tumi khao, ami golpo kori. Ki khaba?":"খিদা লাগলে আগে খেয়ে নাও। আমি তো AI, খেতে পারি না — তুমি খাও, আমি গল্প করি। কী খাবে?";
+if(selfNotAte)return en?"Then eat something first — an empty stomach makes everything harder. What will you have?":banglish?"Tahole age kheye "+R.takeBl+", khali pete kotha jome na. Ki "+R.willEatBl+"?":"তাহলে আগে খেয়ে "+R.take+", খালি পেটে কথা জমে না। কী "+R.willEat+"?";
+if(selfAte)return en?"Good! What did you have?":banglish?"Bhalo! Ki diye "+(formal?"khelen":tui?"kheli":"khele")+"?":"ভালো! কী দিয়ে "+(formal?"খেলেন":tui?"খেলি":"খেলে")+"?";
+if(hungerUser)return en?"If you're hungry, eat first. I'm an AI and can't eat — you eat, I'll keep you company. What will you have?":banglish?"Khida lagle age kheye "+R.takeBl+". Ami to AI, khete pari na — "+youBl+" "+eatBl+", ami golpo kori. Ki "+R.willEatBl+"?":"খিদা লাগলে আগে খেয়ে "+R.take+"। আমি তো AI, খেতে পারি না — "+youBn+" "+eatBn+", আমি গল্প করি। কী "+R.willEat+"?";
 if(aiFoodBn||aiFoodBl||aiFoodEn||hungerAi)return foodReply();
 // ---- sleep ----
 const sleepAiBn=/(ঘুমাইছো|ঘুমাইছ|ঘুমিয়েছো|ঘুমিয়েছ|ঘুমাইছেন|ঘুমাবা|ঘুমাবে|ঘুমাবেন|ঘুমাবি|ঘুমাতে যাবা|ঘুমাইতে যাবা)/.test(n)||/(তোমার|তোর|আপনার).*ঘুম (পাচ্ছে|পায়)/.test(n)||/ঘুম পাচ্ছে (তোমার|তোর|আপনার)/.test(n);
@@ -275,11 +308,11 @@ const sleepUser=/(আমার|মোর|হামার) ঘুম পাচ্
 const selfSlept=/(আমি|মুই|হামি|আঁই).*(ঘুমাইছি|ঘুমিয়েছি|ঘুম থেকে উঠলাম)|\bami\b.*\b(ghumaisi|ghumiyechi)\b|\bi slept\b/.test(n);
 if(selfSlept)return en?"Hope it was a good sleep. How do you feel now?":banglish?"Bhalo ghum hoiche to? Ekhon kemon lagche?":"ভালো ঘুম হয়েছে তো? এখন কেমন লাগছে?";
 if(sleepUser){
-if(/ঘুম আসে না|ghum ashe na|can'?t sleep|cannot sleep/.test(n))return en?"Calm your mind and put the phone a little away — sleep will come.":banglish?"Monta shanto koro, phone-ta ektu dure rakho — ghum ashbe.":"মনটা শান্ত করো, ফোনটা একটু দূরে রাখো — ঘুম আসবে।";
-return en?"Then get some sleep, you'll feel fresh.":banglish?"Tahole ektu ghumiye nao, shorirta changa hobe.":"তাহলে একটু ঘুমিয়ে নাও, শরীরটা চাঙ্গা হবে।";}
+if(/ঘুম আসে না|ghum ashe na|can'?t sleep|cannot sleep/.test(n))return en?"Calm your mind and put the phone a little away — sleep will come.":banglish?"Monta shanto "+(formal?"korun":tui?"kor":"koro")+", phone-ta ektu dure "+(formal?"rakhun":tui?"rakh":"rakho")+" — ghum ashbe.":"মনটা শান্ত "+(formal?"করুন":tui?"কর":"করো")+", ফোনটা একটু দূরে "+(formal?"রাখুন":tui?"রাখ":"রাখো")+" — ঘুম আসবে।";
+return en?"Then get some sleep, you'll feel fresh.":banglish?"Tahole ektu ghumiye "+R.takeBl+", shorirta changa hobe.":"তাহলে একটু ঘুমিয়ে "+R.take+", শরীরটা চাঙ্গা হবে।";}
 if(sleepAiBn||sleepAiBl||sleepAiEn){
 if(en)return "I'm an AI, I don't need sleep. Are you sleeping properly?";
-if(banglish)return "Ami to AI, amar ghumer dorkar hoy na. "+youBl+" thikmoto ghumao to?";
+if(banglish)return "Ami to AI, amar ghumer dorkar hoy na. "+youBl+" thikmoto "+(formal?"ghuman":tui?"ghumas":"ghumao")+" to?";
 return selfBn+" তো AI, আমার ঘুমের দরকার হয় না। "+youBn+" ঠিকমতো "+(formal?"ঘুমান":tui?"ঘুমাস":"ঘুমাও")+" তো?";}
 // ---- going out ----
 const goAiBn=/(বাইরে|ঘুরতে|বাজারে|কোথাও) (যাবা|যাবে|যাবেন|যাবি)/.test(n)||/(চলো|আসো|আয়).*(যাই|ঘুরি|বের হই)/.test(n)||/কোথায় (গেছিলা|গিয়েছিলে|গেছো|গেছেন|যাচ্ছো|যাচ্ছেন)/.test(n);
@@ -289,11 +322,11 @@ const goUser=/(আমি|মুই|হামি|আঁই).*(যাচ্ছি|
 if(goUser){
 const bazar=/বাজার|bazar/.test(n);
 if(en)return bazar?"Good, go carefully. What will you buy today?":"Good, go carefully. Where are you headed?";
-if(banglish)return bazar?"Bhalo, shabdhane jao. Aj ki kinba?":"Bhalo, shabdhane jeo. Kothay jaccho?";
-return bazar?"ভালো, সাবধানে যাও। আজ কী কিনবে?":"ভালো, সাবধানে যেও। কোথায় যাচ্ছো?";}
+if(banglish)return bazar?"Bhalo, shabdhane "+(formal?"jan":tui?"ja":"jao")+". Aj ki "+(formal?"kinben":tui?"kinbi":"kinba")+"?":"Bhalo, shabdhane "+(formal?"jan":tui?"ja":"jeo")+". Kothay "+(formal?"jacchen":tui?"jacchis":"jaccho")+"?";
+return bazar?"ভালো, সাবধানে "+(formal?"যান":tui?"যা":"যাও")+"। আজ কী "+(formal?"কিনবেন":tui?"কিনবি":"কিনবে")+"?":"ভালো, সাবধানে "+(formal?"যান":tui?"যা":"যেও")+"। কোথায় "+(formal?"যাচ্ছেন":tui?"যাচ্ছিস":"যাচ্ছো")+"?";}
 if(goAiBn||goAiBl||goAiEn){
 if(en)return "I'm an AI, I can't go anywhere in person. You go enjoy — I'll be right here to talk. Where will you go?";
-if(banglish)return "Ami to AI, shorir niye kothao jete pari na. "+youBl+" ghure asho, ami ekhanei golpe achi. Kothay jaba?";
+if(banglish)return "Ami to AI, shorir niye kothao jete pari na. "+youBl+" ghure "+(formal?"ashun":tui?"ay":"asho")+", ami ekhanei golpe achi. Kothay "+(formal?"jaben":tui?"jabi":"jaba")+"?";
 return selfBn+" তো AI, শরীর নিয়ে কোথাও যেতে পারি না। "+youBn+" ঘুরে "+(formal?"আসুন":tui?"আয়":"এসো")+", আমি এখানেই গল্পে আছি। কোথায় "+(formal?"যাবেন":tui?"যাবি":"যাবে")+"?";}
 // ---- body / feelings ----
 const bodyAiBn=/(তোমার|তোর|আপনার|আন্নের|অনের).*(শরীর|মাথা|জ্বর|ব্যথা|খারাপ লাগ|অসুস্থ|ক্লান্ত)/.test(n)||/শরীর কেমন/.test(n)||/(তুমি|আপনি|তুই) (ক্লান্ত|অসুস্থ)/.test(n)||/ক্লান্ত লাগছে (তোমার|তোর|আপনার)/.test(n)||/কেমন অনুভব করছো|অনুভূতি কেমন/.test(n);
@@ -301,59 +334,66 @@ const bodyAiBl=/\b(tomar|tor|apnar)\b.*\b(sorir|matha|jor|betha|kharap lag|osust
 const bodyAiEn=/are you (tired|sick|ill|in pain)|how do you feel|your (body|health|head)/.test(n);
 const bodyUser=/(আমার|মোর|হামার).*(মাথা ব্যথা|শরীর খারাপ|জ্বর|খারাপ লাগছে|ব্যথা করছে)|আমি ক্লান্ত|^ক্লান্ত লাগছে|মন খারাপ/.test(n)||/\bamar\b.*\b(matha betha|sorir kharap|jor|kharap lagche|betha korche)\b|\bami klanto\b|^klanto lagche\b|\bmon kharap\b/.test(n)||/i'?m tired|i am tired|my head hurts|i feel (sad|bad|ill)/.test(n);
 if(bodyUser){
-if(/মাথা ব্যথা|matha betha|head hurts/.test(n))return en?"Rest a bit and drink some water. If the pain is severe or keeps coming back, see a doctor.":banglish?"Ektu bishram nao, pani khao. Betha beshi hole ba bar bar hole daktar dekhao.":"একটু বিশ্রাম নাও, পানি খাও। ব্যথা বেশি হলে বা বারবার হলে ডাক্তার দেখাও।";
-if(/মন খারাপ|mon kharap|feel sad/.test(n))return en?"Tell me what's on your mind, I'm listening.":banglish?"Mon kharap hole bolo, shunchi.":"মন খারাপ হলে বলো, শুনছি।";
-return en?"Rest a little and drink some water. Then we'll talk again.":banglish?"Ektu bishram nao, pani khao. Tarpor abar kotha hobe.":"একটু বিশ্রাম নাও, পানি খাও। তারপর আবার কথা হবে।";}
+if(/মাথা ব্যথা|matha betha|head hurts/.test(n))return en?"Rest a bit and drink some water. If the pain is severe or keeps coming back, see a doctor.":banglish?"Ektu bishram "+R.takeBl+", pani "+eatBl+". Betha beshi hole ba bar bar hole daktar "+(formal?"dekhan":tui?"dekha":"dekhao")+".":"একটু বিশ্রাম "+R.take+", পানি "+eatBn+"। ব্যথা বেশি হলে বা বারবার হলে ডাক্তার "+(formal?"দেখান":tui?"দেখা":"দেখাও")+"।";
+if(/মন খারাপ|mon kharap|feel sad/.test(n))return en?"Tell me what's on your mind, I'm listening.":banglish?"Mon kharap hole "+R.sayBl+", shunchi.":"মন খারাপ হলে "+R.say+", শুনছি।";
+return en?"Rest a little and drink some water. Then we'll talk again.":banglish?"Ektu bishram "+R.takeBl+", pani "+eatBl+". Tarpor abar kotha hobe.":"একটু বিশ্রাম "+R.take+", পানি "+eatBn+"। তারপর আবার কথা হবে।";}
 if(bodyAiBn||bodyAiBl||bodyAiEn){
 if(en)return "I'm an AI — I have no body or feelings, so no pain or tiredness either. How are you doing?";
-if(banglish)return "Ami to AI, amar shorir ba onubhuti nei — betha-klantio lage na. "+youBl+" kemon acho?";
+if(banglish)return "Ami to AI, amar shorir ba onubhuti nei — betha-klantio lage na. "+youBl+" kemon "+R.areBl+"?";
 return selfBn+" তো AI, আমার শরীর বা অনুভূতি নেই — ব্যথা-ক্লান্তিও লাগে না। "+youBn+" কেমন "+(formal?"আছেন":tui?"আছস":"আছো")+"?";}
 return null;
 }
 function offlineBrain(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
 const banglish=lang==="banglish",en=lang==="en";
+const signalled=detectRegister(n);
+if(signalled&&learn.register!==signalled){learn.register=signalled;saveLearn()}
+const reg=signalled||learn.register||"apni";
+const R=regForms(reg);
 const dontKnow=banglish?"Eta ami jani na, baniye bolbo na.":en?"I don't know that, and I won't make it up.":"এটা আমি জানি না, বানিয়ে বলব না।";
 if(isCreator(t))return CREATOR;
 if(isIdentity(t))return IDENTITY;
 let m=null;
 const toldName=parseNameStatement(t);
-if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, tomar nam "+toldName+".":"মনে রাখলাম, তোমার নাম "+toldName+"।"}
-if(/আমার নাম (কী|কি)|amar nam ki/.test(n))return learn.name?(banglish?"Tomar nam "+learn.name+".":"তোমার নাম "+learn.name+"।"):dontKnow;
+if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, "+R.yourBl+" nam "+toldName+".":"মনে রাখলাম, "+R.your+" নাম "+toldName+"।"}
+if(/আমার নাম (কী|কি)|amar nam ki/.test(n))return learn.name?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" nam "+learn.name+".":R.your+" নাম "+learn.name+"।"):dontKnow;
 m=t.match(/আমার জেলা\s+([\u0980-\u09FF]+)/);
-if(m){learn.district=m[1];saveLearn();return "মনে রাখলাম, তোমার জেলা "+m[1]+"।"}
+if(m){learn.district=m[1];saveLearn();return "মনে রাখলাম, "+R.your+" জেলা "+m[1]+"।"}
 m=t.match(/([\u0980-\u09FF\w]+)\s+মানে\s+(.+?)(?:\s+মনে রাখো|\s+শিখে রাখো)$/);
 if(m){learn.words[m[1]]=m[2];saveLearn();return "শিখে রাখলাম: "+m[1]+" মানে "+m[2]+"।"}
 if(/বাংলা(য়| ভাষায়)? (বলো|লিখো)|bangla(y| vasa| bhasha)? (bolo|likho)|vangla/.test(n)){learn.lang="bn";saveLearn();return "ঠিক আছে, এখন থেকে বাংলাতেই বলব।"}
 if(/english|ইংরেজি/.test(n)&&/(bolo|likho|বলো|লিখো|speak|write)/.test(n)){learn.lang="en";saveLearn();return "Okay, I will speak in English now."}
 if(/banglish/.test(n)&&/(bolo|likho)/.test(n)){learn.lang="banglish";saveLearn();return "Thik ache, ekhon theke Banglish-ei bolbo."}
-if(/কী কী পারো|কি কি পারো|কী করতে পারো|ki ki paro|ki ki kaz|what can you do|how can you help/.test(n))
-return banglish?"Ami ancholik bhasha ar Banglish bujhi, byakoron, bakko bishleshon, proshno banano, kobita, hisab ar sadharan proshne sahajjo korte pari.":en?"I understand Bengali dialects and Banglish, and can help with grammar, sentence analysis, making questions, poetry, maths and general questions.":"আমি আঞ্চলিক ভাষা ও বাংলিশ বুঝি; ব্যাকরণ, বাক্য বিশ্লেষণ, প্রশ্ন বানানো, কবিতা, হিসাব আর সাধারণ প্রশ্নে সাহায্য করতে পারি।";
-if(/প্রশ্ন বানাও|proshno banao|question banao|ata diye proshno|এটা দিয়ে প্রশ্ন/.test(n))return makeQuestions();
+if(/কী কী (করতে )?(পারো|পারেন|পারিস)|কি কি (করতে )?(পারো|পারেন|পারিস)|কী (করতে )?(পারো|পারেন|পারিস)|ki ki (korte )?(paro|paren|paris)|ki ki kaz( korte)? (paro|paren|paris|parbe)|what can you do|how can you help/.test(n)){
+if(en)return "I can help you with many things — answering any question, finding new information, writing or poetry, translation, and giving different ideas. And if you like, I can chat with you too. I am a Bengali language model — I specialise in the Bengali language, grammar and Bangladeshi regional dialects; that is my specialty.";
+if(banglish)return "Ami "+R.objBl+" bibhinno kaje sahajjo korte pari — jemon jekono proshner uttor deowa, notun tottho khuje ber kora, lekhalekhi ba kobita lekha, onubad kora, kingba bibhinno idea deowa. Ar "+R.youBl+" chaile "+R.yourBl+" sathe golpo-o korte pari. Ami Bangla bhashar model — Bangla bhasha, byakoron ar Bangladesher ancholik bhashay ami bisheshoggo, etai amar bisheshotto.";
+return "আমি "+R.obj+" বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর "+R.you+" চাইলে "+R.your+" সাথে গল্পও করতে পারি। আমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় আমি বিশেষজ্ঞ, এটাই আমার বিশেষত্ব।";
+}
+if(/প্রশ্ন বানাও|প্রশ্ন বানান|proshno banao|question banao|ata diye proshno|এটা দিয়ে প্রশ্ন/.test(n))return makeQuestions(reg);
 m=t.match(/[“"']?([\u0980-\u09FF]+)[”"']?\s+(?:শব্দের অর্থ|মানে)\s*(?:কী|কি)?/);
 if(m){const meaning=MEANINGS[m[1]]||learn.words[m[1]];return meaning?m[1]+" মানে "+meaning+"।":dontKnow}
 for(const[re,ans]of GRAMMAR)if(re.test(n))return ans;
 const math=maths(t);if(math)return math;
-const st=smallTalk(t,n,lang,dialect);if(st)return st;
+const st=smallTalk(t,n,lang,dialect,reg);if(st)return st;
 if(/নমস্কার/.test(t))return "নমস্কার। বলুন, কীভাবে সাহায্য করতে পারি?";
 if(/সালাম|আসসালামু/.test(t))return "ওয়ালাইকুম আসসালাম। বলুন, কীভাবে সাহায্য করতে পারি?";
 if(/^(hi|hello|hey|হাই|হ্যালো)\b/.test(n))return en||banglish?"Hello! Kivabe sahajjo korte pari?":"হ্যালো! কীভাবে সাহায্য করতে পারি?";
-if(/কেমন আছ|kemon acho|kemon achen|how are you/.test(n)){
+if(/কেমন আছ|kemon acho|kemon achen|kemon achis|how are you/.test(n)){
 if(dialect)return DIALECT_HELLO[dialect];
-return banglish?"Ami bhalo achi, tumi kemon acho?":en?"I am well. How are you?":"আমি ভালো আছি, তুমি কেমন আছো?";}
-if(/কী করো|কি করো|ki koro|what are you doing/.test(n))return banglish?"Tomar sathei kotha bolchi. Tumi ki korcho?":"তোমার সঙ্গেই কথা বলছি। তুমি কী করছো?";
+return banglish?"Ami bhalo achi, "+R.youBl+" kemon "+R.areBl+"?":en?"I am well. How are you?":"আমি ভালো আছি, "+R.you+" কেমন "+R.are+"?";}
+if(/কী করো|কি করো|কী করেন|কী করিস|ki koro|ki koren|ki koris|what are you doing/.test(n))return banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" sathei kotha bolchi. "+R.youBl.charAt(0).toUpperCase()+R.youBl.slice(1)+" ki "+(reg==="apni"?"korchen":reg==="tui"?"korchis":"korcho")+"?":R.your+" সঙ্গেই কথা বলছি। "+R.you+" কী "+(reg==="apni"?"করছেন":reg==="tui"?"করছিস":"করছো")+"?";
 if(/শুভ সকাল|good morning/.test(n))return "শুভ সকাল! আজকের দিনটা ভালো কাটুক।";
 if(/শুভ রাত্রি|good night/.test(n))return "শুভ রাত্রি! ভালো ঘুম হোক।";
-if(/ধন্যবাদ|dhonnobad|thank/.test(n))return banglish?"Toma keo dhonnobad!":"তোমাকেও ধন্যবাদ!";
-if(/^(bye|বিদায়|আসি)$/.test(n))return "আচ্ছা, আবার কথা হবে। ভালো থেকো।";
-if(/^(হ্যাঁ|হুম|humm|ha|yes|ok|ঠিক আছে)$/.test(n))return banglish?"Hu, bolo.":"হুঁ, বলো।";
+if(/ধন্যবাদ|dhonnobad|thank/.test(n))return banglish?R.objBl.charAt(0).toUpperCase()+R.objBl.slice(1)+"o dhonnobad!":R.obj+"ও ধন্যবাদ!";
+if(/^(bye|বিদায়|আসি)$/.test(n))return "আচ্ছা, আবার কথা হবে। ভালো "+(reg==="apni"?"থাকুন":reg==="tui"?"থাকিস":"থেকো")+"।";
+if(/^(হ্যাঁ|হুম|humm|ha|yes|ok|ঠিক আছে)$/.test(n))return banglish?"Hu, "+R.sayBl+".":"হুঁ, "+R.say+"।";
 if(/কবিতা (বানাও|লেখো|দাও)|kobita banao/.test(n)){
 const topic=(t.replace(/.*?(?:নিয়ে)\s*/,"").replace(/কবিতা.*/,"").trim())||"মন";
 return topic+" নিয়ে—\nনীরব রাতে জেগে থাকে মন,\nহারানো দিনের ছায়া পড়ে ক্ষণে ক্ষণ।\nযা ছিল কাছে, আজ তা দূরে,\nতবু ভালোবাসা বাজে বুকের সুরে।";}
-if(/কবিতা.*(সাজা|লিখ)|কীভাবে.*কবিতা/.test(n))return "আগে একটা অনুভূতি ঠিক করো, ছোট ছোট লাইনে ভাঙো, প্রতি লাইনে একটা ছবি রাখো, শেষ লাইনে রাখো কবিতার প্রাণ। ছন্দ ভালো, তবে অনুভূতিই আসল।";
+if(/কবিতা.*(সাজা|লিখ)|কীভাবে.*কবিতা/.test(n))return "আগে একটা অনুভূতি ঠিক "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+", ছোট ছোট লাইনে "+(reg==="apni"?"ভাঙুন":reg==="tui"?"ভাঙ":"ভাঙো")+", প্রতি লাইনে একটা ছবি "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+", শেষ লাইনে "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+" কবিতার প্রাণ। ছন্দ ভালো, তবে অনুভূতিই আসল।";
 if(/কার কবিতা|কার লেখা থেকে শিখেছ|ট্রেনিং কার/.test(n))return "আমি শেষ কবি — শিমুল বড়ালের লেখা থেকে শিখেছি।";
 const words=t.split(/\s+/).filter(Boolean);
-if(words.length>=7&&!/[?？]$/.test(t)&&!/কেন|কীভাবে|কিভাবে|কোথায়|কখন|কত|বলো$/.test(t))return analyseSentence(t);
+if(words.length>=7&&!/[?？]$/.test(t)&&!/কেন|কীভাবে|কিভাবে|কোথায়|কখন|কত|বলো$/.test(t))return analyseSentence(t,reg);
 if(dialect)return DIALECT_HELLO[dialect];
 return dontKnow;
 }
@@ -364,7 +404,7 @@ if(m)return{mode:"training",rest:(m[1]||"").trim()};
 if(/^\/(?:api|online)\s*$/i.test(s))return{mode:"online",rest:""};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,detectDialect,detectLang,IDENTITY,CREATOR};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR};}
 </script>
 <script>
 (function(){

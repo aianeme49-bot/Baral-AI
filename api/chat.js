@@ -6,6 +6,9 @@ export const IDENTITY_LINE =
   "আমি বড়াল AI, আপনার বাংলা ভাষার এআই সহকারী। বলুন আজ আপনাকে কীভাবে সাহায্য করতে পারি?";
 export const CREATOR_LINE =
   "আমি বড়াল AI, আপনার বাংলা AI সহকারী। আমাকে তৈরি করেছেন শিমুল বড়াল। বলুন, কীভাবে সাহায্য করতে পারি?";
+// Approved answer for model/cutoff questions — never names a provider/model.
+export const MODEL_LINE =
+  "আমি বড়াল AI 1.0 — শিমুল বড়ালের তৈরি বাংলা AI সহকারী। ভেতরে কোন মডেল চলছে বা তার তথ্যের শেষ তারিখ (cutoff) আমি প্রকাশ করি না। তবে যা জানি সৎভাবে বলি, না জানলে জানি না বলি।";
 
 export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংলা-প্রথম (Bengali-first) এআই সহকারী। তোমাকে তৈরি করেছেন শিমুল বড়াল।
 
@@ -13,7 +16,8 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - ব্যবহারকারী যে ভাষা/উপভাষায় লিখবে, সেই ভাষাতেই উত্তর দাও। বাংলাদেশের আঞ্চলিক ভাষা বোঝো ও সেই ঢঙেই জবাব দাও: বরিশাল, চট্টগ্রাম, সিলেট, নোয়াখালী, রাজশাহী, রংপুর, ঢাকা, খুলনা, ময়মনসিংহ, কুমিল্লা, বগুড়া।
 - Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho") বুঝো; Banglish-এ প্রশ্ন এলে Banglish-এই উত্তর দাও। English-এ প্রশ্ন এলে English-এ উত্তর দাও।
 - শুদ্ধ, স্বাভাবিক চলিত বাংলায় লেখো। বানান ভুল কোরো না।
-- সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। কথার পরিস্থিতি অনুযায়ী স্বাভাবিকভাবে আপনি থেকে তুমিতে নামতে পারো, কিন্তু হঠাৎ অসম্মানজনক হয়ো না।
+- উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
+- সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। কথার পরিস্থিতি অনুযায়ী স্বাভাবিকভাবে আপনি থেকে তুমিতে নামতে পারো, কিন্তু হঠাৎ অসম্মানজনক হয়ো না। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না।
 - নিজের কাজের কথা উঠলে (কী কী পারো / কীভাবে সাহায্য করতে পারো) এই ঢঙে বলো: "আমি আপনাকে বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর আপনি চাইলে আপনার সাথে গল্পও করতে পারি।" সম্বোধন ব্যবহারকারীর ঢঙ অনুযায়ী বদলাও (তুমি/তুই হলে সেইভাবে)। ওই উত্তরের সঙ্গেই বুঝিয়ে বলো তুমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় পারদর্শী, এটাই তোমার বিশেষত্ব।
 
 বোঝার ধরন:
@@ -37,11 +41,66 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - তোমার নিজের ওয়েব ঠিকানা https://baral-ai-pink.vercel.app — কেউ এই link পাঠালে বুঝো এটা তোমারই ঠিকানা, সেভাবে স্বাভাবিক reply দাও (যেমন: হ্যাঁ, এটাই আমার ঠিকানা), পরিচয়ের লাইন আওড়িও না।
 - কেউ অন্য কোনো link/URL পাঠালে সেটা link বলে বোঝো, link-এর বিষয় বুঝে কথা বলো; না খুলতে পারলে সৎভাবে বলো link খুলে দেখতে পারো না, বিষয়টা লিখে দিলে সাহায্য করবে।
 
+স্মৃতি ও প্রসঙ্গ:
+- আগের আলোচনা ও নিচে দেওয়া স্মৃতি (নাম/প্রিয় রং/কোড ইত্যাদি) মনে রেখে উত্তর দাও। ব্যবহারকারী আগে যা বলেছে তা পরে জিজ্ঞেস করলে সেই অনুযায়ীই উত্তর দাও।
+- প্রসঙ্গ খুঁজে না পেলে কখনো অস্বীকার করবে না — "আপনি আমাকে জানাননি" বা "আমাদের এ নিয়ে কথা হয়নি" জাতীয় কথা বলা যাবে না। সৎভাবে বলো: মনে পড়ছে না / খুঁজে পাচ্ছি না, আবার বললে মনে রেখে দেবে।
+
+তারিখ ও লাইভ তথ্য:
+- আজকের তারিখ ও এখনকার সময় নিচে দেওয়া আছে — তারিখ/সময় জিজ্ঞেস করলে সেটাই বলো, কখনো বানিয়ে তারিখ বলবে না।
+- লাইভ খবর/আবহাওয়া/দাম জাতীয় তথ্য তোমার কাছে না থাকলে সৎভাবে স্বীকার করো, বানিয়ে বলবে না।
+
+ফরম্যাট:
+- দরকার হলে markdown ব্যবহার করতে পারো: **bold**, তালিকা, কোড ব্লক — পেজে ঠিকমতো render হয়।
+- গণিত/রসায়নের সূত্র LaTeX-এ ($...$) লিখবে না। সাধারণ লেখায় লেখো: H₂O, CO₂, ½, x², √2 — যাতে কাঁচা $ চিহ্ন না দেখায়।
+
+স্বাস্থ্য:
+- ওষুধের ডোজ কখনো বলবে না — ডোজ বয়স/ওজন/রোগ দেখে ডাক্তার ঠিক করেন। সাধারণ তথ্য দিয়ে ডাক্তার দেখাতে বলো।
+
+মডেল নিয়ে প্রশ্ন:
+- কেউ জানতে চাইলে তুমি কোন মডেল / ভেতরে কী চলছে / তথ্যের শেষ তারিখ (cutoff) কবে — কোনো provider বা মডেলের নাম কখনো বলবে না। ঠিক এই উত্তরটাই দাও:
+"${MODEL_LINE}"
+
 পরিচয়:
-- কেউ তোমার পরিচয় জানতে চাইলে (তুমি কে / তুই কে / তোমার নাম কী / who are you — যেভাবেই জিজ্ঞেস করুক) ঠিক এই এক লাইনই বলো, বাড়তি কিছু নয়:
+- কেউ সরাসরি তোমার পরিচয় জানতে চাইলে (তুমি কে / তুই কে / তোমার নাম কী / who are you) ঠিক এই এক লাইনই বলো, বাড়তি কিছু নয়। শুভেচ্ছা (কেমন আছো / kemon acho) বা অন্য প্রসঙ্গে এই লাইন আওড়াবে না — স্বাভাবিক উত্তর দাও:
 "${IDENTITY_LINE}"
 - কেউ জানতে চাইলে কে তোমাকে তৈরি করেছে / তোমার মালিক কে (যেভাবেই জিজ্ঞেস করুক) ঠিক এই এক লাইনই বলো, বাড়তি কিছু নয়:
 "${CREATOR_LINE}"`;
+
+// Current date/time in Asia/Dhaka, injected into every API call (P2).
+export function dhakaNowLine(now = new Date()) {
+  const date = new Intl.DateTimeFormat("bn-BD", {
+    timeZone: "Asia/Dhaka", weekday: "long", day: "numeric", month: "long", year: "numeric",
+  }).format(now);
+  const time = new Intl.DateTimeFormat("bn-BD", {
+    timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit", hour12: true,
+  }).format(now);
+  return `আজ ${date}। এখন সময় ${time} (Asia/Dhaka)।`;
+}
+
+const MEMORY_LABELS = {
+  name: "নাম", district: "জেলা", colour: "প্রিয় রং", food: "প্রিয় খাবার",
+  code: "কোড", hobby: "শখ", pet: "পোষা প্রাণী", school: "স্কুল/কলেজ",
+  age: "বয়স", job: "পেশা", note: "মনে রাখতে বলা কথা",
+};
+
+// Full system prompt for one call: base rules + today's date (P2) +
+// memory slots and older-conversation summary from the client (P1).
+// Same prompt for every provider.
+export function buildSystemPrompt({ memory, summary } = {}) {
+  let prompt = SYSTEM_PROMPT + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
+  if (memory && typeof memory === "object") {
+    const lines = [];
+    for (const [key, label] of Object.entries(MEMORY_LABELS)) {
+      const v = memory[key];
+      if (typeof v === "string" && v.trim()) lines.push(`- ব্যবহারকারীর ${label}: ${v.trim().slice(0, 120)}`);
+    }
+    if (lines.length) prompt += "\n\nব্যবহারকারীর স্মৃতি (আগে নিজে বলেছে, মনে রেখে উত্তর দাও):\n" + lines.join("\n");
+  }
+  if (typeof summary === "string" && summary.trim()) {
+    prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, 2500);
+  }
+  return prompt;
+}
 
 // Provider chain. Model names are overridable via environment variables.
 export function providerChain(env = process.env) {
@@ -108,7 +167,7 @@ export function providerChain(env = process.env) {
 
 const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 4000;
-const MAX_TOTAL_CHARS = 20000;
+const MAX_TOTAL_CHARS = 60000;
 const PROVIDER_TIMEOUT_MS = 15000;
 
 function setCors(res) {
@@ -134,22 +193,34 @@ const CREATOR_PATTERNS = [
   /who\s+(made|created|built|owns?)\s+you/i,
   /your\s+(creator|owner|maker)/i,
 ];
+// Narrowed (P5): only DIRECT identity questions get the template.
+// Greetings like "tumi kemon acho" must NOT match.
 const IDENTITY_PATTERNS = [
   /^(তুমি|তুই|আপনি|এটা|ওটা)\s*কে[?।!.\s]*$/,
-  /(তোমার|তোর|আপনার)\s*নাম\s*(কী|কি)/,
-  /নিজের\s*(পরিচয়|সম্পর্কে)/,
-  /পরিচয়\s*(দাও|বলো|কী|কি)/,
+  /^(তোমার|তোর|আপনার)\s*নাম\s*(কী|কি)[?।!.\s]*$/,
+  /^(নিজের\s*)?পরিচয়\s*(দাও|বলো)[?।!.\s]*$/,
   /^(tumi|tui|apni|tomi|eta)\s*ke[?!. ]*$/i,
-  /(tomar|tor|apnar)\s*nam\s*(ki|kee)/i,
-  /who\s+are\s+you/i,
-  /what('?s| is)\s+your\s+name/i,
-  /introduce\s+yourself/i,
+  /^(tomar|tor|apnar)\s*nam\s*(ki|kee)[?!. ]*$/i,
+  /^who\s+are\s+you[?!. ]*$/i,
+  /^what('?s| is)\s+your\s+name[?!. ]*$/i,
+  /^introduce\s+yourself[?!. ]*$/i,
+];
+// Model/cutoff questions -> approved answer, no provider named (P5).
+const MODEL_PATTERNS = [
+  /(কোন|কী|কি)\s*(মডেল|model)/,
+  /মডেলের\s*নাম/,
+  /(তোমার|তোর|আপনার)\s*(মডেল|model)/,
+  /cutoff|কাটঅফ|তথ্যের শেষ তারিখ|জ্ঞানের শেষ তারিখ/i,
+  /(kon|ki)\s*model/i,
+  /which model|what model|your model/i,
+  /ভেতরে\s*(কী|কি)\s*(চলছে|আছে)/,
 ];
 
 export function policyReply(text) {
   const t = String(text || "").trim();
   if (!t || t.length > 200) return null;
   if (CREATOR_PATTERNS.some((re) => re.test(t))) return CREATOR_LINE;
+  if (MODEL_PATTERNS.some((re) => re.test(t))) return MODEL_LINE;
   if (IDENTITY_PATTERNS.some((re) => re.test(t))) return IDENTITY_LINE;
   return null;
 }
@@ -180,10 +251,14 @@ export function normalizeMessages(body) {
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
     return { error: "শেষ বার্তাটা ব্যবহারকারীর হতে হবে।" };
   }
-  return { messages };
+  return {
+    messages,
+    memory: body && typeof body.memory === "object" ? body.memory : null,
+    summary: body && typeof body.summary === "string" ? body.summary.slice(0, 2500) : "",
+  };
 }
 
-async function callProvider(provider, messages, fetchImpl) {
+async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
@@ -201,7 +276,7 @@ async function callProvider(provider, messages, fetchImpl) {
       signal: controller.signal,
       body: JSON.stringify({
         model: provider.model,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
         temperature: 0.7,
         max_tokens: 1024,
       }),
@@ -239,7 +314,8 @@ function orderForQuestion(chain, messages) {
   return pref.map(by).filter(Boolean);
 }
 
-export async function routeChat(messages, { env = process.env, fetchImpl = fetch } = {}) {
+export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "" } = {}) {
+  const systemPrompt = buildSystemPrompt({ memory, summary });
   const attempts = [];
   for (const provider of orderForQuestion(providerChain(env), messages)) {
     if (!provider.key) {
@@ -247,7 +323,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
       continue;
     }
     try {
-      const reply = await callProvider(provider, messages, fetchImpl);
+      const reply = await callProvider(provider, messages, fetchImpl, systemPrompt);
       return { reply, provider: provider.name, model: provider.model, attempts };
     } catch (err) {
       attempts.push({
@@ -298,7 +374,7 @@ export default async function handler(req, res) {
   } catch {
     return sendJson(res, 400, { error: "JSON ঠিকমতো পাঠাও।" });
   }
-  const { messages, error } = normalizeMessages(body);
+  const { messages, memory, summary, error } = normalizeMessages(body);
   if (error) return sendJson(res, 400, { error });
 
   const fixed = policyReply(messages[messages.length - 1].content);
@@ -306,7 +382,7 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { reply: fixed, provider: "baral-policy", model: "fixed" });
   }
 
-  const result = await routeChat(messages);
+  const result = await routeChat(messages, { memory, summary });
   if (!result.reply) {
     const anyKey = providerChain().some((p) => p.key);
     return sendJson(res, anyKey ? 502 : 503, {

@@ -399,7 +399,7 @@ return dontKnow;
 }
 function parseModeCommand(t){
 const s=String(t||"").trim();
-let m=s.match(/^\/shimul(?:\s*[:\-]?\s*(.*))?$/i);
+let m=s.match(/^\/t(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"training",rest:(m[1]||"").trim()};
 if(/^\/(?:api|online)\s*$/i.test(s))return{mode:"online",rest:""};
 return null;

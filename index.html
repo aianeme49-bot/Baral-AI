@@ -155,8 +155,8 @@ function detectDialect(t){const n=norm(t);for(const[d,ws]of DIALECTS)for(const w
 // is remembered, so later neutral messages keep the same register.
 function detectRegister(n){
 if(/(^|\s)(তুই|তোর|তোকে)(\s|$)|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|করবি|বলবি|শুনছিস|বুঝতে পারছিস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis|korbi|bolbi|shunchis)\b/.test(n))return "tui";
-if(/(^|\s)(আপনি|আপনার|আপনাকে)(\s|$)|পারেন|করেন|আছেন|বলুন|লিখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|করবেন|বলবেন|শোনান|শুনছেন|বুঝতে পারছেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|khaben|kheyechen|ghumaben|jaben|korben|bolben|shonan|shunchen|parchen)\b/.test(n))return "apni";
-if(/(^|\s)(তুমি|তোমার|তোমাকে)(\s|$)|পারো|করো|আছো|বলো|লিখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো|বুঝতে পারছো|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho)\b/.test(n))return "tumi";
+if(/(^|\s)(আপনি|আপনার|আপনাকে)(\s|$)|পারেন|করেন|আছেন|বলুন|লিখুন|দেখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|করবেন|বলবেন|শোনান|শুনছেন|বুঝতে পারছেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|dekhen|khaben|kheyechen|ghumaben|jaben|korben|bolben|shonan|shunchen|parchen)\b/.test(n))return "apni";
+if(/(^|\s)(তুমি|তোমার|তোমাকে)(\s|$)|পারো|করো|আছো|বলো|লিখো|দেখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো|বুঝতে পারছো|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|dekho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho)\b/.test(n))return "tumi";
 return "";
 }
 function regForms(reg){
@@ -565,6 +565,27 @@ if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা"
 if(dialect==="রাজশাহী"||dialect==="বগুড়া"||dialect==="রংপুর")return "বুঝলাম। তারপর কও তো, আর কী?";
 return "বুঝলাম। তারপর "+R.say+" তো, আর কী?";
 }
+// Link handling: a sent URL is never answered with the identity line.
+// Own address gets a warm reply; other links are acknowledged honestly —
+// training mode cannot open links, so ask for the topic/text in writing.
+function linkReply(raw,lang,reg){
+const m=String(raw||"").match(/https?:\/\/[^\s]+|www\.[^\s]+/i);
+if(!m)return null;
+const rest=String(raw).replace(m[0]," ");
+let l="bn";
+if(/[\u0980-\u09FF]/.test(rest))l="bn";
+else if(lang==="banglish"||/\b(ei|eta|linkta|dekho|dekhen|dekh|bolo|bolun|ki|ache|ase|kemon|tumi|apni|tui)\b/i.test(rest))l="banglish";
+else if(/[a-z]/i.test(rest))l="en";
+const R=regForms(reg||"apni");
+if(/baral-ai-pink\.vercel\.app/i.test(m[0])){
+if(l==="en")return "That's my own address! You're talking to me right here. How can I help you today?";
+if(l==="banglish")return "Eta to amar nijer thikana! Ekhanei to "+R.youBl+" amar sathe kotha "+(reg==="apni"?"bolchen":reg==="tui"?"bolchis":"bolcho")+". "+(reg==="apni"?"Bolun":reg==="tui"?"Bol":"Bolo")+", aj kivabe sahajjo korte pari?";
+return "এটা তো আমার নিজের ঠিকানা! এখানেই তো "+R.you+" আমার সঙ্গে কথা "+(reg==="apni"?"বলছেন":reg==="tui"?"বলছিস":"বলছো")+"। "+R.say+", আজ কীভাবে সাহায্য করতে পারি?";
+}
+if(l==="en")return "Got the link. Honestly, in training mode I can't open links to look inside. If you write the topic here, or paste the text, I can help you with it.";
+if(l==="banglish")return "Linkta peyechi. Sotti bolte, training mode-e ami link khule dekhte pari na. Linker bishoyta ba lekhata ekhane likhe "+(reg==="apni"?"din":reg==="tui"?"de":"dao")+", ami seta niye sahajjo korte parbo.";
+return "লিংকটা পেয়েছি। সত্যি বলতে, ট্রেনিং মোডে আমি লিংক খুলে দেখতে পারি না। লিংকের বিষয়টা বা লেখাটা এখানে লিখে "+R.give+", আমি সেটা নিয়ে সাহায্য করতে পারব।";
+}
 function offlineBrain(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
 const banglish=lang==="banglish",en=lang==="en";
@@ -573,6 +594,7 @@ if(signalled&&learn.register!==signalled){learn.register=signalled;saveLearn()}
 const reg=signalled||learn.register||"apni";
 const R=regForms(reg);
 const dontKnow=banglish?"Eta ami jani na, baniye bolbo na.":en?"I don't know that, and I won't make it up.":"এটা আমি জানি না, বানিয়ে বলব না।";
+const lr=linkReply(t,lang,reg);if(lr)return lr;
 if(isCreator(t))return CREATOR;
 if(isIdentity(t))return IDENTITY;
 let m=null;

@@ -336,7 +336,7 @@ inner.innerHTML="";
 const c=current();
 if(!c||!c.msgs.length){
 inner.innerHTML='<div id="empty"><img src="logo.jpg" alt="বড়াল AI"><h2>বড়াল AI</h2><p>'+IDENTITY+'</p></div>';
-}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?"Baral AI 1.0":""));
+}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":"Baral AI 1.0"):""));
 renderRecent();setStatus();
 }
 function newChat(){
@@ -358,11 +358,11 @@ if(!current())newChat();
 const c=current(),cmd=parseModeCommand(text);
 if(cmd&&cmd.mode==="online"){
 c.trainingOnly=false;persist();setStatus();
-bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI 1.0");return;
+bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI T 1.0");return;
 }
 if(cmd&&cmd.mode==="training"&&!cmd.rest){
 c.trainingOnly=true;persist();setStatus();
-bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শুধু আমার ট্রেনিং থেকে উত্তর দেব। অনলাইনে ফিরতে /online লিখো।","ai","Baral AI 1.0");return;
+bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শুধু আমার ট্রেনিং থেকে উত্তর দেব। অনলাইনে ফিরতে /online লিখো।","ai","Baral AI T 1.0");return;
 }
 const trainingOnly=c.trainingOnly||(cmd&&cmd.mode==="training");
 const question=cmd&&cmd.rest?cmd.rest:text;
@@ -375,14 +375,14 @@ if(!c.title)c.title=question.slice(0,42);
 persist();renderRecent();
 sendBtn.disabled=true;
 const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
-let reply=null;
+let reply=null,source="training";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
-else if(!trainingOnly&&navigator.onLine)reply=await askApi(c);
-if(!reply)reply=offlineBrain(question);
+else if(!trainingOnly&&navigator.onLine){reply=await askApi(c);if(reply)source="api"}
+if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
-bubble(reply,"ai","Baral AI 1.0");
-c.msgs.push({role:"ai",content:reply,training:!!trainingOnly});
+bubble(reply,"ai",source==="api"?"Baral AI 1.0":"Baral AI T 1.0");
+c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source});
 persist();sendBtn.disabled=false;input.focus();
 }
 $("form").addEventListener("submit",e=>{

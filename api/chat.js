@@ -83,6 +83,20 @@ export function providerChain(env = process.env) {
       model: env.MISTRAL_MODEL || "mistral-small-latest",
     },
     {
+      name: "cohere",
+      label: "Cohere",
+      url: "https://api.cohere.com/compatibility/v1/chat/completions",
+      key: env.COHERE_API_KEY,
+      model: env.COHERE_MODEL || "command-a-03-2025",
+    },
+    {
+      name: "cloudflare",
+      label: "Cloudflare",
+      url: env.CLOUDFLARE_ACCOUNT_ID ? `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions` : "",
+      key: env.CLOUDFLARE_API_TOKEN,
+      model: env.CLOUDFLARE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    },
+    {
       name: "openrouter",
       label: "OpenRouter",
       url: "https://openrouter.ai/api/v1/chat/completions",
@@ -205,9 +219,29 @@ async function callProvider(provider, messages, fetchImpl) {
   }
 }
 
+
+function orderForQuestion(chain, messages) {
+  const q = (messages[messages.length - 1]?.content || "").toLowerCase();
+  const by = (n) => chain.find((p) => p.name === n);
+  let pref;
+  if (/(কোড|code|python|javascript|program|bug|function|html|css)/.test(q))
+    pref = ["mistral", "groq", "gemini", "sambanova", "cohere", "cloudflare", "gemma", "openrouter"];
+  else if (/(গণিত|math|হিসাব|যোগ|বিয়োগ|গুণ|ভাগ|সমীকরণ|algebra|geometry)/.test(q))
+    pref = ["groq", "gemini", "sambanova", "mistral", "cohere", "cloudflare", "gemma", "openrouter"];
+  else if (/(কবিতা|গল্প|poem|story|লেখো|রচনা|চিঠি)/.test(q))
+    pref = ["gemini", "cohere", "mistral", "sambanova", "groq", "cloudflare", "gemma", "openrouter"];
+  else if (/(english|translate|অনুবাদ|grammar)/.test(q))
+    pref = ["mistral", "gemini", "cohere", "groq", "sambanova", "cloudflare", "gemma", "openrouter"];
+  else if (q.length > 600)
+    pref = ["gemini", "sambanova", "cohere", "mistral", "groq", "cloudflare", "gemma", "openrouter"];
+  else
+    pref = ["gemini", "gemma", "groq", "sambanova", "mistral", "cohere", "cloudflare", "openrouter"];
+  return pref.map(by).filter(Boolean);
+}
+
 export async function routeChat(messages, { env = process.env, fetchImpl = fetch } = {}) {
   const attempts = [];
-  for (const provider of providerChain(env)) {
+  for (const provider of orderForQuestion(providerChain(env), messages)) {
     if (!provider.key) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;

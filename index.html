@@ -1362,7 +1362,7 @@ const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),25000);
 try{
 const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs}),signal:ctrl.signal});
 const data=await r.json();
-if(r.ok&&data.reply)return data.reply;
+if(r.ok&&data.reply)return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""};
 }catch(e){}finally{clearTimeout(timer)}
 return null;
 }
@@ -1391,10 +1391,11 @@ const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
 let reply=null,source="training";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
-else if(!trainingOnly&&navigator.onLine){reply=await askApi(c);if(reply)source="api"}
+let code="";
+else if(!trainingOnly&&navigator.onLine){const a=await askApi(c);if(a){reply=a.reply;code=a.code;source="api"}}
 if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
-bubble(reply,"ai",source==="api"?"Baral AI 1.0":"Baral AI T 1.0");
+bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0");
 c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source});
 persist();sendBtn.disabled=false;input.focus();
 }

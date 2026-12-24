@@ -1388,10 +1388,9 @@ if(!c.title)c.title=question.slice(0,42);
 persist();renderRecent();
 sendBtn.disabled=true;
 const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
-let reply=null,source="training";
+let reply=null,source="training",code="";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
-let code="";
 else if(!trainingOnly&&navigator.onLine){const a=await askApi(c);if(a){reply=a.reply;code=a.code;source="api"}}
 if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();

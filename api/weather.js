@@ -1,7 +1,11 @@
 // Baral AI — live weather endpoint (Vercel serverless function)
 // Village-level via multi-stage location resolver. The question is
-// parsed into village / upazila / district separately, then:
-//   village (local upazila town, else exact geocoding)
+// parsed into village / upazila / district separately (including
+// district-possessive phrasing: সিলেটের জাফলং, বরিশালের পূর্ব মালুহার),
+// then:
+//   village (well-known place / local upazila town, else exact
+//   geocoding; not found but district given -> district-centre
+//   fallback card with a warning, never re-asking the district)
 //   -> upazila named in the question (local list, else geocoding
 //      with several English spellings, countryCode=BD)
 //   -> district centre -> stored district / Dhaka default.
@@ -329,6 +333,49 @@ const UPAZILAS = [
 ["নালিতাবাড়ী","Nalitabari",25.08,90.2,"শেরপুর","Sherpur"],["শ্রীবরদী","Sreebardi",25.2,90.07,"শেরপুর","Sherpur"],
 ];
 
+// Well-known villages/places people ask by name alone. Geocoding
+// often misses these small places, so they resolve locally (approx
+// grid point + their upazila/district). [Bengali, English, lat, lon,
+// upazilaBn, upazilaEn, districtBn, districtEn, aliases]
+const PLACES = [
+["বিরিশিরি","Birishiri",25.13,90.67,"দুর্গাপুর","Durgapur","নেত্রকোণা","Netrokona",[]],
+["জাফলং","Jaflong",25.17,92.02,"গোয়াইনঘাট","Gowainghat","সিলেট","Sylhet",[]],
+["সাজেক","Sajek",23.38,92.29,"বাঘাইছড়ি","Baghaichhari","রাঙামাটি","Rangamati",["সাজেক ভ্যালি","Sajek Valley"]],
+["কুয়াকাটা","Kuakata",21.82,90.12,"কলাপাড়া","Kalapara","পটুয়াখালী","Patuakhali",[]],
+["চর কুকরি মুকরি","Char Kukri Mukri",21.95,90.68,"চরফ্যাশন","Char Fasson","ভোলা","Bhola",["কুকরি মুকরি","Kukri Mukri"]],
+["সেন্টমার্টিন","Saint Martin",20.63,92.32,"টেকনাফ","Teknaf","কক্সবাজার","Cox's Bazar",["সেন্ট মার্টিন","St Martin","Saint Martin Island"]],
+["নিঝুম দ্বীপ","Nijhum Dwip",22.07,91.0,"হাতিয়া","Hatiya","নোয়াখালী","Noakhali",[]],
+["সোনাদিয়া","Sonadia",21.5,91.9,"মহেশখালী","Maheshkhali","কক্সবাজার","Cox's Bazar",[]],
+["রাতারগুল","Ratargul",25.03,91.93,"গোয়াইনঘাট","Gowainghat","সিলেট","Sylhet",[]],
+["বিছনাকান্দি","Bichanakandi",25.18,91.87,"গোয়াইনঘাট","Gowainghat","সিলেট","Sylhet",["বিসনাকান্দি"]],
+["ভোলাগঞ্জ","Bholaganj",25.15,91.75,"কোম্পানীগঞ্জ","Companiganj","সিলেট","Sylhet",[]],
+["লালাখাল","Lalakhal",25.12,92.25,"জৈন্তাপুর","Jaintiapur","সিলেট","Sylhet",[]],
+["টাঙ্গুয়ার হাওর","Tanguar Haor",25.13,91.07,"তাহিরপুর","Tahirpur","সুনামগঞ্জ","Sunamganj",[]],
+["হাকালুকি হাওর","Hakaluki Haor",24.67,92.03,"বড়লেখা","Barlekha","মৌলভীবাজার","Moulvibazar",[]],
+["লাউয়াছড়া","Lawachara",24.32,91.78,"কমলগঞ্জ","Kamalganj","মৌলভীবাজার","Moulvibazar",[]],
+["মাধবকুণ্ড","Madhabkunda",24.63,92.22,"বড়লেখা","Barlekha","মৌলভীবাজার","Moulvibazar",[]],
+["পাহাড়পুর","Paharpur",25.03,88.98,"বদলগাছী","Badalgachhi","নওগাঁ","Naogaon",[]],
+["মহাস্থানগড়","Mahasthangarh",24.96,89.34,"শিবগঞ্জ","Shibganj","বগুড়া","Bogura",[]],
+["ময়নামতি","Mainamati",23.43,91.12,"কুমিল্লা সদর","Cumilla Sadar","কুমিল্লা","Cumilla",[]],
+["নীলগিরি","Nilgiri",21.83,92.32,"বান্দরবান সদর","Bandarban Sadar","বান্দরবান","Bandarban",[]],
+["নীলাচল","Nilachal",22.18,92.25,"বান্দরবান সদর","Bandarban Sadar","বান্দরবান","Bandarban",[]],
+["বগা লেক","Boga Lake",22.12,92.42,"রুমা","Ruma","বান্দরবান","Bandarban",["বগালেক"]],
+["কেওক্রাডং","Keokradong",21.95,92.51,"রুমা","Ruma","বান্দরবান","Bandarban",[]],
+["হিমছড়ি","Himchhari",21.32,92.05,"কক্সবাজার সদর","Cox's Bazar Sadar","কক্সবাজার","Cox's Bazar",[]],
+["ইনানী","Inani",21.19,92.05,"উখিয়া","Ukhiya","কক্সবাজার","Cox's Bazar",["ইনানী বিচ","Inani Beach"]],
+["পতেঙ্গা","Patenga",22.23,91.79,"","", "চট্টগ্রাম","Chattogram",[]],
+];
+export function findPlace(name) {
+  if (!name) return null;
+  for (const r of PLACES) {
+    const names = [r[0], r[1], ...(r[8] || [])];
+    if (names.some((n) => nameMatches(name, n, n) || comboMatches(name, n, n)))
+      return { bn: r[0], en: r[1], lat: r[2], lon: r[3],
+        upazilaBn: r[4], upazilaEn: r[5], districtBn: r[6], districtEn: r[7] };
+  }
+  return null;
+}
+
 const CACHE_MS = 10 * 60 * 1000; // 5–10 min cache per place
 const cache = new Map();
 
@@ -340,19 +387,46 @@ const norm = (s) =>
     .trim();
 
 // Bengali locative/genitive suffixes so ঢাকার/বরিশালে/বানারীপাড়ায় match.
+// The remainder after the place name must be a real suffix — an
+// arbitrary continuation is a different place (ভোলাগঞ্জ is not ভোলা,
+// সিলেটের জাফলং must not swallow জাফলং into the district token).
+const NAME_SUFFIXES = new Set([
+  "র", "এর", "ের", "য়", "য়ে", "ে", "তে", "এ", "য়ের", "থেকে", "হতে",
+  "জেলা", "উপজেলা", "গ্রাম", "সদর",
+  "r", "e", "te", "er", "theke", "sadar",
+]);
 function nameMatches(token, bn, en) {
   const t = norm(token);
   if (!t) return false;
   if (t === norm(en) || t === norm(bn)) return true;
-  // token starts with the place name (ঢাকার, বরিশালে, banariparar...)
-  if (bn && t.startsWith(norm(bn))) return true;
-  if (en && t.startsWith(norm(en))) return true;
+  for (const name of [bn, en]) {
+    const n = norm(name);
+    if (n && t.startsWith(n) && NAME_SUFFIXES.has(t.slice(n.length)))
+      return true;
+  }
+  return false;
+}
+// Two/three-token combo match: the whole combo must be the place name
+// (Char Fasson, মতলব দক্ষিণ, কক্স বাজার), optionally with a suffix on
+// the last token — never just a prefix of the first token.
+function comboMatches(combo, bn, en) {
+  const squash = (s) => norm(s).replace(/ /g, "");
+  const c = squash(combo);
+  if (!c) return false;
+  for (const name of [bn, en]) {
+    const n = squash(name);
+    if (!n) continue;
+    if (c === n) return true;
+    if (c.startsWith(n) && NAME_SUFFIXES.has(c.slice(n.length))) return true;
+  }
   return false;
 }
 
 function findLocal(list, token) {
   if (!token) return null;
-  for (const row of list) if (nameMatches(token, row[0], row[1])) return row;
+  for (const row of list)
+    if (nameMatches(token, row[0], row[1]) || comboMatches(token, row[0], row[1]))
+      return row;
   return null;
 }
 function findDistrict(token) {
@@ -361,7 +435,8 @@ function findDistrict(token) {
 }
 function findUpazila(token, districtHint) {
   if (!token) return null;
-  const matches = UPAZILAS.filter((r) => nameMatches(token, r[0], r[1]));
+  const matches = UPAZILAS.filter((r) =>
+    nameMatches(token, r[0], r[1]) || comboMatches(token, r[0], r[1]));
   if (!matches.length) return null;
   let r = matches[0];
   if (districtHint && matches.length > 1) {
@@ -420,8 +495,34 @@ export function parsePlaceQuestion(q) {
     const kind = markerKind(tokens[i]);
     if (!kind || i === 0) continue;
     if (kind === "village" || kind === "union") {
-      const nameIdx = [];
+      let nameIdx = [];
       for (let j = 0; j < i; j++) if (meaningful(j)) nameIdx.push(j);
+      // District/upazila-possessive before the village name
+      // (সিলেটের ঝুমঝুমপুর গ্রামে, বানারীপাড়ার পূর্ব মালুহার গ্রামে):
+      // that leading token is the hint, not part of the village name.
+      while (nameIdx.length > 1) {
+        const first = tokens[nameIdx[0]];
+        const combo2 = nameIdx.length > 2
+          ? first + " " + tokens[nameIdx[1]] : "";
+        const d2 = combo2 ? findDistrict(combo2) : null;
+        const u2 = combo2 ? findUpazila(combo2, out.district) : null;
+        if (combo2 && (d2 || u2) &&
+            (DISTRICTS.some((r) => comboMatches(combo2, r[0], r[1])) ||
+             UPAZILAS.some((r) => comboMatches(combo2, r[0], r[1])))) {
+          if (d2 && !out.district) out.district = d2.bn;
+          else if (u2 && !out.upazila) out.upazila = u2.bn;
+          consumed.add(nameIdx[0]); consumed.add(nameIdx[1]);
+          nameIdx = nameIdx.slice(2);
+          continue;
+        }
+        const d1 = findDistrict(first);
+        const u1 = findUpazila(first, out.district);
+        if (d1 && !out.district) { out.district = d1.bn; }
+        else if (u1 && !out.upazila) { out.upazila = u1.bn; }
+        else break;
+        consumed.add(nameIdx[0]);
+        nameIdx = nameIdx.slice(1);
+      }
       if (nameIdx.length) {
         out[kind] = nameIdx.map((j) => tokens[j]).join(" ");
         if (kind === "village") out.explicitVillage = true;
@@ -454,10 +555,32 @@ export function parsePlaceQuestion(q) {
   let ambiguous = null;
   for (let i = 0; i < tokens.length; i++) {
     if (!meaningful(i)) continue;
+    // Well-known village/place named alone or after a district-
+    // possessive (সিলেটের জাফলং): it is the village, never swallowed
+    // by the district token before it.
+    if (!out.village) {
+      let placed = false;
+      for (const len of [3, 2, 1]) {
+        if (len > 1 && !meaningful(i + len - 1)) continue;
+        const combo = tokens.slice(i, i + len).join(" ");
+        const place = findPlace(combo);
+        if (place) {
+          out.village = place.bn;
+          for (let j = i; j < i + len; j++) consumed.add(j);
+          i += len - 1; placed = true; break;
+        }
+      }
+      if (placed) continue;
+    }
     if (meaningful(i + 1)) {
+      // Combo must BE the upazila/district name (Char Fasson,
+      // মতলব দক্ষিণ) — a district-possessive + village pair
+      // (সিলেটের জাফলং, বরিশালের পূর্ব) must not match as a combo.
       const combo = tokens[i] + " " + tokens[i + 1];
-      const cu = findUpazila(combo, out.district);
-      const cd = findDistrict(combo);
+      const cu = UPAZILAS.some((r) => comboMatches(combo, r[0], r[1]))
+        ? findUpazila(combo, out.district) : null;
+      const cd = DISTRICTS.some((r) => comboMatches(combo, r[0], r[1]))
+        ? findDistrict(combo) : null;
       if (cu && !out.upazila && !cd) {
         out.upazila = cu.bn; consumed.add(i); consumed.add(i + 1); i++; continue;
       }
@@ -486,6 +609,9 @@ export function parsePlaceQuestion(q) {
     else if (!out.upazila) out.upazila = ambiguous.up.bn;
   }
   if (!out.village && leftover.length) out.village = leftover.join(" ");
+  // "বরিশাল সদর আবহাওয়া" is the district centre, not a village সদর.
+  if ((out.village === "সদর" || out.village === "sadar") &&
+      (out.district || out.upazila)) out.village = "";
   return out;
 }
 
@@ -730,6 +856,15 @@ export async function resolvePlace(target, fetchImpl = fetch) {
   }
 
   if (village) {
+    // Well-known village/place asked by name alone (বিরিশিরি, জাফলং,
+    // সাজেক, কুয়াকাটা...): local lookup wins over geocoding and over
+    // any stored-district hint — its own upazila/district is shown.
+    const known = findPlace(village);
+    if (known)
+      return { name: known.en, nameBn: known.bn, lat: known.lat, lon: known.lon,
+        district: known.districtEn, districtBn: known.districtBn,
+        upazila: known.upazilaEn, upazilaBn: known.upazilaBn,
+        country: "Bangladesh", sourceLevel: "exact_village" };
     // The named place is itself a known upazila town (বানারীপাড়া গ্রামে
     // / bare বানারীপাড়া) and no different upazila was given: direct.
     const vUp = findUpazila(village, districtName);

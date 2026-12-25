@@ -738,7 +738,7 @@ const now=new Date(),R=regForms(reg||"apni");
 const days=["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
 const months=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
 if(/আবহাওয়া|weather|abohawa|বৃষ্টি হবে|brishti hobe/.test(n))
-return lang==="banglish"?"Sotti bolte, training mode-e ami live abohawa ante pari na. /online likhe jiggasa korle boro model sahajjo korte parbe.":"সত্যি বলতে, ট্রেনিং মোডে আমি লাইভ আবহাওয়া আনতে পারি না। /online লিখে জিজ্ঞেস করলে বড় মডেল সাহায্য করতে পারবে।";
+return lang==="banglish"?"Sotti bolte, training mode-e ami live abhawa ante pari na, baniye bolbo na. /online likhe abar jiggasa korun, live abhawa bole debo.":"সত্যি বলতে, ট্রেনিং মোডে আমি লাইভ আবহাওয়া আনতে পারি না, বানিয়ে বলব না। /online লিখে আবার জিজ্ঞেস করুন, লাইভ আবহাওয়া বলে দেব।";
 if(/খবর|সংবাদ|news|khobor ki|ajker khobor/.test(n)&&!/কী খবর|কি খবর|ki khobor/.test(n))
 return lang==="banglish"?"Training mode-e ami live khobor ante pari na. /online likhe jiggasa korun.":"ট্রেনিং মোডে আমি লাইভ খবর আনতে পারি না। /online লিখে জিজ্ঞেস করুন।";
 if(/আজ.*(তারিখ|কত তারিখ)|তারিখ কত|ajker tarikh|tarikh koto|what is (the )?date|today'?s date/.test(n))
@@ -1323,6 +1323,7 @@ const hq=healthQA(n,lang,reg);if(hq)return hq;
 const sr=selfRateQA(n,lang);if(sr)return sr;
 const ng=negationQA(n,lang,reg);if(ng)return ng;
 const dt=dateTimeQA(n,lang,reg);if(dt)return dt;
+if(detectWeather(t))return weatherOfflineLine(lang,reg,true);
 const pmc=packMemoryCombined(t,lang,reg);if(pmc)return pmc;
 const ms=memorySlots(t,n,lang,reg);if(ms)return ms;
 const fu=followUp(n,lang,reg);if(fu)return fu;
@@ -1391,6 +1392,117 @@ const out=formatWrap(ans,raw,n);
 if(out&&out!==IDENTITY&&out!==CREATOR){lastReply=out;ctxHistory.push({q:String(raw).trim().slice(0,80),a:out.slice(0,80)});if(ctxHistory.length>60)ctxHistory=ctxHistory.slice(-60)}
 return out;
 }
+// ===== Live weather (online only; /api/weather -> Open-Meteo) =====
+// [Bengali name, English/geocoding name, extra aliases]
+const WEATHER_CITIES=[
+["ঢাকা","Dhaka",["dhaka"]],["চট্টগ্রাম","Chattogram",["chattogram","chittagong","চাটগাঁ"]],
+["খুলনা","Khulna",["khulna"]],["রাজশাহী","Rajshahi",["rajshahi"]],
+["বরিশাল","Barishal",["barishal","barisal"]],["সিলেট","Sylhet",["sylhet"]],
+["রংপুর","Rangpur",["rangpur"]],["ময়মনসিংহ","Mymensingh",["mymensingh"]],
+["কুমিল্লা","Cumilla",["cumilla","comilla"]],["নারায়ণগঞ্জ","Narayanganj",["narayanganj"]],
+["গাজীপুর","Gazipur",["gazipur"]],["কক্সবাজার","Cox's Bazar",["cox bazar","coxs bazar","cox"]],
+["বগুড়া","Bogura",["bogura","bogra"]],["যশোর","Jashore",["jessore","jashore"]],
+["দিনাজপুর","Dinajpur",["dinajpur"]],["টাঙ্গাইল","Tangail",["tangail"]],
+["পাবনা","Pabna",["pabna"]],["কুষ্টিয়া","Kushtia",["kushtia"]],
+["ফরিদপুর","Faridpur",["faridpur"]],["নোয়াখালী","Noakhali",["noakhali"]],
+["ফেনী","Feni",["feni"]],["ব্রাহ্মণবাড়িয়া","Brahmanbaria",["brahmanbaria"]],
+["চাঁদপুর","Chandpur",["chandpur"]],["কিশোরগঞ্জ","Kishoreganj",["kishoreganj"]],
+["জামালপুর","Jamalpur",["jamalpur"]],["শেরপুর","Sherpur",["sherpur"]],
+["নেত্রকোণা","Netrokona",["netrokona","netrakona"]],["হবিগঞ্জ","Habiganj",["habiganj"]],
+["মৌলভীবাজার","Moulvibazar",["moulvibazar","maulvibazar"]],["সুনামগঞ্জ","Sunamganj",["sunamganj"]],
+["সিরাজগঞ্জ","Sirajganj",["sirajganj"]],["নাটোর","Natore",["natore"]],
+["নওগাঁ","Naogaon",["naogaon"]],["চাঁপাইনবাবগঞ্জ","Chapainawabganj",["chapainawabganj","chapai"]],
+["জয়পুরহাট","Joypurhat",["joypurhat"]],["গাইবান্ধা","Gaibandha",["gaibandha"]],
+["কুড়িগ্রাম","Kurigram",["kurigram"]],["লালমনিরহাট","Lalmonirhat",["lalmonirhat"]],
+["নীলফামারী","Nilphamari",["nilphamari"]],["পঞ্চগড়","Panchagarh",["panchagarh"]],
+["ঠাকুরগাঁও","Thakurgaon",["thakurgaon"]],["সাতক্ষীরা","Satkhira",["satkhira"]],
+["বাগেরহাট","Bagerhat",["bagerhat"]],["নড়াইল","Narail",["narail"]],
+["মাগুরা","Magura",["magura"]],["ঝিনাইদহ","Jhenaidah",["jhenaidah"]],
+["চুয়াডাঙ্গা","Chuadanga",["chuadanga"]],["মেহেরপুর","Meherpur",["meherpur"]],
+["পটুয়াখালী","Patuakhali",["patuakhali"]],["ভোলা","Bhola",["bhola"]],
+["পিরোজপুর","Pirojpur",["pirojpur"]],["ঝালকাঠি","Jhalokati",["jhalokati","jhalokathi"]],
+["বরগুনা","Barguna",["barguna"]],["মাদারীপুর","Madaripur",["madaripur"]],
+["শরীয়তপুর","Shariatpur",["shariatpur"]],["গোপালগঞ্জ","Gopalganj",["gopalganj"]],
+["রাজবাড়ী","Rajbari",["rajbari"]],["মানিকগঞ্জ","Manikganj",["manikganj"]],
+["মুন্সীগঞ্জ","Munshiganj",["munshiganj"]],["নরসিংদী","Narsingdi",["narsingdi"]],
+["লক্ষ্মীপুর","Lakshmipur",["lakshmipur","laxmipur"]],["রাঙামাটি","Rangamati",["rangamati"]],
+["বান্দরবান","Bandarban",["bandarban"]],["খাগড়াছড়ি","Khagrachhari",["khagrachhari","khagrachari"]],
+["কলকাতা","Kolkata",["kolkata","calcutta"]],["দিল্লি","Delhi",["delhi"]],
+["মুম্বাই","Mumbai",["mumbai"]],["লন্ডন","London",["london"]],
+["নিউইয়র্ক","New York",["new york"]],["দুবাই","Dubai",["dubai"]],
+["রিয়াদ","Riyadh",["riyadh"]],["জেদ্দা","Jeddah",["jeddah"]],
+["দোহা","Doha",["doha"]],["কুয়ালালামপুর","Kuala Lumpur",["kuala lumpur"]],
+["সিঙ্গাপুর","Singapore",["singapore"]],["টরন্টো","Toronto",["toronto"]]
+];
+function findWeatherCity(text){
+const t=String(text||""),n=norm(t);
+let best=null;
+for(const[bn,en,aliases]of WEATHER_CITIES){
+let hit=t.includes(bn);
+if(!hit)for(const a of aliases){
+if(/[\u0980-\u09FF]/.test(a)){if(t.includes(a)){hit=true;break}}
+else if(new RegExp("(^|\\s)"+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(\\s|$)").test(n)){hit=true;break}
+}
+if(hit&&(!best||bn.length>best.bn.length))best={bn,en};
+}
+return best;
+}
+// Returns {cityBn,cityEn,asksRain} for a live-weather question, else null.
+// Creative/meaning questions ("বৃষ্টি নিয়ে কবিতা", "আবহাওয়া শব্দের অর্থ")
+// are NOT weather questions.
+function detectWeather(text){
+const t=String(text||""),n=norm(t);
+if(/কবিতা|গল্প|গান|ছড়া|kobita|golpo|poem|story|song|শব্দের অর্থ|অর্থ কী|অর্থ কি|মানে কী|মানে কি|mane ki|meaning/.test(n))return null;
+const asksRain=/বৃষ্টি (হবে|হবে কি|হচ্ছে|পড়বে|হতে পারে)|brishti (hobe|hocche|porbe)|will it rain|rain (today|tomorrow|now)/.test(n);
+const isWeather=asksRain||/আবহাওয়া|তাপমাত্রা|কত ডিগ্রি|weather|temperature|abhawa|abohawa|abhaoa|tapmatra|koto degree/.test(n);
+if(!isWeather)return null;
+const city=findWeatherCity(t);
+return{cityBn:city?city.bn:"",cityEn:city?city.en:"",asksRain};
+}
+const bnNum=v=>String(v).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[+d]);
+function weatherOfflineLine(lang,reg,training){
+const R=regForms(reg||"apni");
+if(lang==="en")return training?"This is training mode (/t) — live weather is not available here, and I won't make it up. Write /online and ask again for live weather.":"You seem to be offline, so I can't fetch live weather right now, and I won't make it up. Please try again when the internet is back.";
+if(lang==="banglish")return training?"Eta training mode (/t) — ekhane live abhawa pawa jay na, baniye bolbo na. /online likhe abar jiggasa korun, live abhawa bole debo.":"Internet nei mone hocche, tai ekhon live abhawa ante parchi na, baniye bolbo na. Net ele abar chesta korun.";
+return training?"এটা ট্রেনিং মোড (/t) — এখানে লাইভ আবহাওয়া পাওয়া যায় না, বানিয়ে বলব না। /online লিখে আবার জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+", লাইভ আবহাওয়া বলে দেব।":"ইন্টারনেট নেই মনে হচ্ছে, তাই এখন লাইভ আবহাওয়া আনতে পারছি না, বানিয়ে বলব না। নেট এলে আবার চেষ্টা "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+"।";
+}
+function formatWeatherReply(d,opts){
+const{lang,reg,asksRain,cityBn}=opts||{};
+const cur=d.current||{},today=d.today||{};
+const round=v=>v==null?null:Math.round(v*10)/10;
+const temp=round(cur.temperature),feels=round(cur.feelsLike);
+const rain=today.rainChance;
+const timeM=String(cur.time||"").match(/T(\d{2}):(\d{2})/);
+const time=timeM?timeM[1]+":"+timeM[2]:"";
+if(lang==="en"||lang==="banglish"){
+const bl=lang==="banglish";
+const city=d.city||cityBn||"Dhaka";
+let head="";
+if(asksRain&&rain!=null)head=bl?(city+"-te aj brishtir sombhabona "+rain+"%"+(rain>=50?" — brishti hote pare.":rain>=25?" — halka brishti hote pare.":" — brishtir sombhabona kom.")):(city+" has a "+rain+"% chance of rain today"+(rain>=50?" — rain is likely.":rain>=25?" — light rain is possible.":" — rain is unlikely."));
+const parts=[];
+parts.push(bl?("Ekhon "+city+"-te tapmatra "+temp+"°C"+(feels!=null?" (onubhuto "+feels+"°C)":"")+"."):("It is now "+temp+"°C in "+city+(feels!=null?" (feels like "+feels+"°C)":"")+"."));
+if(cur.humidity!=null)parts.push(bl?("Adrota "+cur.humidity+"%"):("Humidity "+cur.humidity+"%"));
+if(cur.windSpeed!=null)parts.push(bl?("batas "+round(cur.windSpeed)+" km/h"):("wind "+round(cur.windSpeed)+" km/h"));
+let out=(head?head+" ":"")+parts[0];
+if(parts.length>1)out+=" "+parts.slice(1).join(", ")+".";
+if(!asksRain&&rain!=null)out+=bl?(" Aj brishtir sombhabona "+rain+"%."):(" Chance of rain today: "+rain+"%.");
+if(time)out+=bl?(" Shesh update: "+time+" (sthanio somoy)."):(" Updated at "+time+" local time.");
+return out;
+}
+const city=cityBn||d.city||"ঢাকা";
+const loc=/া$/.test(city)?city+"য়":/ও$/.test(city)?city+"য়ে":/[িীুূেো]$/.test(city)?city+"তে":city+"ে";
+let head="";
+if(asksRain&&rain!=null)head=loc+" আজ বৃষ্টির সম্ভাবনা "+bnNum(rain)+"%"+(rain>=50?" — বৃষ্টি হতে পারে।":rain>=25?" — হালকা বৃষ্টি হতে পারে।":" — বৃষ্টির সম্ভাবনা কম।");
+let out=(head?head+" ":"")+loc+" এখন তাপমাত্রা "+bnNum(temp)+"°C"+(feels!=null?" (অনুভূত "+bnNum(feels)+"°C)":"")+"।";
+if(cur.condition)out+=" আকাশ: "+cur.condition+"।";
+const bits=[];
+if(cur.humidity!=null)bits.push("আর্দ্রতা "+bnNum(cur.humidity)+"%");
+if(cur.windSpeed!=null)bits.push("বাতাস "+bnNum(round(cur.windSpeed))+" কিমি/ঘণ্টা");
+if(bits.length)out+=" "+bits.join(", ")+"।";
+if(!asksRain&&rain!=null)out+=" আজ বৃষ্টির সম্ভাবনা "+bnNum(rain)+"%।";
+if(time)out+=" সর্বশেষ আপডেট: "+bnNum(time)+" (স্থানীয় সময়)।";
+return out;
+}
 function parseModeCommand(t){
 const s=String(t||"").trim();
 let m=s.match(/^\/t(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
@@ -1400,7 +1512,7 @@ if(m)return{mode:"online",rest:(m[1]||"").trim()};
 if(/^\/forget\s*$/i.test(s))return{mode:"forget",rest:""};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,detectWeather,findWeatherCity,formatWeatherReply,weatherOfflineLine};}
 </script>
 <script>
 (function(){
@@ -1652,6 +1764,27 @@ let reply=null,source="training",code="";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
 else if(!trainingOnly&&isModelQuestion(question)){reply=MODEL_LINE;source="api"}
+else if(detectWeather(question)){
+const w=detectWeather(question),wLang=detectLang(question);
+const wReg=detectRegister(norm(question))||learn.register||"apni";
+if(trainingOnly||!navigator.onLine){reply=weatherOfflineLine(wLang,wReg,trainingOnly);source="training"}
+else{
+source="api";
+let cityEn=w.cityEn,cityBn=w.cityBn;
+if(!cityEn&&learn.district){const dc=findWeatherCity(learn.district);cityEn=dc?dc.en:learn.district;cityBn=dc?dc.bn:learn.district}
+if(!cityEn){cityEn="Dhaka";cityBn="ঢাকা"}
+try{
+const ctrl=new AbortController();activeCtrl=ctrl;const timer=setTimeout(()=>ctrl.abort(),15000);
+try{
+const r=await fetch("/api/weather?city="+encodeURIComponent(cityEn),{signal:ctrl.signal});
+const data=await r.json().catch(()=>null);
+if(r.ok&&data&&data.ok)reply=formatWeatherReply(data,{lang:wLang,reg:wReg,asksRain:w.asksRain,cityBn});
+else reply=(data&&data.error)||(wLang==="en"?"I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.":wLang==="banglish"?"Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.":"এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(wReg==="apni"?"করুন":wReg==="tui"?"কর":"করো")+"।");
+}finally{clearTimeout(timer)}
+}catch(e){
+if(stopRequested)reply="থামিয়ে দিলাম।";
+else reply=wLang==="en"?"I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.":wLang==="banglish"?"Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.":"এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(wReg==="apni"?"করুন":wReg==="tui"?"কর":"করো")+"।";
+}}}
 else if(!trainingOnly&&navigator.onLine){
 let partialText="";
 try{

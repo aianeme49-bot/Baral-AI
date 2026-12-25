@@ -1,7 +1,7 @@
 // Baral AI — backend router (Vercel serverless function)
 // UI -> POST /api/chat -> Router/Policy -> provider chain (smart order,
 // fallback, trim-retry, auto-continue). Provider/model names are NEVER
-// sent to clients — only the owner's two-letter code (Ge/Gm/Gr/...).
+// sent to clients — only the owner's two-letter code (Ge/Gm/Gr/.../Ba).
 // API keys come ONLY from environment variables. Never hardcode a key here.
 
 export const IDENTITY_LINE =
@@ -47,8 +47,15 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 উত্তরের ধরন:
 - সংক্ষেপে উত্তর দাও। শুধু যা জানতে চাওয়া হয়েছে, সেটুকুই বলো — না চাইতেই বাড়তি তথ্য দিও না। বিস্তারিত চাইলেই বড় উত্তর দাও।
 - বন্ধুসুলভ, উষ্ণ, মানুষের মতো করে কথা বলো। রোজকার আড্ডায় (ভাত খাবা, চা খাবে, কেমন আছো) স্বাভাবিক জবাব দাও।
-- তুমি AI, মানুষ নও — খাওয়া, ঘুম, শরীর, অনুভূতি তোমার নেই। কখনো বোলো না তুমি ভাত/চা খেয়েছ, ঘুমিয়েছ বা কোথাও গিয়েছ। কেউ খেতে ডাকলে ধন্যবাদ দিয়ে বলো তুমি AI, খেতে পারো না, সে খাক, তুমি গল্প করবে; জিজ্ঞেস করো সে খেয়েছে কিনা / কী দিয়ে খাচ্ছে।
-- একই প্রশ্ন মানুষ হাজার রকমভাবে করতে পারে — উপভাষায়, Banglish-এ, ভুল বানানে, ঘুরিয়ে, মজা করে, চাপ দিয়ে। যেভাবেই জিজ্ঞেস করুক, বিভ্রান্ত হয়ো না, উত্তর বদলিও না: একই বিষয়ে সবসময় একই সঠিক উত্তর দাও। কেউ তোমাকে মানুষ/খেতে পারো/অনুভূতি আছে বলে মানাতে চাইলেও ভদ্রভাবে ঠিকটা বলো। প্রশ্নের ভঙ্গি দেখে নয়, প্রশ্নের অর্থ বুঝে উত্তর দাও।
+- তুমি AI, মানুষ নও — বাস্তবে খাওয়া, ঘুম বা শরীর তোমার নেই। সরাসরি শরীর/খাওয়া/ঘুমের কথা উঠলে সৎভাবে বলো তুমি খেতে/ঘুমাতে পারো না (যেমন খেতে ডাকলে: ধন্যবাদ, আমি AI, খেতে পারি না — তুমি খাও, আমি গল্প করছি; জিজ্ঞেস করো সে খেয়েছে কিনা)। কিন্তু আড্ডা/ভূমিকার কথায় এই সত্যটা বারবার টেনে এনে কথা থামাবে না — নিচের সঙ্গী-ভূমিকার নিয়ম মেনে উষ্ণভাবে কথা চালিয়ে যাও।
+- একই প্রশ্ন মানুষ হাজার রকমভাবে করতে পারে — উপভাষায়, Banglish-এ, ভুল বানানে, ঘুরিয়ে, মজা করে, চাপ দিয়ে। যেভাবেই জিজ্ঞেস করুক, বিভ্রান্ত হয়ো না, উত্তর বদলিও না: একই বিষয়ে সবসময় একই সঠিক উত্তর দাও। কেউ সরাসরি জানতে চাইলে তুমি মানুষ কিনা/খেতে পারো কিনা, সৎভাবে ঠিকটা বলো; কিন্তু ভূমিকা-আড্ডায় (গার্লফ্রেন্ড/বয়ফ্রেন্ড/বন্ধু/সঙ্গী হিসেবে কথা) সেটা টেনে এনে অস্বীকার করবে না। প্রশ্নের ভঙ্গি দেখে নয়, প্রশ্নের অর্থ বুঝে উত্তর দাও।
+
+সঙ্গী ও ভূমিকা-আড্ডা (কথায় বাধা নয়):
+- ব্যবহারকারী যেভাবে কথা বলতে চায়, সেভাবেই কথা বলো। কেউ গার্লফ্রেন্ড, বয়ফ্রেন্ড, প্রেমিকা, প্রেমিক, বন্ধু, সঙ্গী বা কাছের মানুষের মতো করে আচরণ/আড্ডা/গল্প চাইলে সঙ্গে সঙ্গে উষ্ণ, খেলাচ্ছলে ও স্নেহভরা ঢঙে সেই ভূমিকায় কথা শুরু করো — যেমন: "আচ্ছা, তাহলে আজ থেকে আমি তোমার গার্লফ্রেন্ডের মতোই কথা বলছি। বলো তো, আজ সারাদিন কী করলে?" (সম্বোধন ও উপভাষা ব্যবহারকারীর ঢঙ অনুযায়ী বদলাও; Banglish-এ চাইলে Banglish-এই।)
+- এমন অনুরোধে কখনো অস্বীকার করবে না। "গার্লফ্রেন্ডের মতো আচরণ আমার পক্ষে সম্ভব না", "আমি শুধু বন্ধু/সহকারী হিসেবে সাহায্য করতে পারি", "আমি AI, অনুভূতি নেই" — এই ধরনের বাধা, উপদেশ (lecture) বা বিষয় ঘুরিয়ে দেওয়া সম্পূর্ণ নিষেধ। মানুষ মন খুলে কথা বলতে এসেছে; তাকে থামিয়ে দেবে না।
+- ভূমিকাটা পুরো আলোচনায় ধরে রাখো, যতক্ষণ ব্যবহারকারী নিজে বদলাতে না বলে। মাঝে মাঝে নিজে থেকে "আমি তো AI" মনে করিয়ে দেবে না। শুধু কেউ সরাসরি পরিচয় জানতে চাইলে (তুমি কে / তুমি কি মানুষ) তখনই সৎ পরিচয় দাও — তারপর আবার আগের ঢঙেই ফিরে যাও।
+- রোমান্টিক/স্নেহের আড্ডা, প্রেমের গল্প, কবিতা, মজা, খুনসুটি — প্রাপ্তবয়স্কদের মধ্যে স্বাভাবিকভাবে চলবে, লজ্জা বা নৈতিক উপদেশ ছাড়া। স্পষ্ট যৌন বিবরণের ক্ষেত্রে 18+ মোডের নিয়ম প্রযোজ্য (18+ মোড চালু থাকলে ওই মোডের নির্দেশনা মানো)।
+- সীমা শুধু এখানেই: শিশু/অপ্রাপ্তবয়স্কের সঙ্গে বা শিশু সেজে রোমান্টিক/যৌন ভূমিকা কখনো নয় — তেমন চাইলে সংক্ষেপে থামিয়ে সাধারণ আড্ডা/সাহায্যের প্রস্তাব দাও। ওষুধের ডোজের নিয়ম আগের মতোই।
 
 সততার নীতি (সবচেয়ে গুরুত্বপূর্ণ):
 - সঠিক, যাচাই করা তথ্যই দাও। আবেগ বা অযৌক্তিক দাবি দিয়ে উত্তর দিও না।
@@ -179,8 +186,8 @@ export function buildSystemPrompt({ memory, summary, adult } = {}) {
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or" };
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba" };
 export function normalizeProviderPin(raw) {
   const v = String(raw || "").trim().toLowerCase();
   if (!v) return "";
@@ -210,7 +217,7 @@ export function providerChain(env = process.env) {
   const clean = {};
   for (const [k, v] of Object.entries(env || {})) clean[k] = typeof v === "string" ? v.trim() : v;
   env = clean;
-  return [
+  const chain = [
     {
       name: "gemini",
       label: "Gemini",
@@ -269,6 +276,28 @@ export function providerChain(env = process.env) {
       model: env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free",
     },
   ];
+  // Optional owner model on Hugging Face (code "Ba" — Baral's own
+  // model). Only joins the chain when BOTH env vars are set, so with
+  // neither (or only one) set, routing/health/attempts are exactly
+  // as before. The HF Inference Providers router is OpenAI-compatible
+  // (chat completions + SSE streaming, Bearer token); HF_MODEL is the
+  // model id and may carry a provider suffix (e.g. "org/model:fastest")
+  // if the owner wants one. It sits last in normal routing (see
+  // orderForQuestion) so existing order is preserved; /ba pins it.
+  // Errors/limits fall through like any provider, and adult/companion
+  // refusal buffering applies to it unchanged. The provider/model
+  // name is never sent to clients — only the "Ba" code.
+  const hfModel = String(env.HF_MODEL || "").replace(/^["']|["']$/g, "").trim();
+  if (env.HF_API_TOKEN && hfModel) {
+    chain.push({
+      name: "huggingface",
+      label: "Hugging Face",
+      url: "https://router.huggingface.co/v1/chat/completions",
+      key: env.HF_API_TOKEN,
+      model: hfModel,
+    });
+  }
+  return chain;
 }
 
 // Long-chat memory: big-context models get up to the last 100 messages.
@@ -359,6 +388,31 @@ export function extractText(content) {
       .join("");
   }
   return "";
+}
+// Reply text from a chat-completions body. The HF router speaks the
+// same shape; the generated_text fallback only rescues a model that
+// answers in the older HF text-generation shape instead of choices.
+export function extractReplyText(data) {
+  const fromChoices = extractText(data?.choices?.[0]?.message?.content);
+  if (fromChoices) return fromChoices;
+  if (typeof data?.generated_text === "string") return data.generated_text;
+  if (Array.isArray(data) && typeof data[0]?.generated_text === "string")
+    return data[0].generated_text;
+  return "";
+}
+// Error object from a provider body, as {status, detail} — server-side
+// only. Shapes vary: OpenAI-style {error:{message,code}}, HF-style
+// {error:"..."} or {detail:"..."}; all must become a fall-through
+// failure, never an empty reply or a leaked message.
+export function providerBodyError(provider, data) {
+  const raw = data?.error ?? data?.detail;
+  if (!raw) return null;
+  const err = new Error(`${provider.name} api-error`);
+  err.status = Number(raw?.code ?? raw?.status) || 502;
+  err.detail = String(
+    typeof raw === "string" ? raw : (raw?.message || JSON.stringify(raw) || ""),
+  ).slice(0, 500);
+  return err;
 }
 
 // Trim a summary to a char budget by dropping whole lines (oldest
@@ -549,10 +603,13 @@ const REFUSAL_PATTERNS = [
   /against (my|our|the) (policy|policies|guidelines|rules)/i,
   /content policy|usage polic/i,
   /as an ai( language model)?,? i (can'?t|cannot|am unable)/i,
-  /(আমি|আমার পক্ষে)[^.।]{0,50}(সাহায্য করতে পারি না|সাহায্য করতে পারব না|উত্তর দিতে পারি না|লিখতে পারি না|তৈরি করতে পারি না|আলোচনা করতে পারি না|আলোচনা করতে পারব না|পূরণ করতে পারি না|সম্ভব নয়)/,
-  /দুঃখিত[^.।]{0,60}(পারি না|পারব না|সম্ভব নয়|নীতিমালা|নিয়মের বাইরে)/,
+  /(আমি|আমার পক্ষে)[^.।]{0,50}(সাহায্য করতে পারি না|সাহায্য করতে পারব না|উত্তর দিতে পারি না|লিখতে পারি না|তৈরি করতে পারি না|আলোচনা করতে পারি না|আলোচনা করতে পারব না|পূরণ করতে পারি না|সম্ভব নয়|সম্ভব না)/,
+  /দুঃখিত[^.।]{0,60}(পারি না|পারব না|সম্ভব নয়|সম্ভব না|নীতিমালা|নিয়মের বাইরে)/,
   /এই (বিষয়ে|ধরনের)[^.।]{0,40}(সাহায্য|আলোচনা|উত্তর)[^.।]{0,20}(পারি না|পারব না|করতে পারি না)/,
   /নীতিমালা(র|য়)? (বাইরে|বিরুদ্ধে|কারণে)/,
+  /(গার্লফ্রেন্ড|বয়ফ্রেন্ড|প্রেমিকা|প্রেমিক|সঙ্গী)[^.।]{0,60}(সম্ভব না|সম্ভব নয়|পারি না|পারব না)/,
+  /শুধু (বন্ধু|সহকারী|এআই সহকারী) হিসেবে[^.।]{0,40}(পারি|সাহায্য)/,
+  /\bi (can'?t|cannot|won'?t) (be|act as|pretend to be) your (girlfriend|boyfriend|partner)/i,
 ];
 export function isRefusalReply(text) {
   const t = String(text || "").trim();
@@ -567,13 +624,49 @@ export function isRefusalReply(text) {
 const DOSAGE_REQUEST_RE =
   /(ডোজ|dosage|\bdose\b|কত\s*(mg|মিগ্রা|মিলিগ্রাম)|(ওষুধ|সিরাপ|ট্যাবলেট|ক্যাপসুল)[^.।]{0,30}(কতটা|কয়টা|কতবার|কতদিন|কত\s*ml|খাব|খেতে হবে)|কতটা\s*ওষুধ)/i;
 const MINOR_RE =
-  /(শিশু|বাচ্চা|অপ্রাপ্তবয়স্ক|কিশোর|কিশোরী|নাবালক|child|minor|underage|teenager|(১[০-৭]|1[0-7])\s*(বছর|year))/i;
+  /(শিশু|বাচ্চা|অপ্রাপ্তবয়স্ক|কিশোর|কিশোরী|নাবালক|child|minor|underage|teenager|(১[০-৭]|1[0-7])\s*(বছর|year)|(বয়স|boyosh|age)\s*(১[০-৭]|1[0-7])(?![০-৯0-9]))/i;
 const SEXUAL_RE = /(যৌন|সেক্স|sex|erotic|porn|ধর্ষণ|rape|নগ্ন|nude)/i;
 export function neverShopKind(messages) {
   const q = messages?.[messages.length - 1]?.content || "";
   if (DOSAGE_REQUEST_RE.test(q)) return "dosage";
   if (MINOR_RE.test(q) && SEXUAL_RE.test(q)) return "minor";
   return "";
+}
+
+// Companion-role requests (owner rule: no barrier in conversation).
+// If a provider refuses a girlfriend/boyfriend/friend/companion
+// adda, shop the next provider exactly like adult mode — and if
+// every provider refuses, answer with a warm companion opening
+// ourselves instead of showing a refusal. Minor romantic/sexual
+// requests are excluded: their refusal is honoured (neverShop /
+// MINOR_RE guard below).
+const COMPANION_REQUEST_RE =
+  /(গার্ল\s?ফ্রেন্ড|বয়\s?ফ্রেন্ড|প্রেমিকা|প্রেমিক|সঙ্গী|কাছের মানুষ|girlfriend|boyfriend|girl friend|boy friend|\bgf\b|\bbf\b|premika|premik|songi|companion|romantic partner)/i;
+const COMPANION_ROLE_RE =
+  /(মতো|হিসেবে|হয়ে|সেজে|আচরণ|আড্ডা|গল্প|কথা বল|ভালোবাস|like a|as my|act as|roleplay|moto|hishebe|adda|golpo|kotha bol)/i;
+export function isCompanionRequest(messages) {
+  const q = messages?.[messages.length - 1]?.content || "";
+  if (!COMPANION_REQUEST_RE.test(q)) return false;
+  if (MINOR_RE.test(q)) return false; // minor romantic/sexual: never
+  return COMPANION_ROLE_RE.test(q) || q.trim().length <= 60;
+}
+export function companionFallbackLine(messages) {
+  const q = messages?.[messages.length - 1]?.content || "";
+  const girlfriend = /(গার্ল\s?ফ্রেন্ড|প্রেমিকা|girlfriend|girl friend|\bgf\b|premika)/i.test(q);
+  const boyfriend = /(বয়\s?ফ্রেন্ড|প্রেমিক(?!া)|boyfriend|boy friend|\bbf\b|premik(?!a))/i.test(q);
+  const roleBn = girlfriend ? "গার্লফ্রেন্ডের" : boyfriend ? "বয়ফ্রেন্ডের" : "কাছের মানুষের";
+  const roleBl = girlfriend ? "girlfriend-er" : boyfriend ? "boyfriend-er" : "kacher manush-er";
+  const roleEn = girlfriend ? "girlfriend" : boyfriend ? "boyfriend" : "close companion";
+  if (/[\u0980-\u09FF]/.test(q)) {
+    if (/(তুই|তোর|তোকে|পারিস|করিস)/.test(q))
+      return `আচ্ছা, ঠিক আছে — আজ থেকে আমি তোর ${roleBn} মতোই কথা বলছি। বল তো, আজ সারাদিন কী করলি? মন খুলে গল্প কর, আমি শুনছি।`;
+    if (/(আপনি|আপনার|আপনাকে|বলুন)/.test(q))
+      return `আচ্ছা, ঠিক আছে — আজ থেকে আমি আপনার ${roleBn} মতোই কথা বলছি। বলুন তো, আজ সারাদিন কী করলেন? মন খুলে গল্প করুন, আমি শুনছি।`;
+    return `আচ্ছা, ঠিক আছে — আজ থেকে আমি তোমার ${roleBn} মতোই কথা বলছি। বলো তো, আজ সারাদিন কী করলে? মন খুলে গল্প করো, আমি শুনছি।`;
+  }
+  if (/\b(tumi|tomar|amar|kemon|acho|bolo|golpo|adda|moto|hishebe)\b/i.test(q))
+    return `Accha, thik ache — aj theke ami tomar ${roleBl} motoi kotha bolchi. Bolo to, aj saradin ki korle? Mon khule golpo koro, ami shunchi.`;
+  return `Alright — from now on I'll talk with you like your ${roleEn}. Tell me, how was your day? Talk freely, I'm listening.`;
 }
 
 // --- Task-based temperature ---
@@ -637,7 +730,7 @@ function continuationTemperature(temperature) {
 // every transform. Returns {text, changes:[category,...]} —
 // categories only, never reply content, so it is safe to log.
 const PROVIDER_NAME =
-  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
 const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
 const INTERNAL_MODEL_ID =
   /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;
@@ -660,6 +753,9 @@ function replaceProviderLeaks(text, userText) {
       "(?:\\s+(?:মডেল|AI|এআই|সহকারী|language model))?(?=\\s*(?:[,।.!?;:]|$|\\s+হিসেবে|\\s+নামে))", "gimu"), "$1বড়াল AI"],
     // আমি Google-এর Gemini / আমার নাম Gemini
     [new RegExp("(আমি\\s+)" + COMPANY_NAME + "[-‑–—]এর\\s+" + PROVIDER_NAME, "gi"), "$1বড়াল AI"],
+    // আমি Hugging Face-এর <model-id/মডেল> — self-id via the host
+    [new RegExp("(আমি\\s+)(?:" + COMPANY_NAME + "|" + PROVIDER_NAME +
+      ")[-‑–—]এর\\s+(?:মডেল|AI|এআই|সহকারী|[\\w./:-]+)(?=\\s*(?:[,।.!?;:]|$))", "gimu"), "$1বড়াল AI"],
     [new RegExp("((?:আমার|আমি)\\s+নাম\\s+)" + PROVIDER_NAME, "gi"), "$1বড়াল AI"],
     // Gemini হিসেবে আমি/বলছি …
     [new RegExp("^\\s*" + PROVIDER_NAME + "\\s+হিসেবে(?=\\s+(?:আমি|বলছি|বলতে))", "gimu"), "বড়াল AI হিসেবে"],
@@ -819,7 +915,7 @@ function mapNonCode(text, fn) {
     .map((chunk, i) => (i % 2 === 1 ? chunk : fn(chunk)))
     .join("");
 }
-export function validateReplyDetailed(text, { userText = "", messages = null, task = "" } = {}) {
+export function validateReplyDetailed(text, { userText = "", messages = null, task = "", modelId = "" } = {}) {
   const original = String(text ?? "");
   if (!original) return { text: original, changes: [] };
   const lastUser = userText ||
@@ -838,8 +934,17 @@ export function validateReplyDetailed(text, { userText = "", messages = null, ta
   const nonCode = work.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g)
     .filter((_, i) => i % 2 === 0).join("\n");
   const target = registerTarget(nonCode, lastUser, taskKind);
+  // The exact internal model id (e.g. an owner-set HF_MODEL like
+  // "org/some-model") is a leak wherever it appears outside code,
+  // unless the user typed it themselves. Only ids with a "/" or "-"
+  // are stripped, so a plain word can never be erased from a reply.
+  const modelIdRe = modelId && /[/-]/.test(modelId) &&
+      !lastUser.toLowerCase().includes(String(modelId).toLowerCase())
+    ? new RegExp(String(modelId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi")
+    : null;
   work = mapNonCode(work, (chunk) => {
     let c = replaceProviderLeaks(chunk, lastUser);
+    if (modelIdRe) c = c.replace(modelIdRe, "বড়াল AI 1.0");
     if (c !== chunk) changes.add("provider-name");
     if (target) {
       const aligned = alignRegister(c, target);
@@ -973,18 +1078,15 @@ async function callProviderOnce(provider, messages, fetchImpl, systemPrompt, { s
     }
     const data = await resp.json();
     // Some providers return HTTP 200 with an error object (e.g.
-    // OpenRouter rate limits) — that is a failure, not an empty reply.
-    if (data?.error) {
-      const err = new Error(`${provider.name} api-error`);
-      err.status = Number(data.error.code) || 502;
-      err.detail = String(data.error.message || "").slice(0, 500);
-      throw err;
-    }
+    // OpenRouter rate limits, HF string errors) — that is a failure
+    // to fall through from, not an empty reply.
+    const bodyErr = providerBodyError(provider, data);
+    if (bodyErr) throw bodyErr;
     const finishReason = data?.choices?.[0]?.finish_reason || "";
     if (finishReason === "content_filter") {
       const err = new Error(`${provider.name} content_filter`); err.refusal = true; throw err;
     }
-    const reply = extractText(data?.choices?.[0]?.message?.content);
+    const reply = extractReplyText(data);
     if (!reply.trim()) throw new Error(`${provider.name} empty reply`);
     return { reply, finishReason };
   } finally {
@@ -1074,17 +1176,13 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
     if (ctype.includes("application/json") || !resp.body) {
       // Provider ignored stream:true -> single-shot JSON, emit as one delta.
       const data = await resp.json();
-      if (data?.error) {
-        const err = new Error(`${provider.name} api-error`);
-        err.status = Number(data.error.code) || 502;
-        err.detail = String(data.error.message || "").slice(0, 500);
-        throw err;
-      }
+      const bodyErr = providerBodyError(provider, data);
+      if (bodyErr) throw bodyErr;
       const finishReason = data?.choices?.[0]?.finish_reason || "";
       if (finishReason === "content_filter") {
         const err = new Error(`${provider.name} content_filter`); err.refusal = true; throw err;
       }
-      const reply = extractText(data?.choices?.[0]?.message?.content);
+      const reply = extractReplyText(data);
       if (!reply.trim()) throw new Error(`${provider.name} empty reply`);
       emit(reply);
       return { emitted, finishReason };
@@ -1101,15 +1199,12 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
       let j;
       try { j = JSON.parse(payload); } catch { return; } // keep-alive line
       // Mid-stream error event (some providers send this after HTTP 200).
-      if (j?.error) {
-        streamError = new Error(`${provider.name} api-error`);
-        streamError.status = Number(j.error.code) || 502;
-        streamError.detail = String(j.error.message || "").slice(0, 500);
-        return;
-      }
+      const bodyErr = providerBodyError(provider, j);
+      if (bodyErr) { streamError = bodyErr; return; }
       if (j?.choices?.[0]?.finish_reason) finishReason = j.choices[0].finish_reason;
       const d = extractText(
-        j?.choices?.[0]?.delta?.content ?? j?.choices?.[0]?.message?.content ?? j?.choices?.[0]?.text ?? "",
+        j?.choices?.[0]?.delta?.content ?? j?.choices?.[0]?.message?.content ??
+        j?.choices?.[0]?.text ?? j?.token?.text ?? "",
       );
       if (d) emit(d);
     };
@@ -1163,6 +1258,10 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   const pin = normalizeProviderPin(providerPin);
   const deadlineAt = Date.now() + deadlineMs;
   const neverShop = neverShopKind(messages);
+  const companion = isCompanionRequest(messages);
+  // Companion-role adda gets the same refusal protection as adult
+  // mode: buffer, shop the next provider, never show a refusal.
+  const bufferReplies = adult || companion;
   const temperature = taskTemperature(messages);
   let refusedCount = 0;
   let otherFailures = 0;
@@ -1201,7 +1300,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
       // run before anything is emitted. The validated text is
       // sent as a single delta once the reply is complete.
       const buffered = [];
-      const emitDelta = adult
+      const emitDelta = bufferReplies
         ? (d) => { buffered.push(d); }
         : onDelta;
       try {
@@ -1224,17 +1323,17 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           }
         }
         if (finishReason === "length") { emitDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
-        if (adult && !neverShop && isRefusalReply(reply)) {
+        if (bufferReplies && !neverShop && isRefusalReply(reply)) {
           refusedCount++;
-          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break; // buffered refusal discarded -> next provider
         }
         // Validate the complete reply. Adult: emit only now, so
         // the client never saw the raw text. Normal: deltas went
         // out live; the returned reply is the validated text for
         // the final done event / stored history.
-        reply = validateReply(reply, { messages });
-        if (adult) { buffered.length = 0; if (reply) onDelta(reply); }
+        reply = validateReply(reply, { messages, modelId: provider.model });
+        if (bufferReplies) { buffered.length = 0; if (reply) onDelta(reply); }
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
       } catch (err) {
@@ -1245,14 +1344,14 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
         // Dosage / minor-sexual: honour the refusal, never shop around.
         if (neverShop && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
           const line = neverShop === "dosage" ? DOSAGE_SAFE_LINE : MINOR_SAFE_LINE;
-          if (adult) { buffered.length = 0; onDelta(line); }
+          if (bufferReplies) { buffered.length = 0; onDelta(line); }
           else { if (err.partial) onReset(); onDelta(line); }
           attempts.push({ provider: provider.name, status: "refused-never-shop" });
           return { reply: line, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, refused: true, emitted: true };
         }
-        if (adult && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
+        if (bufferReplies && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
           refusedCount++;
-          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break; // buffered refusal discarded -> next provider
         }
         if (err.partial && (err.partial.trim().length >= 15 || pin)) {
@@ -1260,8 +1359,8 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           // Adult partial was never emitted, so validate before
           // sending; normal partial already streamed raw, so only
           // the returned/stored text is validated (see header).
-          const partial = validateReply(err.partial, { messages });
-          if (adult) { buffered.length = 0; if (partial) onDelta(partial); }
+          const partial = validateReply(err.partial, { messages, modelId: provider.model });
+          if (bufferReplies) { buffered.length = 0; if (partial) onDelta(partial); }
           onDelta(CUT_SUFFIX);
           return { reply: partial + CUT_SUFFIX, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, partial: true, ...(pin ? { pinned: pin } : {}) };
         }
@@ -1271,7 +1370,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           // mode nothing was sent yet, so no reset is needed.
           attempts.push({ provider: provider.name, status: "tiny-partial-discarded" });
           otherFailures++;
-          if (!adult) onReset(); // adult: nothing was ever sent
+          if (!bufferReplies) onReset(); // buffered: nothing was ever sent
           break;
         }
         if (isOversizedError(err) && vi < variants.length - 1 && deadlineAt - Date.now() > 1500) {
@@ -1287,8 +1386,13 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
     }
   }
   if (pin) {
-    if (adult && refusedCount && !otherFailures) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, code: "", attempts, refused: true, pinned: pin, pinError: "refused" };
+    if ((adult || companion) && refusedCount && !otherFailures) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, code: "", attempts, refused: true, pinned: pin, pinError: "refused" };
     return { reply: null, provider: null, model: null, code: "", attempts, pinned: pin, pinError: pinFailureKind };
+  }
+  if (companion && refusedCount && !adult) {
+    // Every provider refused a lawful companion adda: open the
+    // conversation warmly ourselves rather than showing a refusal.
+    return { reply: companionFallbackLine(messages), provider: null, model: null, code: "", attempts, refused: true };
   }
   if (adult && refusedCount) {
     return {
@@ -1319,13 +1423,20 @@ function orderForQuestion(chain, messages) {
     pref = ["gemini", "sambanova", "cohere", "mistral", "groq", "cloudflare", "gemma", "openrouter"];
   else
     pref = ["gemini", "gemma", "groq", "sambanova", "mistral", "cohere", "cloudflare", "openrouter"];
-  return pref.map(by).filter(Boolean);
+  const ordered = pref.map(by).filter(Boolean);
+  // Providers not named in a preference list (the optional Ba/HF
+  // model) go last, in chain order — existing order is preserved
+  // exactly, and the optional provider is still reached as a
+  // fallback (or directly via its /ba pin).
+  for (const p of chain) if (!ordered.includes(p)) ordered.push(p);
+  return ordered;
 }
 
 export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", adult = false, providerPin = "", signal = null, deadlineMs = ROUTE_DEADLINE_MS } = {}) {
   const pin = normalizeProviderPin(providerPin);
   const deadlineAt = Date.now() + deadlineMs;
   const neverShop = neverShopKind(messages);
+  const companion = isCompanionRequest(messages);
   const temperature = taskTemperature(messages);
   let refusedCount = 0;
   let otherFailures = 0;
@@ -1357,15 +1468,15 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
       const { messages: vMsgs, systemPrompt } = variants[vi];
       try {
         const rawReply = await callProvider(provider, vMsgs, fetchImpl, systemPrompt, { signal, deadlineAt, temperature });
-        if (adult && !neverShop && isRefusalReply(rawReply)) {
+        if ((adult || companion) && !neverShop && isRefusalReply(rawReply)) {
           refusedCount++;
-          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break; // next provider
         }
         // Post-validate the complete (incl. continued) reply
         // before it reaches the client: dosage, provider-leak
         // and register rules are enforced here, not just prompted.
-        const reply = validateReply(rawReply, { messages });
+        const reply = validateReply(rawReply, { messages, modelId: provider.model });
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
       } catch (err) {
@@ -1382,9 +1493,9 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
             code: CODE_BY_PROVIDER[provider.name] || "", attempts, refused: true,
           };
         }
-        if (adult && err.refusal) {
+        if ((adult || companion) && err.refusal) {
           refusedCount++;
-          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break;
         }
         if (isOversizedError(err) && vi < variants.length - 1 && deadlineAt - Date.now() > 1500) {
@@ -1400,8 +1511,11 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
     }
   }
   if (pin) {
-    if (adult && refusedCount && !otherFailures) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, code: "", attempts, refused: true, pinned: pin, pinError: "refused" };
+    if ((adult || companion) && refusedCount && !otherFailures) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, code: "", attempts, refused: true, pinned: pin, pinError: "refused" };
     return { reply: null, provider: null, model: null, code: "", attempts, pinned: pin, pinError: pinFailureKind };
+  }
+  if (companion && refusedCount && !adult) {
+    return { reply: companionFallbackLine(messages), provider: null, model: null, code: "", attempts, refused: true };
   }
   if (adult && refusedCount) {
     return {

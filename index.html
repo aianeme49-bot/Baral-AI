@@ -41,15 +41,22 @@ button{font-family:inherit;cursor:pointer}
 .profile:hover{border-color:rgba(45,212,191,.5)}
 .profile .avatar{width:38px;height:38px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
 .profile b{display:block;font-size:14px}
-.profile span{font-size:12px;color:var(--muted)}
+.profile span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 #nameModal{position:fixed;inset:0;background:rgba(2,8,16,.72);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
 #nameModal.show{display:flex}
-.name-card{width:min(400px,100%);background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.45);border-radius:20px;padding:26px 24px;box-shadow:0 0 50px rgba(45,212,191,.25);text-align:center}
+.name-card{width:min(440px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.45);border-radius:20px;padding:26px 24px;box-shadow:0 0 50px rgba(45,212,191,.25);text-align:center}
 .name-card img{width:64px;height:64px;border-radius:16px;object-fit:cover;box-shadow:0 0 24px rgba(45,212,191,.45);margin-bottom:14px}
 .name-card h3{font-size:21px;color:var(--teal);margin-bottom:8px}
 .name-card p{font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:18px}
-.name-card input{width:100%;background:var(--panel);border:1px solid #17455f;border-radius:14px;color:var(--text);font-size:16px;font-family:inherit;padding:13px 16px;outline:0;text-align:center}
-.name-card input:focus{border-color:var(--teal2)}
+.profile-fields{display:grid;gap:12px;text-align:left}
+.profile-fields label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--text)}
+.profile-fields label span{color:var(--muted);font-weight:400}
+.profile-fields input,.profile-fields select{width:100%;background:var(--panel);border:1px solid #17455f;border-radius:14px;color:var(--text);font-size:16px;font-family:inherit;padding:12px 14px;outline:0}
+.profile-fields select{appearance:auto}
+.profile-fields select:disabled{opacity:.55;cursor:not-allowed}
+.profile-note{font-size:13px!important;line-height:1.55!important;margin:14px 0 0!important}
+.name-card input{text-align:left}
+.profile-fields input:focus,.profile-fields select:focus{border-color:var(--teal2)}
 .name-card input::placeholder{color:var(--muted)}
 .name-actions{display:flex;gap:10px;margin-top:16px}
 .name-actions button{flex:1;border-radius:14px;padding:12px;font-size:15px;font-weight:700}
@@ -235,7 +242,7 @@ header{padding:10px 12px}
 <input id="importInput" type="file" accept=".json,application/json" hidden>
 </div>
 <div id="storageMeter" aria-live="polite"></div>
-<div class="profile" id="profileCard" title="নাম বদলাতে চাপ দিন" role="button" tabindex="0" aria-label="প্রোফাইল নাম বদলান"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span>Baral AI 1.0</span></div></div>
+<div class="profile" id="profileCard" title="প্রোফাইল বদলাতে চাপ দিন" role="button" tabindex="0" aria-label="প্রোফাইল বদলান"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span id="profileMeta">Baral AI 1.0</span></div></div>
 </aside>
 <div id="scrim"></div>
 <main>
@@ -262,9 +269,15 @@ header{padding:10px 12px}
 <div id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
 <div class="name-card">
 <img src="logo.jpg" alt="বড়াল AI">
-<h3 id="nameTitle">আপনার নাম কী?</h3>
-<p>নামটা বললে আপনাকে সেই নামেই ডাকব।</p>
-<input id="nameInput" placeholder="আপনার নাম লিখুন…" autocomplete="name" maxlength="40">
+<h3 id="nameTitle">আপনার পরিচয়</h3>
+<p id="nameIntro">নাম আর অঞ্চল বললে সেই নামে ডাকব, আপনার অঞ্চলের ভাষায় কথা বলতে পারব, আর আবহাওয়াও আপনার এলাকারটাই আগে দেখাব।</p>
+<div class="profile-fields">
+<label for="nameInput">নাম<input id="nameInput" placeholder="আপনার নাম লিখুন…" autocomplete="name" maxlength="40"></label>
+<label for="divisionInput">বিভাগ<select id="divisionInput"><option value="">বিভাগ বেছে নিন</option></select></label>
+<label for="districtInput">জেলা<select id="districtInput" disabled><option value="">আগে বিভাগ বেছে নিন</option></select></label>
+<label for="upazilaInput">উপজেলা <span>(ঐচ্ছিক)</span><input id="upazilaInput" placeholder="আপনার উপজেলার নাম…" autocomplete="address-level3" maxlength="60"></label>
+</div>
+<p class="profile-note">তথ্যগুলো শুধু এই ডিভাইসেই থাকবে। পরে প্রোফাইলে চাপ দিয়ে বদলাতে পারবেন।</p>
 <div class="name-actions">
 <button id="nameSkip" type="button">পরে বলব</button>
 <button id="nameSave" type="button">সংরক্ষণ</button>
@@ -294,7 +307,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const _plainObj=v=>(v&&typeof v==="object"&&!Array.isArray(v))?v:{};
 const _str=v=>typeof v==="string"?v:"";
 let learn=_plainObj(store.get("baral-learn",{}));
-learn={words:_plainObj(learn.words),name:_str(learn.name).slice(0,60),district:_str(learn.district).slice(0,60),
+learn={words:_plainObj(learn.words),name:_str(learn.name).slice(0,60),division:_str(learn.division).slice(0,60),district:_str(learn.district).slice(0,60),upazila:_str(learn.upazila).slice(0,60),regionOffered:!!learn.regionOffered,
 lang:["bn","banglish","en"].includes(learn.lang)?learn.lang:"",
 register:["apni","tumi","tui"].includes(learn.register)?learn.register:"",
 slots:_plainObj(learn.slots),slotTimes:_plainObj(learn.slotTimes),topics:_plainObj(learn.topics),
@@ -819,7 +832,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.district="";learn.notes=[];learn.topics={};learn.words={};learn.nameSkipped=true;learn.forgotAt=Date.now();
+function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.nameSkipped=true;learn.forgotAt=Date.now();
 try{localStorage.removeItem("baral-miss-log");localStorage.removeItem("baral-feedback")}catch(e){}
 if(typeof ctxHistory!=="undefined"){ctxHistory=[];lastReply="";lastTopic="";lastIntent=""}
 if(typeof quizState!=="undefined"){quizState=null;mathState=null}
@@ -840,8 +853,12 @@ m=s.match(/(?:আমার\s+)?প্রিয় খাবার(?:\s+(?:বদ
 if(m)put("food",m[1]);
 m=s.match(/(?:গোপন\s+)?(?:কোড|code)(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|is))*\s*[:=]?\s*([০-৯0-9A-Za-z][০-৯0-9A-Za-z-]*)/i);
 if(m)put("code",m[1]);
+m=s.match(/আমার বিভাগ\s*(?:হচ্ছে|হলো|হয়)?\s*([^\s,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1])){const dv=canonicalDivision(m[1]);if(dv){if(learn.division!==dv){learn.district="";learn.upazila=""}learn.division=dv;slotTimes().division=Date.now();changed.push("division")}}
+m=s.match(/আমার উপজেলা\s*(?:হচ্ছে|হলো|হয়)?\s*([^,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1].trim())){learn.upazila=m[1].trim().slice(0,60);slotTimes().upazila=Date.now();changed.push("upazila")}
 m=s.match(/আমার জেলা\s*(?:হচ্ছে|হলো|হয়)?\s*([^\s,;।.!?]+)/);
-if(m&&!/^(কী|কি)$/.test(m[1])){learn.district=m[1];slotTimes().district=Date.now();changed.push("district")}
+if(m&&!/^(কী|কি)$/.test(m[1])){const found=canonicalDistrict(m[1]);const dist=found?found[1][0]:m[1];if(learn.district!==dist&&!changed.includes("upazila"))learn.upazila="";learn.district=dist;if(found)learn.division=found[0][0];slotTimes().district=Date.now();if(found)slotTimes().division=Date.now();changed.push("district")}
 // Remaining slot types: match per comma/segment so combined sentences work.
 for(const seg of s.split(/[,;।]/)){
 const t=seg.trim();if(!t)continue;
@@ -887,6 +904,8 @@ const SLOT_DEFS=[
 ];
 function memorySlots(raw,n,lang,reg){
 const R=regForms(reg||"apni"),banglish=lang==="banglish";
+const regionAsk=[["division","বিভাগ",/আমার বিভাগ (?:কী|কি)|amar bibhag ki/],["district","জেলা",/আমার জেলা (?:কী|কি)|amar jela ki/],["upazila","উপজেলা",/আমার উপজেলা (?:কী|কি)|amar upazila ki/]];
+for(const[key,label,re]of regionAsk)if(re.test(n)){const v=profileRegion()[key];return v?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" "+label+" "+v+".":R.your+" "+label+" "+v+"।"):(banglish?"Eta "+R.youBl+" amake ekhono bolen ni — bolle mone rekhe debo.":"এটা "+R.you+" আমাকে এখনো বলেননি — বললে মনে রেখে দেব।")}
 const clean=v=>String(v).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
 for(const[key,label,setBn,setBl,askRe]of SLOT_DEFS){
 if(askRe.test(n)){
@@ -907,7 +926,7 @@ if(m){setSlot("note",clean(m[1]));return banglish?"Mone rakhlam: "+slots().note:
 if(/কী মনে রেখেছ|কি মনে রেখেছ|ki mone rekhecho|আমার সম্পর্কে কী জানো|amar somporke ki jano/.test(n)){
 const s=slots(),parts=[];
 if(learn.name)parts.push("নাম "+learn.name);
-if(learn.district)parts.push("জেলা "+learn.district);
+if(learn.division)parts.push("বিভাগ "+learn.division);if(learn.district)parts.push("জেলা "+learn.district);if(learn.upazila)parts.push("উপজেলা "+learn.upazila);
 for(const k in s)parts.push(k+" "+s[k]);
 if(!parts.length)return banglish?"Ekhono temon kichu mone rakhi ni. Nam, priyo rong, code — bolle mone rekhe debo.":"এখনো তেমন কিছু মনে রাখিনি। নাম, প্রিয় রং, কোড — বললে মনে রেখে দেব।";
 return (banglish?"Ja mone rekhechi: ":"যা মনে রেখেছি: ")+parts.join(", ")+"।";
@@ -1585,6 +1604,140 @@ const ADMIN_DIVISIONS=[
 ["সিলেট","Sylhet",[["হবিগঞ্জ","Habiganj"],["মৌলভীবাজার","Moulvibazar"],["সুনামগঞ্জ","Sunamganj"],["সিলেট","Sylhet"]]]
 ];
 const ADMIN_ALIASES={"barisal":"বরিশাল","chittagong":"চট্টগ্রাম","comilla":"কুমিল্লা","bogra":"বগুড়া","jessore":"যশোর","cox bazar":"কক্সবাজার","coxs bazar":"কক্সবাজার","netrokona":"নেত্রকোনা","netrakona":"নেত্রকোনা"};
+
+// ---- visitor region -> home dialect ----
+// District is the strongest signal; division is the fallback. The map
+// intentionally uses the closest existing offline dialect family.
+const DISTRICT_DIALECTS={
+"ঢাকা":"ঢাকা","গাজীপুর":"ঢাকা","নারায়ণগঞ্জ":"ঢাকা","নরসিংদী":"ঢাকা","মুন্সিগঞ্জ":"ঢাকা","মানিকগঞ্জ":"ঢাকা",
+"ফরিদপুর":"বরিশাল","রাজবাড়ী":"বরিশাল","মাদারীপুর":"বরিশাল","শরিয়তপুর":"বরিশাল","গোপালগঞ্জ":"বরিশাল",
+"কিশোরগঞ্জ":"ময়মনসিংহ","টাঙ্গাইল":"ময়মনসিংহ",
+"চট্টগ্রাম":"চট্টগ্রাম","কক্সবাজার":"চট্টগ্রাম","বান্দরবান":"চট্টগ্রাম","রাঙামাটি":"চট্টগ্রাম","খাগড়াছড়ি":"চট্টগ্রাম",
+"নোয়াখালী":"নোয়াখালী","ফেনী":"নোয়াখালী","লক্ষ্মীপুর":"নোয়াখালী",
+"কুমিল্লা":"কুমিল্লা","ব্রাহ্মণবাড়িয়া":"কুমিল্লা","চাঁদপুর":"কুমিল্লা",
+"খুলনা":"খুলনা","বাগেরহাট":"খুলনা","সাতক্ষীরা":"খুলনা","যশোর":"খুলনা","নড়াইল":"খুলনা","মাগুরা":"খুলনা","ঝিনাইদহ":"খুলনা","কুষ্টিয়া":"খুলনা","চুয়াডাঙ্গা":"খুলনা","মেহেরপুর":"খুলনা",
+"রাজশাহী":"রাজশাহী","নাটোর":"রাজশাহী","নওগাঁ":"রাজশাহী","চাঁপাইনবাবগঞ্জ":"রাজশাহী","পাবনা":"রাজশাহী","সিরাজগঞ্জ":"রাজশাহী",
+"বগুড়া":"বগুড়া","জয়পুরহাট":"বগুড়া",
+"রংপুর":"রংপুর","দিনাজপুর":"রংপুর","গাইবান্ধা":"রংপুর","কুড়িগ্রাম":"রংপুর","লালমনিরহাট":"রংপুর","নীলফামারী":"রংপুর","পঞ্চগড়":"রংপুর","ঠাকুরগাঁও":"রংপুর",
+"বরিশাল":"বরিশাল","বরগুনা":"বরিশাল","ভোলা":"বরিশাল","ঝালকাঠি":"বরিশাল","পটুয়াখালী":"বরিশাল","পিরোজপুর":"বরিশাল",
+"ময়মনসিংহ":"ময়মনসিংহ","জামালপুর":"ময়মনসিংহ","নেত্রকোনা":"ময়মনসিংহ","শেরপুর":"ময়মনসিংহ",
+"সিলেট":"সিলেট","হবিগঞ্জ":"সিলেট","মৌলভীবাজার":"সিলেট","সুনামগঞ্জ":"সিলেট"
+};
+const DIVISION_DIALECTS={"ঢাকা":"ঢাকা","চট্টগ্রাম":"চট্টগ্রাম","খুলনা":"খুলনা","রাজশাহী":"রাজশাহী","রংপুর":"রংপুর","বরিশাল":"বরিশাল","ময়মনসিংহ":"ময়মনসিংহ","সিলেট":"সিলেট"};
+function canonicalDivision(value){
+const v=String(value||"").trim(),vl=v.toLowerCase();
+for(const d of ADMIN_DIVISIONS)if(v===d[0]||vl===d[1].toLowerCase())return d[0];
+const alias=ADMIN_ALIASES[vl];
+if(alias)for(const d of ADMIN_DIVISIONS)if(d[0]===alias)return d[0];
+return "";
+}
+function canonicalDistrict(value){
+let v=String(value||"").trim();
+v={"শরীয়তপুর":"শরিয়তপুর","নেত্রকোণা":"নেত্রকোনা","মুন্সীগঞ্জ":"মুন্সিগঞ্জ","চাঁপাই নবাবগঞ্জ":"চাঁপাইনবাবগঞ্জ"}[v]||v;
+const vl=v.toLowerCase();
+for(const d of ADMIN_DIVISIONS)for(const dist of d[2])if(v===dist[0]||vl===dist[1].toLowerCase())return[d,dist];
+const alias=ADMIN_ALIASES[vl];
+if(alias)for(const d of ADMIN_DIVISIONS)for(const dist of d[2])if(dist[0]===alias)return[d,dist];
+return null;
+}
+function dialectForRegion(division,district){
+const found=canonicalDistrict(district);
+if(found)return DISTRICT_DIALECTS[found[1][0]]||DIVISION_DIALECTS[found[0][0]]||"";
+const div=canonicalDivision(division)||String(division||"").trim();
+return DIVISION_DIALECTS[div]||"";
+}
+function profileRegion(){
+const found=canonicalDistrict(learn.district);
+const division=found?found[0][0]:(canonicalDivision(learn.division)||String(learn.division||"").trim());
+const district=found?found[1][0]:String(learn.district||"").trim();
+const upazila=String(learn.upazila||"").trim();
+return{name:String(learn.name||"").trim(),division,district,upazila,dialect:dialectForRegion(division,district)};
+}
+function setProfileRegion(values){
+const v=values||{},found=canonicalDistrict(v.district);
+const district=found?found[1][0]:String(v.district||"").trim().slice(0,60);
+const division=found?found[0][0]:(canonicalDivision(v.division)||String(v.division||"").trim().slice(0,60));
+learn.division=division;learn.district=district;
+learn.upazila=String(v.upazila||"").trim().slice(0,60);
+learn.regionOffered=true;
+const now=Date.now(),times=slotTimes();
+if(division)times.division=now;else delete times.division;
+if(district)times.district=now;else delete times.district;
+if(learn.upazila)times.upazila=now;else delete times.upazila;
+saveLearn();
+return profileRegion();
+}
+function regionPayload(){
+const r=profileRegion();
+if(!r.division&&!r.district&&!r.upazila)return undefined;
+return{division:r.division||undefined,district:r.district||undefined,upazila:r.upazila||undefined,dialect:r.dialect||undefined};
+}
+function shouldShowProfileCard(){
+if(!learn.name&&!learn.nameSkipped)return "first";
+const r=profileRegion();
+if(learn.name&&!r.division&&!r.district&&!learn.regionOffered)return "region";
+return "";
+}
+// Spoken dialect markers only (a place name in the question is not the
+// visitor speaking that dialect). Explicit "X-এর ভাষায় বলো" still wins.
+const SPOKEN_DIALECT_MARKERS=[
+["বরিশাল",["মুই","মোগো","বেইন্নাকাল","আহাল","কোম্বা","পুহোইর","mui","mogo"]],
+["চট্টগ্রাম",["আঁই","অনে","কিত্তাম","হত্তে"]],
+["সিলেট",["কিতা কররায়","কিতা","কররায়","kita korray"]],
+["নোয়াখালী",["আন্নে","anne"]],
+["রংপুর",["বাহে","হামরা"]],
+["রাজশাহী",["হামি","হামার","hami"]],
+["ঢাকা",["ঢাকাইয়া"]]
+];
+function spokenDialect(text){
+const n=norm(text);
+for(const[d,words]of SPOKEN_DIALECT_MARKERS)for(const w of words)if(n.includes(w))return d;
+return "";
+}
+function effectiveDialect(text,lang){
+if(lang==="en")return "";
+const t=String(text||"");
+if(/প্রমিত বাংলায়|শুদ্ধ বাংলায়|standard bangla/i.test(t))return "";
+const explicit=/(বরিশাল|চট্টগ্রাম|সিলেট|নোয়াখালী|রাজশাহী|রংপুর|ঢাকা|খুলনা|ময়মনসিংহ|কুমিল্লা|বগুড়া)(?:ের|র)?\s*(?:ভাষা|উপভাষা|আঞ্চলিক)/.exec(t);
+if(explicit)return explicit[1];
+return spokenDialect(t)||profileRegion().dialect||"";
+}
+function dialectHello(dialect,reg,lang){
+const formal=reg==="apni",tui=reg==="tui";
+if(lang==="banglish"){
+const bl={"বরিশাল":formal?"Mui bhalo achi, apni kemon achen?":tui?"Mui bhalo achi, tui kemon achos?":"Mui bhalo achi, tumi kemon acho?",
+"চট্টগ্রাম":formal?"Ai bhalo achi, one kemon achen?":tui?"Ai bhalo achi, tui kemon achos?":"Ai bhalo achi, tumi kemon acho?",
+"সিলেট":formal?"Ami bhalo achi, apni kemon achen?":tui?"Ami bhalo achi, tui kemon achos?":"Ami bhalo achi, tumi kita korray?",
+"নোয়াখালী":formal?"Ai bhalo achi, anne kemon achen?":tui?"Ai bhalo achi, tui kemon achos?":"Ai bhalo achi, tumi kemon acho?",
+"কুমিল্লা":formal?"Ai bhalo achi, anne kemon achen?":tui?"Ai bhalo achi, tui kemon achos?":"Ai bhalo achi, tumi kemon acho?",
+"রাজশাহী":formal?"Hami bhalo achi, apni kemon achen?":tui?"Hami bhalo achi, tui kemon achos?":"Hami bhalo achi, tumi kemon acho?",
+"বগুড়া":formal?"Hami bhalo achi, apni kemon achen?":tui?"Hami bhalo achi, tui kemon achos?":"Hami bhalo achi, tumi kemon acho?",
+"রংপুর":formal?"Hamra bhalo achi bahe, apni kemon achen?":tui?"Hamra bhalo achi bahe, tui kemon achos?":"Hamra bhalo achi bahe, tumi kemon acho?"};
+return bl[dialect]||"";
+}
+const bn={"বরিশাল":formal?"মুই ভালো আছি, আপনি কেমন আছেন?":tui?"মুই ভালো আছি, তুই কেমন আছস?":"মুই ভালো আছি, তুমি কেমন আছো?",
+"চট্টগ্রাম":formal?"আঁই ভালা আছি, অনে কেমন আছেন?":tui?"আঁই ভালা আছি, তুই কেমন আছস?":"আঁই ভালা আছি, তুমি কেমন আছো?",
+"সিলেট":formal?"আমি ভালা আছি, আপনি কেমন আছেন?":tui?"আমি ভালা আছি, তুই কেমন আছস?":"আমি ভালা আছি, তুমি কিতা কররায়?",
+"নোয়াখালী":formal?"আঁই ভালা আছি, আন্নে কেমন আছেন?":tui?"আঁই ভালা আছি, তুই কেমন আছস?":"আঁই ভালা আছি, তুমি কেমন আছো?",
+"কুমিল্লা":formal?"আঁই ভালা আছি, আন্নে কেমন আছেন?":tui?"আঁই ভালা আছি, তুই কেমন আছস?":"আঁই ভালা আছি, তুমি কেমন আছো?",
+"রাজশাহী":formal?"হামি ভালো আছি, আপনি কেমন আছেন?":tui?"হামি ভালো আছি, তুই কেমন আছস?":"হামি ভালো আছি, তুমি কেমন আছো?",
+"বগুড়া":formal?"হামি ভালো আছি, আপনি কেমন আছেন?":tui?"হামি ভালো আছি, তুই কেমন আছস?":"হামি ভালো আছি, তুমি কেমন আছো?",
+"রংপুর":formal?"হামরা ভালো আছি বাহে, আপনি কেমন আছেন?":tui?"হামরা ভালো আছি বাহে, তুই কেমন আছস?":"হামরা ভালো আছি বাহে, তুমি কেমন আছো?"};
+return bn[dialect]||"";
+}
+function profileRegionQA(t,n,lang,reg){
+if(/আবহাওয়া|বৃষ্টি|তাপমাত্রা|weather|brishti|temperature/.test(n))return null;
+const R=regForms(reg||"apni"),banglish=lang==="banglish";
+let m=t.match(/আমার বিভাগ\s*(?:হচ্ছে|হলো|হয়)?\s*([^\\s,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1])){const dv=canonicalDivision(m[1]);if(dv){const old=profileRegion();setProfileRegion({division:dv,district:old.division===dv?old.district:"",upazila:old.division===dv?old.upazila:""});return "মনে রাখলাম, "+R.your+" বিভাগ "+dv+"।"}}
+m=t.match(/আমার উপজেলা\s*(?:হচ্ছে|হলো|হয়)?\s*([^,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1].trim())){const old=profileRegion();setProfileRegion({division:old.division,district:old.district,upazila:m[1].trim()});return "মনে রাখলাম, "+R.your+" উপজেলা "+learn.upazila+"।"}
+m=t.match(/আমার জেলা\s*(?:হচ্ছে|হলো|হয়)?\s*([^\\s,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1])){const found=canonicalDistrict(m[1]),old=profileRegion();const dist=found?found[1][0]:m[1];setProfileRegion({division:found?found[0][0]:old.division,district:dist,upazila:old.district===dist?old.upazila:""});return "মনে রাখলাম, "+R.your+" জেলা "+dist+(learn.division?", "+learn.division+" বিভাগ":"")+"।"}
+const ask=[["division","বিভাগ",/আমার বিভাগ (?:কী|কি)|amar bibhag ki/],["district","জেলা",/আমার জেলা (?:কী|কি)|amar jela ki/],["upazila","উপজেলা",/আমার উপজেলা (?:কী|কি)|amar upazila ki/]];
+for(const[key,label,re]of ask)if(re.test(n)){const v=profileRegion()[key];return v?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" "+label+" "+v+".":R.your+" "+label+" "+v+"।"):"এটা "+R.you+" আমাকে এখনো বলেননি — প্রোফাইলে অঞ্চল যোগ করলে মনে রেখে দেব।"}
+return null;
+}
 const BN_NUM=["০","১","২","৩","৪","৫","৬","৭","৮","৯","১০","১১","১২","১৩"];
 function adminNameIn(n,name){
 const esc=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -1694,7 +1847,7 @@ return "বাংলাদেশে মোট ৬৪টি জেলা আছ�
 return null;
 }
 function offlineBrainInner(raw){
-const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
+const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=effectiveDialect(t,lang);
 const banglish=lang==="banglish",en=lang==="en";
 const signalled=detectRegister(n);
 if(signalled&&learn.register!==signalled){learn.register=signalled;saveLearn()}
@@ -1713,6 +1866,7 @@ const hq=healthQA(n,lang,reg);if(hq)return hq;
 const sr=selfRateQA(n,lang);if(sr)return sr;
 const ng=negationQA(n,lang,reg);if(ng)return ng;
 const dt=dateTimeQA(n,lang,reg);if(dt)return dt;
+const prq=profileRegionQA(t,n,lang,reg);if(prq)return prq;
 const adm=adminQA(t,n,lang,reg);if(adm)return adm;
 if(detectWeather(t))return weatherOfflineLine(lang,reg,true);
 const pmc=packMemoryCombined(t,lang,reg);if(pmc)return pmc;
@@ -1728,7 +1882,7 @@ const toldName=parseNameStatement(t);
 if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, "+R.yourBl+" nam "+toldName+".":"মনে রাখলাম, "+R.your+" নাম "+toldName+"।"}
 if(/আমার নাম (কী|কি)|amar nam ki/.test(n))return learn.name?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" nam "+learn.name+".":R.your+" নাম "+learn.name+"।"):dontKnow;
 m=t.match(/আমার জেলা\s+([\u0980-\u09FF]+)/);
-if(m){learn.district=m[1];saveLearn();return "মনে রাখলাম, "+R.your+" জেলা "+m[1]+"।"}
+if(m){const found=canonicalDistrict(m[1]),old=profileRegion(),dist=found?found[1][0]:m[1];setProfileRegion({division:found?found[0][0]:old.division,district:dist,upazila:old.district===dist?old.upazila:""});return "মনে রাখলাম, "+R.your+" জেলা "+dist+"।"}
 m=t.match(/([\u0980-\u09FF\w]+)\s+মানে\s+(.+?)(?:\s+মনে রাখো|\s+শিখে রাখো)$/);
 if(m){learn.words[m[1]]=m[2];saveLearn();return "শিখে রাখলাম: "+m[1]+" মানে "+m[2]+"।"}
 if(/বাংলা(য়| ভাষায়)? (বলো|লিখো)|bangla(y| vasa| bhasha)? (bolo|likho)|vangla/.test(n)){learn.lang="bn";saveLearn();return "ঠিক আছে, এখন থেকে বাংলাতেই বলব।"}
@@ -1759,6 +1913,7 @@ if(/নমস্কার/.test(t))return "নমস্কার। বলুন
 if(/সালাম|আসসালামু/.test(t))return "ওয়ালাইকুম আসসালাম। বলুন, কীভাবে সাহায্য করতে পারি?";
 if(/^(hi|hello|hey|হাই|হ্যালো)\b/.test(n))return en||banglish?"Hello! Kivabe sahajjo korte pari?":"হ্যালো! কীভাবে সাহায্য করতে পারি?";
 if(/কেমন আছ|kemon acho|kemon achen|kemon achis|how are you/.test(n)){
+const dh=dialectHello(dialect,reg,lang);if(dh)return dh;
 if(dialect&&reg==="tumi")return DIALECT_HELLO[dialect];
 return banglish?"Ami bhalo achi, "+R.youBl+" kemon "+R.areBl+"?":en?"I am well. How are you?":"আমি ভালো আছি, "+R.you+" কেমন "+R.are+"?";}
 if(/কী করো|কি করো|কী করেন|কী করিস|ki koro|ki koren|ki koris|what are you doing/.test(n))return banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" sathei kotha bolchi. "+R.youBl.charAt(0).toUpperCase()+R.youBl.slice(1)+" ki "+(reg==="apni"?"korchen":reg==="tui"?"korchis":"korcho")+"?":R.your+" সঙ্গেই কথা বলছি। "+R.you+" কী "+(reg==="apni"?"করছেন":reg==="tui"?"করছিস":"করছো")+"?";
@@ -1853,6 +2008,40 @@ const city=findWeatherCity(t);
 return{cityBn:city?city.bn:"",cityEn:city?city.en:"",asksRain};
 }
 const bnNum=v=>String(v).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[+d]);
+
+function weatherHasExplicitPlace(question,w){
+if(w&&(w.cityEn||w.cityBn))return true;
+const generic=new Set(["আজ","আজকে","এখন","আগামীকাল","কাল","আমার","আমাদের","এলাকার","এলাকায়","এখানে","এখানকার","বাড়িতে","বাসায়","আবহাওয়া","তাপমাত্রা","কেমন","কত","ডিগ্রি","বৃষ্টি","হবে","হবে","কি","কী","হচ্ছে","পড়বে","হতে","পারে","weather","temperature","rain","today","tomorrow","now","will","it","how","is","the","my","area","here","abhawa","abohawa","abhaoa","tapmatra","kemon","koto","degree","brishti","hobe","hocche","porbe","aj","ajke","ekhon","agamikal","amar","elakar","ekhane"]);
+const rest=norm(question).split(/\s+/).filter(x=>x&&!generic.has(x));
+return rest.length>0;
+}
+function profileWeatherParams(question,w,lang){
+const region=profileRegion(),explicit=weatherHasExplicitPlace(question,w);
+const params={q:String(question||"")};
+let cityBn=(w&&w.cityBn)||"";
+if(explicit){
+if(w&&w.cityEn)params.city=w.cityEn;
+const found=canonicalDistrict(region.district);
+const explicitDistrict=canonicalDistrict(w&&w.cityBn);
+if(found&&explicitDistrict&&found[1][0]===explicitDistrict[1][0])params.district=found[1][1];
+return{params,cityBn};
+}
+if(region.upazila){
+const parts=[region.upazila,region.district].filter(Boolean);
+params.q=parts.join(", ")+(lang==="en"?" weather":lang==="banglish"?" abhawa":" আবহাওয়া");
+params.city=region.upazila;params.upazila=region.upazila;
+if(region.district)params.district=canonicalDistrict(region.district)?canonicalDistrict(region.district)[1][1]:region.district;
+return{params,cityBn:region.upazila};
+}
+const defaultDistrict=region.district||region.division;
+if(defaultDistrict){
+const found=canonicalDistrict(defaultDistrict),dc=findWeatherCity(defaultDistrict);
+params.city=found?found[1][1]:(dc?dc.en:defaultDistrict);
+params.district=params.city;
+return{params,cityBn:found?found[1][0]:(dc?dc.bn:defaultDistrict)};
+}
+return{params,cityBn:"ঢাকা"};
+}
 function weatherOfflineLine(lang,reg,training){
 const R=regForms(reg||"apni");
 if(lang==="en")return training?"This is training mode (/t) — live weather is not available here, and I won't make it up. Write /online and ask again for live weather.":"You seem to be offline, so I can't fetch live weather right now, and I won't make it up. Please try again when the internet is back.";
@@ -2225,7 +2414,7 @@ out.unshift(copy);byId.set(copy.id,copy);added++;
 }
 return{chats:out.slice(0,50),added,skipped};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict};}
 </script>
 <script>
 (function(){
@@ -2251,31 +2440,69 @@ function updateProfile(){
 const name=(learn.name||"").trim()||"অতিথি";
 $("profileName").textContent=name;
 $("profileAvatar").textContent=[...name][0].toUpperCase();
+const r=profileRegion(),meta=[r.upazila,r.district,r.division].filter(Boolean).join(", ");
+const metaEl=$("profileMeta");if(metaEl)metaEl.textContent=meta||"Baral AI 1.0";
 }
 function setVisitorName(name){
 learn.name=String(name||"").trim().slice(0,40);
 learn.nameSkipped=false;saveLearn();updateProfile();
 }
-let nameModalFirst=false;
-function openNameModal(first){
-nameModalFirst=!!first;
-$("nameTitle").textContent=first?"আপনার নাম কী?":"আপনার নাম";
-$("nameSkip").textContent=first?"পরে বলব":"বাতিল";
+let nameModalMode="edit";
+function fillDistrictOptions(division,selected){
+const sel=$("districtInput");sel.innerHTML="";
+const placeholder=document.createElement("option");placeholder.value="";
+placeholder.textContent=division?"জেলা বেছে নিন":"আগে বিভাগ বেছে নিন";sel.appendChild(placeholder);
+const div=ADMIN_DIVISIONS.find(d=>d[0]===division);
+let found=false;
+if(div)for(const dist of div[2]){
+const opt=document.createElement("option");opt.value=dist[0];opt.textContent=dist[0];
+if(dist[0]===selected){opt.selected=true;found=true}
+sel.appendChild(opt);
+}
+if(selected&&!found){
+const opt=document.createElement("option");opt.value=selected;opt.textContent=selected+" (সংরক্ষিত)";opt.selected=true;sel.appendChild(opt);
+}
+sel.disabled=!division&&!selected;
+}
+function fillProfileForm(){
+const r=profileRegion();
 $("nameInput").value=learn.name||"";
+const divSel=$("divisionInput");
+if(divSel.options.length<=1)for(const d of ADMIN_DIVISIONS){
+const opt=document.createElement("option");opt.value=d[0];opt.textContent=d[0];divSel.appendChild(opt);
+}
+divSel.value=r.division||"";
+fillDistrictOptions(r.division,r.district);
+$("upazilaInput").value=r.upazila||"";
+}
+function openNameModal(mode){
+nameModalMode=mode===true?"first":mode===false?"edit":(mode||"edit");
+const first=nameModalMode==="first",region=nameModalMode==="region";
+$("nameTitle").textContent=first?"আপনার পরিচয়":region?"আপনার অঞ্চল যোগ করবেন?":"প্রোফাইল";
+$("nameIntro").textContent=first?"নাম আর অঞ্চল বললে সেই নামে ডাকব, আপনার অঞ্চলের ভাষায় কথা বলতে পারব, আর আবহাওয়াও আপনার এলাকারটাই আগে দেখাব।":region?"বিভাগ আর জেলা যোগ করলে আপনার অঞ্চলের ভাষায় কথা বলতে পারব, আর আবহাওয়াও আপনার এলাকারটাই আগে দেখাব।":"নাম, বিভাগ, জেলা আর উপজেলা বদলাতে পারবেন। অঞ্চল অনুযায়ী ভাষা আর আবহাওয়া সাজিয়ে নেব।";
+$("nameSkip").textContent=first?"পরে বলব":region?"পরে":"বাতিল";
+fillProfileForm();
+if(region&&!learn.regionOffered){learn.regionOffered=true;saveLearn()}
 $("nameModal").classList.add("show");
-setTimeout(()=>$("nameInput").focus(),60);
+setTimeout(()=>$(first||!learn.name?"nameInput":"divisionInput").focus(),60);
 }
 function closeNameModal(skipped){
-if(skipped&&nameModalFirst&&!learn.name){learn.nameSkipped=true;saveLearn();updateProfile()}
+if(skipped&&nameModalMode==="first"&&!learn.name){learn.nameSkipped=true;learn.regionOffered=true;saveLearn();updateProfile()}
+if(skipped&&nameModalMode==="region"){learn.regionOffered=true;saveLearn()}
 $("nameModal").classList.remove("show");input.focus();
 }
+$("divisionInput").addEventListener("change",e=>fillDistrictOptions(e.target.value,""));
 $("nameSave").onclick=()=>{
-const name=$("nameInput").value.trim();
-if(!name){$("nameInput").focus();return}
-setVisitorName(name);closeNameModal(false);
+const name=$("nameInput").value.trim().slice(0,40);
+const division=$("divisionInput").value,district=$("districtInput").value,upazila=$("upazilaInput").value.trim().slice(0,60);
+if(nameModalMode!=="edit"&&!name&&!division&&!district&&!upazila){$("nameInput").focus();return}
+learn.name=name;learn.nameSkipped=!name;
+if(name)slotTimes().name=Date.now();else delete slotTimes().name;
+setProfileRegion({division,district,upazila});
+saveLearn();updateProfile();closeNameModal(false);
 };
 $("nameSkip").onclick=()=>closeNameModal(true);
-$("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("nameSave").click()}});
+for(const id of["nameInput","upazilaInput"])$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("nameSave").click()}});
 $("nameModal").addEventListener("click",e=>{if(e.target===$("nameModal"))closeNameModal(true)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("nameModal").classList.contains("show"))closeNameModal(true)});
 $("profileCard").onclick=()=>openNameModal(false);
@@ -2549,6 +2776,9 @@ summary=factText+trimLines(older.filter(m=>!(privacy.noSecretToApi&&isSecretMemo
 const memory={};const _times=learn.slotTimes||{};
 const _putMem=(k,v)=>{if(v&&!(privacy.noSecretToApi&&isSecretMemoryEntry(k,v))){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
 _putMem("name",learn.name);_putMem("district",learn.district);
+const _region=profileRegion(),region=regionPayload();
+_putMem("division",_region.division);_putMem("upazila",_region.upazila);
+if(_region.dialect)_putMem("dialect",_region.dialect+" (ব্যবহারকারী অন্য উপভাষা বা ভাষায় লিখলে সেটাই অনুসরণ করুন)");
 for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 if(Array.isArray(learn.notes)&&learn.notes.length)_putMem("corrections",learn.notes.slice(-10).join("; "));
 if(learn.topics){const _top=Object.entries(learn.topics).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);if(_top.length)_putMem("interests",_top.join(", "))}
@@ -2559,7 +2789,7 @@ try{
 const ctrl=new AbortController();activeCtrl=ctrl;let timer=setTimeout(()=>ctrl.abort(),60000);
 const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),90000)};
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,stream:true,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl.signal});
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,region,stream:true,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl.signal});
 if(!r.ok)throw new Error("http "+r.status);
 const ctype=r.headers.get("content-type")||"";
 if(ctype.includes("application/json")||!r.body||!r.body.getReader){
@@ -2600,7 +2830,7 @@ if(partialReply.trim())return{reply:partialReply.trim(),code:partialCode}; // ne
 try{
 const ctrl2=new AbortController();activeCtrl=ctrl2;const timer2=setTimeout(()=>ctrl2.abort(),60000);
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl2.signal});
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,region,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl2.signal});
 const data=await r.json();
 if(r.ok&&data.reply){if(onDelta)onDelta(data.reply,true);return{reply:String(data.reply).slice(0,100000),code:PROVIDER_CODES[data.provider]||cleanCode(data.code)}}
 if(c.providerPin&&data.error)return{reply:cleanServerError(data.error),code:c.providerPin[0].toUpperCase()+c.providerPin.slice(1)};
@@ -2674,14 +2904,12 @@ const wReg=detectRegister(norm(question))||learn.register||"apni";
 if(trainingOnly||!navigator.onLine){reply=weatherOfflineLine(wLang,wReg,trainingOnly);source="training"}
 else{
 source="api";
-let cityEn=w.cityEn,cityBn=w.cityBn;
-let districtEn="";
-if(learn.district){const dc=findWeatherCity(learn.district);districtEn=dc?dc.en:learn.district;if(!cityEn){cityEn=districtEn;cityBn=dc?dc.bn:learn.district}}
-if(!cityBn)cityBn="ঢাকা";
+const profileWx=profileWeatherParams(question,w,wLang);
+let cityBn=profileWx.cityBn||"ঢাকা";
 try{
 const ctrl=new AbortController();activeCtrl=ctrl;const timer=setTimeout(()=>ctrl.abort(),15000);
 try{
-const wParams=new URLSearchParams({q:question});if(cityEn)wParams.set("city",cityEn);if(districtEn&&(!cityEn||districtEn===cityEn))wParams.set("district",districtEn);
+const wParams=new URLSearchParams(profileWx.params);
 const r=await fetch("/api/weather?"+wParams.toString(),{signal:ctrl.signal});
 const data=await r.json().catch(()=>null);
 if(r.ok&&data&&data.ok){weatherPayload={data,lang:wLang,reg:wReg,asksRain:w.asksRain,cityBn};reply=formatWeatherReply(data,weatherPayload)}
@@ -2916,13 +3144,15 @@ window.addEventListener("resize",fitViewport);fitViewport();
 // ---- chat search ----
 $("chatSearch").addEventListener("input",renderRecent);
 // ---- privacy panel: remembered items, delete individually ----
-const SLOT_LABELS={name:"নাম",district:"জেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই"};
+const SLOT_LABELS={name:"নাম",division:"বিভাগ",district:"জেলা",upazila:"উপজেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই"};
 function renderMemList(){
 const box=$("memList");box.innerHTML="";
 const rows=[];
 const add=(label,value,del)=>{if(value)rows.push({label,value:String(value),del})};
 add("নাম",learn.name,()=>{learn.name="";learn.nameSkipped=true;if(learn.slotTimes)delete learn.slotTimes.name;saveLearn();updateProfile()});
-add("জেলা",learn.district,()=>{learn.district="";if(learn.slotTimes)delete learn.slotTimes.district;saveLearn()});
+add("বিভাগ",learn.division,()=>{learn.division="";learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.division;delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
+add("জেলা",learn.district,()=>{learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
+add("উপজেলা",learn.upazila,()=>{learn.upazila="";if(learn.slotTimes)delete learn.slotTimes.upazila;saveLearn();updateProfile()});
 for(const k in (learn.slots||{}))add(SLOT_LABELS[k]||k,learn.slots[k],()=>{delete learn.slots[k];if(learn.slotTimes)delete learn.slotTimes[k];saveLearn()});
 (learn.notes||[]).forEach((n,i)=>add("সংশোধনী",n,()=>{learn.notes.splice(i,1);saveLearn()}));
 for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words[w],()=>{delete learn.words[w];saveLearn()});
@@ -3017,7 +3247,7 @@ if(chats.length){const lastId=store.get("baral-last-chat","");currentId=chats.so
 updateProfile();
 updateStorageMeter();
 renderChat();
-if(!learn.name&&!learn.nameSkipped)setTimeout(()=>openNameModal(true),400);
+const profileCardMode=shouldShowProfileCard();if(profileCardMode)setTimeout(()=>openNameModal(profileCardMode),400);
 })();
 </script>
 </body>

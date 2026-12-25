@@ -18,8 +18,12 @@
 // OpenStreetMap Nominatim (countrycodes=bd, cached, rate-limited,
 // strict name match so a wrong same-sounding village is not shown).
 // Honesty: no village has its own sensor/station here — answers are
-// grid forecasts for the village and surroundings, and say so.
-// Never fabricates: unknown place -> honest error asking district/upazila.
+// grid forecasts for the village and surroundings, and say so (note
+// only on village/upazila cards, never on a district-centre card).
+// Never fabricates: unknown place -> honest error asking only for
+// the district/upazila piece not already given. Bounded caches,
+// in-flight dedup, capped inputs and one overall upstream deadline
+// keep a warm instance and the free geocoders from being hammered.
 
 // WMO weather codes -> Bengali condition text.
 const CONDITIONS_BN = {
@@ -54,7 +58,10 @@ const CONDITIONS_BN = {
 };
 
 export function conditionBn(code) {
-  return CONDITIONS_BN[code] || "আকাশের অবস্থা জানা যায়নি";
+  // hasOwn: a hostile/garbled code like "constructor" must not pull
+  // a function off Object.prototype into the JSON response.
+  return Object.prototype.hasOwnProperty.call(CONDITIONS_BN, code)
+    ? CONDITIONS_BN[code] : "আকাশের অবস্থা জানা যায়নি";
 }
 
 // ---- local/custom geo lookup ----
@@ -380,14 +387,50 @@ export function findPlace(name) {
 }
 
 const CACHE_MS = 10 * 60 * 1000; // 5–10 min cache per place
+const NEGATIVE_CACHE_MS = 60 * 1000; // brief not-found cache (anti-hammer)
+const CACHE_MAX = 500; // bounded: a warm instance must not grow forever
+const TOTAL_BUDGET_MS = 20000; // whole-request upstream deadline
 const cache = new Map();
+const inflight = new Map(); // same-input stampede protection
 
-const norm = (s) =>
-  String(s || "")
-    .toLowerCase()
+function setBounded(map, key, value, max) {
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  while (map.size > max) map.delete(map.keys().next().value);
+}
+function cloneData(d) {
+  return typeof structuredClone === "function"
+    ? structuredClone(d) : JSON.parse(JSON.stringify(d));
+}
+function validCoords(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) &&
+    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 &&
+    !(lat === 0 && lon === 0);
+}
+const strOrEmpty = (v) => (typeof v === "string" ? v : "");
+const numOrNull = (v) =>
+  (typeof v === "number" && Number.isFinite(v) ? v : null);
+const remainingMs = (deadline, cap) =>
+  (deadline ? Math.min(cap, deadline - Date.now()) : cap);
+
+// Memoized: local-list names are normalized on every token scan.
+const normCache = new Map();
+const norm = (s) => {
+  const key = String(s || "");
+  if (key.length <= 80) {
+    const hit = normCache.get(key);
+    if (hit !== undefined) return hit;
+  }
+  const v = key.toLowerCase()
     .replace(/[।,;:!?'"()[\]{}]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  if (key.length <= 80) {
+    if (normCache.size >= 2000) normCache.clear();
+    normCache.set(key, v);
+  }
+  return v;
+};
 
 // Bengali locative/genitive suffixes so ঢাকার/বরিশালে/বানারীপাড়ায় match.
 // The remainder after the place name must be a real suffix — an
@@ -425,21 +468,52 @@ function comboMatches(combo, bn, en) {
   return false;
 }
 
+// Common old/alternate spellings people actually type. Canonical
+// row is returned, so responses keep one consistent name pair.
+// (মহাখালী is the correct spelling; the list row has মোহাখালী.)
+const NAME_ALIASES = {
+  barisal: "barishal", chittagong: "chattogram", comilla: "cumilla",
+  jessore: "jashore", bogra: "bogura", "cox bazar": "cox s bazar",
+  "coxs bazar": "cox s bazar", "মহাখালী": "মোহাখালী",
+};
+function aliasCanonical(token) {
+  const t = norm(token);
+  if (NAME_ALIASES[t]) return NAME_ALIASES[t];
+  for (const a in NAME_ALIASES)
+    if (t.startsWith(a) && NAME_SUFFIXES.has(t.slice(a.length)))
+      return NAME_ALIASES[a];
+  return "";
+}
 function findLocal(list, token) {
   if (!token) return null;
   for (const row of list)
     if (nameMatches(token, row[0], row[1]) || comboMatches(token, row[0], row[1]))
       return row;
+  const canon = aliasCanonical(token);
+  if (canon)
+    for (const row of list)
+      if (nameMatches(canon, row[0], row[1]) ||
+          comboMatches(canon, row[0], row[1])) return row;
   return null;
 }
 function findDistrict(token) {
   const r = findLocal(DISTRICTS, token);
   return r ? { bn: r[0], en: r[1], lat: r[2], lon: r[3] } : null;
 }
+function findUpazilaMatches(token) {
+  if (!token) return [];
+  let matches = UPAZILAS.filter((r) =>
+    nameMatches(token, r[0], r[1]) || comboMatches(token, r[0], r[1]));
+  if (!matches.length) {
+    const canon = aliasCanonical(token);
+    if (canon) matches = UPAZILAS.filter((r) =>
+      nameMatches(canon, r[0], r[1]) || comboMatches(canon, r[0], r[1]));
+  }
+  return matches;
+}
 function findUpazila(token, districtHint) {
   if (!token) return null;
-  const matches = UPAZILAS.filter((r) =>
-    nameMatches(token, r[0], r[1]) || comboMatches(token, r[0], r[1]));
+  const matches = findUpazilaMatches(token);
   if (!matches.length) return null;
   let r = matches[0];
   if (districtHint && matches.length > 1) {
@@ -487,7 +561,10 @@ const isBengali = (s) => /[\u0980-\u09FF]/.test(String(s || ""));
 // "পূর্ব মালুহার, বানারীপাড়া — তাপমাত্রা কত?" -> village + upazila
 // "বানারীপাড়ার আবহাওয়া" -> upazila only; "ঢাকার আবহাওয়া" -> district.
 export function parsePlaceQuestion(q) {
-  const tokens = norm(String(q || "").replace(/[,،—–-]/g, " ")).split(" ").filter(Boolean);
+  // Cap length/tokens: every token scans the local lists, so an
+  // unbounded question is a CPU-amplification vector.
+  const tokens = norm(String(q || "").slice(0, 1000)
+    .replace(/[,،—–-]/g, " ")).split(" ").filter(Boolean).slice(0, 120);
   const out = { village: "", upazila: "", district: "", union: "", explicitVillage: false };
   const consumed = new Set();
   const meaningful = (i) =>
@@ -582,8 +659,8 @@ export function parsePlaceQuestion(q) {
       const combo = tokens[i] + " " + tokens[i + 1];
       const cu = UPAZILAS.some((r) => comboMatches(combo, r[0], r[1]))
         ? findUpazila(combo, out.district) : null;
-      const cd = DISTRICTS.some((r) => comboMatches(combo, r[0], r[1]))
-        ? findDistrict(combo) : null;
+      const cd = (DISTRICTS.some((r) => comboMatches(combo, r[0], r[1])) ||
+          aliasCanonical(combo)) ? findDistrict(combo) : null;
       if (cu && !out.upazila && !cd) {
         out.upazila = cu.bn; consumed.add(i); consumed.add(i + 1); i++; continue;
       }
@@ -621,16 +698,24 @@ export function parsePlaceQuestion(q) {
 // Parse input (string = city, or params object) into resolver target.
 // Explicit village/upazila/district in the question always win over
 // hints (city/stored district) — given info is never re-asked.
+// Only plain strings (or finite numbers) are place input; arrays/
+// objects from a crafted query must not become "[object Object]"
+// geocoding queries. Lengths are capped for the same reason.
+function cleanParam(v, max) {
+  if (typeof v === "string") return v.trim().slice(0, max);
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  return "";
+}
 export function parseWeatherInput(input) {
   const p = typeof input === "string" ? { city: input } : input || {};
   const out = {
-    q: String(p.q || "").trim(),
-    city: String(p.city || "").trim(),
-    village: String(p.village || "").trim(),
-    union: String(p.union || "").trim(),
-    upazila: String(p.upazila || "").trim(),
-    district: String(p.district || "").trim(),
-    explicitVillage: !!String(p.village || "").trim(),
+    q: cleanParam(p.q, 500),
+    city: cleanParam(p.city, 120),
+    village: cleanParam(p.village, 120),
+    union: cleanParam(p.union, 120),
+    upazila: cleanParam(p.upazila, 120),
+    district: cleanParam(p.district, 120),
+    explicitVillage: !!cleanParam(p.village, 120),
   };
   if (out.q) {
     const parsed = parsePlaceQuestion(out.q);
@@ -655,12 +740,15 @@ export function parseWeatherInput(input) {
 }
 
 async function fetchJson(url, fetchImpl, opts = {}) {
+  const timeoutMs = opts.timeoutMs || 9000;
+  if (!(timeoutMs > 0)) throw new Error("upstream deadline exceeded");
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs || 9000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetchImpl(url, { signal: ctrl.signal,
       headers: opts.headers || undefined });
-    if (!r.ok) throw new Error("upstream " + r.status);
+    if (!r || !r.ok || typeof r.json !== "function")
+      throw new Error("upstream " + (r && r.status));
     return await r.json();
   } finally {
     clearTimeout(timer);
@@ -695,7 +783,7 @@ export function transliterateBn(s, inherent = true) {
 }
 // Several spellings to try for one place name, best first.
 export function spellingVariants(name) {
-  const n = String(name || "").trim();
+  const n = String(name || "").trim().slice(0, 120);
   if (!n) return [];
   const vars = [n];
   if (isBengali(n)) {
@@ -712,15 +800,15 @@ export function spellingVariants(name) {
   return [...new Set(vars.map((v) => v.trim()).filter(Boolean))];
 }
 
-async function geocode(name, fetchImpl, countryCode) {
+async function geocode(name, fetchImpl, countryCode, deadline) {
   const geo = await fetchJson(
     "https://geocoding-api.open-meteo.com/v1/search?name=" +
       encodeURIComponent(name) +
       "&count=5&language=en&format=json" +
       (countryCode ? "&countryCode=" + countryCode : ""),
-    fetchImpl
+    fetchImpl, { timeoutMs: remainingMs(deadline, 6000) }
   );
-  return (geo && geo.results) || [];
+  return (geo && Array.isArray(geo.results)) ? geo.results : [];
 }
 
 // A geocoding hit only counts if its name actually matches the asked
@@ -732,14 +820,33 @@ function geoExact(cand, result) {
     norm(transliterateBn(cand, false)),
     norm(transliterateBn(cand)).replace(/o\b/g, "a"),
     norm(transliterateBn(cand, false)).replace(/o\b/g, "a")];
-  return forms.some((f) => f && (rn === f || rn.startsWith(f + " ") ||
-    f.startsWith(rn + " ") || rn === f.replace(/ upazila$/, "")));
+  // Only a generic suffix may differ. A bare prefix is a different
+  // place: asked "Purbo Maluhar", a hit named just "Purbo" (or
+  // "Maluhar Para" for "Maluhar") must never count as exact.
+  const GENERIC = new Set(["upazila", "village", "gram", "union",
+    "town", "sadar", "city"]);
+  return forms.some((f) => {
+    if (!f) return false;
+    if (rn === f) return true;
+    if (rn.startsWith(f + " ") && GENERIC.has(rn.slice(f.length + 1)))
+      return true;
+    if (f.startsWith(rn + " ") && GENERIC.has(f.slice(rn.length + 1)))
+      return true;
+    return false;
+  });
 }
 
 // Pick best geocoding result: prefer BD, then district/upazila hint
 // match, then exact name match. Returns {place, alternatives}.
-function pickGeocode(results, name, districtHint, upazilaHint, requireExact) {
-  let pool = results || [];
+function pickGeocode(results, name, districtHint, upazilaHint,
+  requireExact, bdContext) {
+  // In BD context a clearly foreign hit is never the asked place,
+  // even with an exact same name across the border. A missing
+  // country_code is tolerated (unknown, not proven foreign).
+  // Hits without usable coordinates are dropped, never forecast.
+  let pool = (results || []).filter((r) => r &&
+    validCoords(Number(r.latitude), Number(r.longitude)) &&
+    (!bdContext || !r.country_code || norm(r.country_code) === "bd"));
   if (requireExact) pool = pool.filter((r) => geoExact(name, r));
   if (!pool.length) return null;
   const hintD = findDistrict(districtHint);
@@ -760,32 +867,46 @@ function pickGeocode(results, name, districtHint, upazilaHint, requireExact) {
   );
   return {
     place: best,
-    alternatives: sameName.map((r) => ({
-      name: r.name, district: r.admin2 || "", division: r.admin1 || "",
-      country: r.country || "",
+    alternatives: sameName.slice(0, 4).map((r) => ({
+      name: strOrEmpty(r.name), district: strOrEmpty(r.admin2),
+      division: strOrEmpty(r.admin1), country: strOrEmpty(r.country),
     })),
   };
 }
 
 // Geocode one place trying every spelling variant. BD places are
 // searched with countryCode=BD first. Returns {picked, geoError}.
-async function geocodePlace(name, districtHint, upazilaHint, fetchImpl, bdContext) {
-  let geoError = false;
-  for (const variant of spellingVariants(name)) {
+async function geocodePlace(name, districtHint, upazilaHint, fetchImpl,
+  bdContext, deadline) {
+  let answered = false;
+  const variants = spellingVariants(name);
+  for (let vi = 0; vi < variants.length; vi++) {
+    const variant = variants[vi];
+    if (deadline && remainingMs(deadline, 6000) <= 0) break;
     let results = [];
     try {
-      results = await geocode(variant, fetchImpl, bdContext ? "BD" : "");
-      if (bdContext && !results.length)
-        results = await geocode(variant, fetchImpl, "");
+      results = await geocode(variant, fetchImpl, bdContext ? "BD" : "",
+        deadline);
+      answered = true;
+      // Unfiltered rescue (a BD hit whose country metadata is
+      // missing) only for the two best spellings: doing it for
+      // every variant doubles the call count for unknown villages
+      // (measured 14 geocode calls for one Bengali village).
+      if (bdContext && !results.length && vi < 2 &&
+          remainingMs(deadline, 6000) > 0)
+        results = await geocode(variant, fetchImpl, "", deadline);
     } catch (e) {
-      geoError = true;
-      break;
+      break; // do not hammer a failing source with more variants
     }
-    const picked = pickGeocode(results, variant, districtHint, upazilaHint, true) ||
-      pickGeocode(results, name, districtHint, upazilaHint, true);
+    const picked = pickGeocode(results, variant, districtHint,
+        upazilaHint, true, bdContext) ||
+      pickGeocode(results, name, districtHint, upazilaHint, true,
+        bdContext);
     if (picked) return { picked, geoError: false };
   }
-  return { picked: null, geoError };
+  // Upstream error only when no variant ever got an answer; some
+  // answered-empty variants still allow the honest ask/fallback.
+  return { picked: null, geoError: !answered };
 }
 
 
@@ -796,27 +917,53 @@ async function geocodePlace(name, districtHint, upazilaHint, fetchImpl, bdContex
 const NOMINATIM_UA =
   "BaralAI/1.0 (https://baral-ai-pink.vercel.app; village weather lookup)";
 const NOMINATIM_CACHE_MS = 60 * 60 * 1000;
+const NOMINATIM_CACHE_MAX = 500;
+const NOMINATIM_QUEUE_MAX = 24; // queued+running; beyond this, fail fast
 const nominatimCache = new Map();
+const nominatimInflight = new Map(); // identical URL asked concurrently
 let nominatimChain = Promise.resolve();
 let nominatimLastAt = 0;
-function nominatimSearch(url, fetchImpl) {
+let nominatimPending = 0;
+function nominatimSearch(url, fetchImpl, deadline) {
   const hit = nominatimCache.get(url);
   if (hit && Date.now() - hit.at < NOMINATIM_CACHE_MS)
     return Promise.resolve(hit.results);
+  if (hit) nominatimCache.delete(url);
+  const flying = nominatimInflight.get(url);
+  if (flying) return flying;
+  if (nominatimPending >= NOMINATIM_QUEUE_MAX)
+    return Promise.reject(new Error("nominatim queue full"));
+  nominatimPending++;
   const run = async () => {
-    const wait = Math.max(0, nominatimLastAt + 1100 - Date.now());
-    if (wait) await new Promise((r) => setTimeout(r, wait));
-    nominatimLastAt = Date.now();
-    const results = await fetchJson(url, fetchImpl, {
-      timeoutMs: 8000,
-      headers: { "User-Agent": NOMINATIM_UA, Accept: "application/json" },
-    });
-    const list = Array.isArray(results) ? results : [];
-    nominatimCache.set(url, { at: Date.now(), results: list });
-    return list;
+    try {
+      const wait = Math.max(0, nominatimLastAt + 1100 - Date.now());
+      if (wait) {
+        // Never queue past the caller's deadline.
+        if (deadline && wait >= remainingMs(deadline, 8000))
+          throw new Error("upstream deadline exceeded");
+        await new Promise((r) => setTimeout(r, wait));
+      }
+      nominatimLastAt = Date.now();
+      const results = await fetchJson(url, fetchImpl, {
+        timeoutMs: remainingMs(deadline, 8000),
+        headers: { "User-Agent": NOMINATIM_UA,
+          Accept: "application/json" },
+      });
+      const list = Array.isArray(results) ? results : [];
+      setBounded(nominatimCache, url,
+        { at: Date.now(), results: list }, NOMINATIM_CACHE_MAX);
+      return list;
+    } finally {
+      nominatimPending--;
+    }
   };
   const p = nominatimChain.then(run, run);
   nominatimChain = p.then(() => {}, () => {});
+  nominatimInflight.set(url, p);
+  const cleanup = () => {
+    if (nominatimInflight.get(url) === p) nominatimInflight.delete(url);
+  };
+  p.then(cleanup, cleanup);
   return p;
 }
 
@@ -871,9 +1018,14 @@ function pickNominatim(results, name, districtHint, upazilaHint, bdContext) {
     hintU && norm(hintU.en), hintU && norm(hintU.bn)].filter(Boolean);
   const scored = [];
   for (const r of results || []) {
-    const addr = r.address || {};
+    const addr = (r && r.address) || {};
+    if (!r || !validCoords(parseFloat(r.lat), parseFloat(r.lon)))
+      continue;
     if (bdContext && addr.country_code &&
       norm(addr.country_code) !== "bd") continue;
+    if (bdContext && addr.country &&
+      !["bangladesh", "বাংলাদেশ", "bd"].includes(norm(addr.country)))
+      continue;
     const score = nominatimNameScore(name, r);
     if (!score) continue;
     const countyDistrict = findDistrict(addr.county || "") ||
@@ -904,22 +1056,27 @@ function pickNominatim(results, name, districtHint, upazilaHint, bdContext) {
     return { ambiguous: true };
   return {
     place: top.r,
-    alternatives: scored.slice(1).map((x) => ({
-      name: x.r.name || "", district: (x.r.address || {}).county || "",
-      division: (x.r.address || {}).state || "",
-      country: (x.r.address || {}).country || "",
+    alternatives: scored.slice(1, 5).map((x) => ({
+      name: strOrEmpty(x.r.name),
+      district: strOrEmpty((x.r.address || {}).county),
+      division: strOrEmpty((x.r.address || {}).state),
+      country: strOrEmpty((x.r.address || {}).country),
     })),
   };
 }
 // Try spelling variants (Bengali + transliterations) on Nominatim,
 // with the given upazila/district as query context when present.
 async function geocodePlaceNominatim(name, districtHint, upazilaHint,
-  fetchImpl, bdContext) {
+  fetchImpl, bdContext, deadline) {
   const variants = spellingVariants(name)
     .filter((v) => !/ upazila$/i.test(v)).slice(0, 4);
   const context = [upazilaHint, districtHint].filter(Boolean).join(", ");
   let geoError = false;
   for (const variant of variants) {
+    if (deadline && remainingMs(deadline, 8000) <= 0) {
+      geoError = true;
+      break;
+    }
     const q = variant + (context ? ", " + context : "") +
       (bdContext ? ", Bangladesh" : "");
     const url = "https://nominatim.openstreetmap.org/search?format=jsonv2" +
@@ -928,7 +1085,7 @@ async function geocodePlaceNominatim(name, districtHint, upazilaHint,
       "&q=" + encodeURIComponent(q);
     let results;
     try {
-      results = await nominatimSearch(url, fetchImpl);
+      results = await nominatimSearch(url, fetchImpl, deadline);
     } catch (e) {
       geoError = true;
       break; // source down: do not hammer it with more variants
@@ -946,50 +1103,76 @@ const HONEST_NOTE_BN = "এই গ্রাম ও আশপাশের গ্�
 // Resolve an upazila name to coordinates: local list first, then
 // geocoding with several English spellings (Banaripara,
 // Banaripara Upazila, transliterations), countryCode=BD.
-async function resolveUpazila(name, districtHint, fetchImpl) {
+async function resolveUpazila(name, districtHint, fetchImpl, deadline) {
   const local = findUpazila(name, districtHint);
-  if (local)
+  if (local) {
+    // Same upazila name in several districts (কালীগঞ্জ x4, মিরপুর x2)
+    // with no district given to tell them apart: the first local
+    // match is shown, but the others are listed as alternatives
+    // instead of being silently hidden.
+    const matches = findUpazilaMatches(name);
+    const hintD = findDistrict(districtHint);
+    const alternatives = (matches.length > 1 &&
+        !(hintD && local.districtEn === hintD.en))
+      ? matches.filter((r) => !(r[0] === local.bn &&
+            r[5] === local.districtEn))
+          .map((r) => ({ name: r[1], district: r[5], division: "",
+            country: "Bangladesh" }))
+      : [];
     return { name: local.en, nameBn: local.bn, lat: local.lat, lon: local.lon,
       district: local.districtEn, districtBn: local.districtBn,
-      upazila: local.en, upazilaBn: local.bn, country: "Bangladesh" };
-  const hintDistrict = findDistrict(districtHint) ||
-    (/(^|\s)(সদর|sadar)$/.test(norm(name))
-      ? findDistrict(norm(name).replace(/\s*(সদর|sadar)$/, "")) : null);
+      upazila: local.en, upazilaBn: local.bn, country: "Bangladesh",
+      ...(alternatives.length ? { alternatives } : {}) };
+  }
+  // "ঢাকা সদর" names its own district: that wins over any stored
+  // district hint. Bare "সদর" falls back to the hint district.
+  const sadarBase = /(^|\s)(সদর|sadar)$/.test(norm(name))
+    ? findDistrict(norm(name).replace(/\s*(সদর|sadar)$/, "")) : null;
+  const hintDistrict = sadarBase || findDistrict(districtHint);
   if (/(^|\s)(সদর|sadar)$/.test(norm(name)) && hintDistrict)
     return { name: hintDistrict.en + " Sadar", nameBn: hintDistrict.bn + " সদর",
       lat: hintDistrict.lat, lon: hintDistrict.lon,
       district: hintDistrict.en, districtBn: hintDistrict.bn,
       upazila: hintDistrict.en + " Sadar", upazilaBn: hintDistrict.bn + " সদর",
       country: "Bangladesh" };
-  const { picked, geoError } = await geocodePlace(name, districtHint, "", fetchImpl, true);
+  const { picked, geoError } = await geocodePlace(name, districtHint, "",
+    fetchImpl, true, deadline);
   if (picked) {
     const r = picked.place;
     const dist = findDistrict(r.admin2 || "");
-    return { name: r.name, nameBn: isBengali(name) ? name : "",
-      lat: r.latitude, lon: r.longitude,
-      district: r.admin2 || (hintDistrict ? hintDistrict.en : ""),
-      districtBn: dist ? dist.bn : (hintDistrict ? hintDistrict.bn : ""),
-      upazila: r.name, upazilaBn: isBengali(name) ? name : "",
-      division: r.admin1 || "", country: r.country || "",
-      timezone: r.timezone || "", alternatives: picked.alternatives };
+    return { name: strOrEmpty(r.name), nameBn: isBengali(name) ? name : "",
+      lat: Number(r.latitude), lon: Number(r.longitude),
+      district: strOrEmpty(r.admin2) ||
+        (hintDistrict ? hintDistrict.en : ""),
+      // Never pair an admin2 from one district with the Bengali
+      // name of the hint district.
+      districtBn: dist ? dist.bn
+        : (!r.admin2 && hintDistrict ? hintDistrict.bn : ""),
+      upazila: strOrEmpty(r.name), upazilaBn: isBengali(name) ? name : "",
+      division: strOrEmpty(r.admin1), country: strOrEmpty(r.country),
+      timezone: strOrEmpty(r.timezone),
+      alternatives: picked.alternatives };
   }
   return geoError ? { upstreamError: true } : null;
 }
 
-async function resolveDistrict(name, fetchImpl) {
+async function resolveDistrict(name, fetchImpl, deadline) {
   const local = findDistrict(name);
   if (local)
     return { name: local.en, nameBn: local.bn, lat: local.lat, lon: local.lon,
       district: local.en, districtBn: local.bn, upazila: "", upazilaBn: "",
       country: "Bangladesh" };
-  const { picked, geoError } = await geocodePlace(name, "", "", fetchImpl, true);
+  const { picked, geoError } = await geocodePlace(name, "", "",
+    fetchImpl, true, deadline);
   if (picked) {
     const r = picked.place;
-    return { name: r.name, nameBn: isBengali(name) ? name : "",
-      lat: r.latitude, lon: r.longitude,
-      district: r.admin2 || r.name, districtBn: "",
-      upazila: "", upazilaBn: "", division: r.admin1 || "",
-      country: r.country || "", timezone: r.timezone || "",
+    const dist = findDistrict(r.admin2 || "") || findDistrict(r.name || "");
+    return { name: strOrEmpty(r.name), nameBn: isBengali(name) ? name : "",
+      lat: Number(r.latitude), lon: Number(r.longitude),
+      district: strOrEmpty(r.admin2) || strOrEmpty(r.name),
+      districtBn: dist ? dist.bn : "",
+      upazila: "", upazilaBn: "", division: strOrEmpty(r.admin1),
+      country: strOrEmpty(r.country), timezone: strOrEmpty(r.timezone),
       alternatives: picked.alternatives };
   }
   return geoError ? { upstreamError: true } : null;
@@ -1000,7 +1183,8 @@ async function resolveDistrict(name, fetchImpl) {
 // A village that cannot be found falls back to the upazila named in
 // the question (never re-asked), then to the district centre, each
 // time with requestedPlace set so the card can warn honestly.
-export async function resolvePlace(target, fetchImpl = fetch) {
+export async function resolvePlace(target, fetchImpl = fetch,
+  deadline = Date.now() + TOTAL_BUDGET_MS) {
   const village = target.village || target.union || "";
   const upazilaName = target.upazila || "";
   const districtName = target.district || "";
@@ -1028,19 +1212,23 @@ export async function resolvePlace(target, fetchImpl = fetch) {
     const givenUp = upazilaName ? findUpazila(upazilaName, districtName) : null;
     if (vUp && (!upazilaName || (givenUp && givenUp.en === vUp.en) ||
         norm(upazilaName) === norm(vUp.bn) || norm(upazilaName) === norm(vUp.en))) {
-      const direct = await resolveUpazila(village, districtName, fetchImpl);
+      const direct = await resolveUpazila(village, districtName, fetchImpl, deadline);
       if (direct && !direct.upstreamError)
         return { ...direct, sourceLevel: "exact_village" };
     }
     // Geocode the village itself (exact name match required).
-    const bdContext = target.explicitVillage || !!upazilaName || !!districtName;
+    // A union is a BD administrative unit: always BD context, and
+    // its card is village-level (grid note), like an explicit village.
+    const bdContext = target.explicitVillage || !!target.union ||
+      !!upazilaName || !!districtName;
     let { picked, geoError } = await geocodePlace(
-      village, districtName, upazilaName, fetchImpl, bdContext);
+      village, districtName, upazilaName, fetchImpl, bdContext, deadline);
     if (!picked) {
       // Second source: OpenStreetMap Nominatim knows many villages
       // Open-Meteo misses. Strict name match; see pickNominatim.
       const nom = await geocodePlaceNominatim(
-        village, districtName, upazilaName, fetchImpl, bdContext);
+        village, districtName, upazilaName, fetchImpl, bdContext,
+        deadline);
       if (nom.picked) {
         const r = nom.picked.place;
         const addr = r.address || {};
@@ -1048,20 +1236,28 @@ export async function resolvePlace(target, fetchImpl = fetch) {
         const dist = findDistrict(addr.county || "") ||
           findDistrict(addr.state_district || "");
         const hintDistrict = findDistrict(districtName);
-        return { name: names["name:en"] || r.name || village,
-          nameBn: names["name:bn"] ||
+        const isBd = norm(addr.country_code) === "bd" ||
+          ["bangladesh", "বাংলাদেশ", "bd"].includes(norm(addr.country));
+        return { name: strOrEmpty(names["name:en"]) ||
+            strOrEmpty(r.name) || village,
+          nameBn: strOrEmpty(names["name:bn"]) ||
             (isBengali(village) ? village : ""),
           lat: parseFloat(r.lat), lon: parseFloat(r.lon),
           district: dist ? dist.en :
-            (addr.county || (hintDistrict ? hintDistrict.en : "")),
-          districtBn: dist ? dist.bn :
-            (hintDistrict ? hintDistrict.bn : ""),
+            (strOrEmpty(addr.county) ||
+              (hintDistrict ? hintDistrict.en : "")),
+          districtBn: dist ? dist.bn
+            : (!addr.county && hintDistrict ? hintDistrict.bn : ""),
           upazila: givenUp ? givenUp.en : "",
           upazilaBn: givenUp ? givenUp.bn : "",
-          division: addr.state || "", country: addr.country || "",
+          division: strOrEmpty(addr.state),
+          country: strOrEmpty(addr.country),
           alternatives: nom.picked.alternatives,
           geocoder: "OpenStreetMap Nominatim",
-          sourceLevel: target.explicitVillage || bdContext
+          // A BD village/town hit is a village-level grid card
+          // (with the honest note) even when asked by bare name;
+          // a foreign city stays nearby_grid without the note.
+          sourceLevel: target.explicitVillage || bdContext || isBd
             ? "exact_village" : "nearby_grid" };
       }
       // Upstream error only if both geocoders failed; one source
@@ -1072,21 +1268,31 @@ export async function resolvePlace(target, fetchImpl = fetch) {
       const r = picked.place;
       const dist = findDistrict(r.admin2 || "");
       const hintDistrict = findDistrict(districtName);
-      return { name: r.name,
+      const isBd = norm(r.country_code) === "bd" ||
+        ["bangladesh", "bd"].includes(norm(r.country));
+      return { name: strOrEmpty(r.name),
         nameBn: isBengali(village) ? village :
           (dist && norm(r.name) === norm(dist.en) ? dist.bn : ""),
-        lat: r.latitude, lon: r.longitude,
-        district: r.admin2 || (hintDistrict ? hintDistrict.en : ""),
-        districtBn: dist ? dist.bn : (hintDistrict ? hintDistrict.bn : ""),
-        upazila: r.admin3 || (givenUp ? givenUp.en : ""),
-        upazilaBn: givenUp ? givenUp.bn : "",
-        division: r.admin1 || "", country: r.country || "",
-        timezone: r.timezone || "", alternatives: picked.alternatives,
-        sourceLevel: target.explicitVillage ? "exact_village" : "nearby_grid" };
+        lat: Number(r.latitude), lon: Number(r.longitude),
+        district: strOrEmpty(r.admin2) ||
+          (hintDistrict ? hintDistrict.en : ""),
+        districtBn: dist ? dist.bn
+          : (!r.admin2 && hintDistrict ? hintDistrict.bn : ""),
+        upazila: strOrEmpty(r.admin3) || (givenUp ? givenUp.en : ""),
+        // Bengali upazila name only when it pairs with the English
+        // one actually shown (admin3 may be a different upazila).
+        upazilaBn: (givenUp && (!r.admin3 ||
+            norm(r.admin3) === norm(givenUp.en) ||
+            norm(r.admin3) === norm(givenUp.bn))) ? givenUp.bn : "",
+        division: strOrEmpty(r.admin1), country: strOrEmpty(r.country),
+        timezone: strOrEmpty(r.timezone),
+        alternatives: picked.alternatives,
+        sourceLevel: (target.explicitVillage || target.union || isBd)
+          ? "exact_village" : "nearby_grid" };
     }
     // Village not found -> upazila named in the question.
     if (upazilaName) {
-      const up = await resolveUpazila(upazilaName, districtName, fetchImpl);
+      const up = await resolveUpazila(upazilaName, districtName, fetchImpl, deadline);
       if (up && !up.upstreamError)
         return { ...up, sourceLevel: "upazila_fallback",
           requestedPlace: village, requestedKind: "village" };
@@ -1094,7 +1300,7 @@ export async function resolvePlace(target, fetchImpl = fetch) {
     }
     // -> district centre, still with a warning.
     if (districtName) {
-      const dist = await resolveDistrict(districtName, fetchImpl);
+      const dist = await resolveDistrict(districtName, fetchImpl, deadline);
       if (dist && !dist.upstreamError)
         return { ...dist, upazila: givenUp ? givenUp.en : upazilaName,
           upazilaBn: givenUp ? givenUp.bn : (isBengali(upazilaName) ? upazilaName : ""),
@@ -1104,59 +1310,110 @@ export async function resolvePlace(target, fetchImpl = fetch) {
     }
     if (geoError && !upazilaName && !districtName) return { upstreamError: true };
     // Nothing given to fall back to: honest ask (never silent Dhaka).
-    return { notFound: true, name: village, givenUpazila: upazilaName };
+    return { notFound: true, name: village, givenUpazila: upazilaName,
+      givenDistrict: districtName };
   }
 
   if (upazilaName) {
-    const up = await resolveUpazila(upazilaName, districtName, fetchImpl);
+    const up = await resolveUpazila(upazilaName, districtName, fetchImpl, deadline);
     if (up && !up.upstreamError)
       return { ...up, sourceLevel: "exact_village" };
     if (districtName) {
-      const dist = await resolveDistrict(districtName, fetchImpl);
+      const dist = await resolveDistrict(districtName, fetchImpl, deadline);
       if (dist && !dist.upstreamError)
         return { ...dist, sourceLevel: "district_default",
           requestedPlace: upazilaName, requestedKind: "upazila" };
     }
     if (up && up.upstreamError) return { upstreamError: true };
-    return { notFound: true, name: upazilaName, givenUpazila: upazilaName };
+    return { notFound: true, name: upazilaName,
+      givenUpazila: upazilaName, givenDistrict: districtName };
   }
 
   // District/city only: direct card, no village note.
-  const dist = await resolveDistrict(districtName, fetchImpl);
+  const dist = await resolveDistrict(districtName, fetchImpl, deadline);
   if (dist && !dist.upstreamError)
     return { ...dist, sourceLevel: "nearby_grid" };
   if (dist && dist.upstreamError) return { upstreamError: true };
-  return { notFound: true, name: districtName };
+  return { notFound: true, name: districtName, givenUpazila: "",
+    givenDistrict: districtName };
 }
 
 // Returns { ok:true, ...weather } or { ok:false, status, code, error }.
+// Bounded cache (success 10 min, not-found 60 s, upstream never),
+// identical concurrent requests share one upstream run, and callers
+// get a clone so mutating a result cannot poison the cache. The key
+// is JSON, not a "|"-join, so crafted fields cannot collide.
 export async function getWeather(input, fetchImpl = fetch) {
   const target = parseWeatherInput(input);
-  const key = norm([target.q, target.city, target.village, target.union,
-    target.upazila, target.district].join("|"));
+  const key = JSON.stringify([target.q, target.city, target.village,
+    target.union, target.upazila, target.district,
+    target.explicitVillage]);
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  if (hit && Date.now() - hit.at < (hit.ttl || CACHE_MS))
+    return cloneData(hit.data);
+  if (hit) cache.delete(key);
+  const flying = inflight.get(key);
+  if (flying) return cloneData(await flying);
+  const run = getWeatherInner(target, fetchImpl,
+    Date.now() + TOTAL_BUDGET_MS);
+  inflight.set(key, run);
+  try {
+    const data = await run;
+    if (data.ok)
+      setBounded(cache, key, { at: Date.now(), ttl: CACHE_MS,
+        data: cloneData(data) }, CACHE_MAX);
+    else if (data.code === "place_not_found")
+      setBounded(cache, key, { at: Date.now(),
+        ttl: NEGATIVE_CACHE_MS, data: cloneData(data) }, CACHE_MAX);
+    return cloneData(data);
+  } finally {
+    if (inflight.get(key) === run) inflight.delete(key);
+  }
+}
 
-  const place = await resolvePlace(target, fetchImpl);
+async function getWeatherInner(target, fetchImpl, deadline) {
+  const place = await resolvePlace(target, fetchImpl, deadline);
   if (place.upstreamError) {
     return { ok: false, status: 502, code: "upstream",
       error: "আবহাওয়ার তথ্য এখন আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।" };
   }
   if (place.notFound) {
+    // Never re-ask a district/upazila that was already given; ask
+    // only for the piece that is still missing (or a spelling).
+    const givenUp = place.givenUpazila || "";
+    const givenDist = place.givenDistrict || "";
+    const ask = (givenUp && givenDist)
+      ? "দেওয়া উপজেলা ও জেলাতেও মেলাতে পারলাম না; নামের বানানটা " +
+        "বা কাছের বড় জায়গার নাম বললে আবার খুঁজব।"
+      : givenUp
+        ? "“" + givenUp + "” উপজেলাতেও মেলাতে পারলাম না; কোন জেলায় " +
+          "সেটা বললে সেখানকার আবহাওয়া বলে দেব।"
+        : givenDist
+          ? "“" + givenDist + "” জেলাতেও মেলাতে পারলাম না; কোন " +
+            "উপজেলায় সেটা বললে সেখানকার আবহাওয়া বলে দেব।"
+          : "কোন জেলা বা উপজেলায় সেটা বললে সেখানকার আবহাওয়া বলে দেব।";
     return { ok: false, status: 404, code: "place_not_found",
-      error: "“" + place.name + "” নামে জায়গাটা খুঁজে পেলাম না, বানিয়ে বলব না। " +
-        "কোন জেলা বা উপজেলায় সেটা বললে সেখানকার আবহাওয়া বলে দেব।" };
+      error: "“" + place.name + "” নামে জায়গাটা খুঁজে পেলাম না, " +
+        "বানিয়ে বলব না। " + ask };
+  }
+
+  const lat = Number(place.lat);
+  const lon = Number(place.lon);
+  if (!validCoords(lat, lon)) {
+    return { ok: false, status: 502, code: "upstream",
+      error: "আবহাওয়ার তথ্য এখন আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।" };
   }
 
   let fc;
   try {
     fc = await fetchJson(
-      "https://api.open-meteo.com/v1/forecast?latitude=" + place.lat +
-        "&longitude=" + place.lon +
+      "https://api.open-meteo.com/v1/forecast?latitude=" +
+        encodeURIComponent(lat) + "&longitude=" +
+        encodeURIComponent(lon) +
         "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
         "&timezone=auto&forecast_days=2",
-      fetchImpl
+      fetchImpl, { timeoutMs: remainingMs(deadline, 9000) }
     );
   } catch (e) {
     return { ok: false, status: 502, code: "upstream",
@@ -1164,71 +1421,79 @@ export async function getWeather(input, fetchImpl = fetch) {
   }
 
   const cur = (fc && fc.current) || {};
-  if (typeof cur.temperature_2m !== "number") {
+  if (numOrNull(cur.temperature_2m) === null) {
     return { ok: false, status: 502, code: "upstream",
       error: "আবহাওয়ার তথ্য এখন আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।" };
   }
   const daily = (fc && fc.daily) || {};
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const codeOrNull = (v) =>
+    (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : null);
   const day = (i) => ({
-    date: (daily.time && daily.time[i]) || "",
-    condition: conditionBn(daily.weather_code && daily.weather_code[i]),
-    weatherCode: (daily.weather_code && daily.weather_code[i]) ?? null,
-    maxTemp: (daily.temperature_2m_max && daily.temperature_2m_max[i]) ?? null,
-    minTemp: (daily.temperature_2m_min && daily.temperature_2m_min[i]) ?? null,
-    rainChance:
-      (daily.precipitation_probability_max &&
-        daily.precipitation_probability_max[i]) ?? null,
+    date: strOrEmpty(arr(daily.time)[i]),
+    condition: conditionBn(arr(daily.weather_code)[i]),
+    weatherCode: codeOrNull(arr(daily.weather_code)[i]),
+    maxTemp: numOrNull(arr(daily.temperature_2m_max)[i]),
+    minTemp: numOrNull(arr(daily.temperature_2m_min)[i]),
+    rainChance: numOrNull(arr(daily.precipitation_probability_max)[i]),
   });
 
   const data = {
     ok: true,
-    city: place.name,
-    cityBn: place.nameBn || "",
-    country: place.country || "",
-    latitude: place.lat,
-    longitude: place.lon,
-    lat: place.lat,
-    lon: place.lon,
+    city: strOrEmpty(place.name),
+    cityBn: strOrEmpty(place.nameBn),
+    country: strOrEmpty(place.country),
+    latitude: lat,
+    longitude: lon,
+    lat,
+    lon,
     source_level: place.sourceLevel,
     resolved: {
-      name: place.name,
-      nameBn: place.nameBn || "",
+      name: strOrEmpty(place.name),
+      nameBn: strOrEmpty(place.nameBn),
       village: target.village || "",
       union: target.union || "",
-      upazila: place.upazila || "",
-      upazilaBn: place.upazilaBn || "",
-      district: place.district || "",
-      districtBn: place.districtBn || "",
-      division: place.division || "",
-      country: place.country || "",
-      requestedPlace: place.requestedPlace || "",
-      requestedKind: place.requestedKind || "",
+      upazila: strOrEmpty(place.upazila),
+      upazilaBn: strOrEmpty(place.upazilaBn),
+      district: strOrEmpty(place.district),
+      districtBn: strOrEmpty(place.districtBn),
+      division: strOrEmpty(place.division),
+      country: strOrEmpty(place.country),
+      requestedPlace: strOrEmpty(place.requestedPlace),
+      requestedKind: strOrEmpty(place.requestedKind),
     },
-    alternatives: place.alternatives || [],
+    alternatives: (Array.isArray(place.alternatives)
+      ? place.alternatives : []).slice(0, 4).map((a) => ({
+        name: strOrEmpty(a && a.name),
+        district: strOrEmpty(a && a.district),
+        division: strOrEmpty(a && a.division),
+        country: strOrEmpty(a && a.country),
+      })),
+    // Grid/sensor note only on village/upazila cards. A district-
+    // centre fallback card must not claim village surroundings;
+    // its requestedPlace warning carries the honesty there.
     note: (place.sourceLevel === "exact_village" ||
-      place.sourceLevel === "upazila_fallback" ||
-      (place.sourceLevel === "district_default" && place.requestedPlace))
+      place.sourceLevel === "upazila_fallback")
       ? HONEST_NOTE_BN : "",
-    timezone: fc.timezone || place.timezone || "",
+    timezone: strOrEmpty(fc.timezone) || strOrEmpty(place.timezone),
     current: {
       temperature: cur.temperature_2m,
-      feelsLike: cur.apparent_temperature ?? null,
-      humidity: cur.relative_humidity_2m ?? null,
-      windSpeed: cur.wind_speed_10m ?? null,
-      weatherCode: cur.weather_code ?? null,
+      feelsLike: numOrNull(cur.apparent_temperature),
+      humidity: numOrNull(cur.relative_humidity_2m),
+      windSpeed: numOrNull(cur.wind_speed_10m),
+      weatherCode: codeOrNull(cur.weather_code),
       condition: conditionBn(cur.weather_code),
-      isDay: cur.is_day === 1,
-      time: cur.time || "",
+      isDay: cur.is_day === 1 || cur.is_day === true,
+      time: strOrEmpty(cur.time),
     },
     today: day(0),
     tomorrow: day(1),
     updatedAt: new Date().toISOString(),
     source: "Open-Meteo",
-    geocoder: place.geocoder || "",
+    geocoder: strOrEmpty(place.geocoder),
     attribution: place.geocoder
       ? "© OpenStreetMap contributors" : "",
   };
-  cache.set(key, { at: Date.now(), data });
   return data;
 }
 
@@ -1262,7 +1527,14 @@ export default async function handler(req, res) {
   } catch (e) {
     params = req.query || {};
   }
-  const data = await getWeather(params);
+  let data;
+  try {
+    data = await getWeather(params);
+  } catch (e) {
+    // Never leak a stack or hang the function on an unexpected shape.
+    return sendJson(res, 502, { ok: false, code: "upstream",
+      error: "আবহাওয়ার তথ্য এখন আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।" });
+  }
   if (!data.ok)
     return sendJson(res, data.status || 502,
       { ok: false, code: data.code || "", error: data.error });

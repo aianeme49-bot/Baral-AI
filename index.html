@@ -697,7 +697,7 @@ function helpMenu(lang,reg){
 const R=regForms(reg||"apni");
 if(lang==="en")return "What I can do in training mode (/t):\n• Bengali grammar: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — e.g. “সিংহাসন কোন সমাস?”\n• Sentence analysis: বিশ্লেষণ: <sentence>, then “প্রশ্ন বানাও”\n• Maths: 45-18, 20% of 500, 5^2, √81, পাঁচ যোগ তিন\n• Bangladesh GK & basic science\n• Poem/story: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, joke: “রসিকতা বলো”\n• Small translation: “ভালোবাসা মানে ইংরেজিতে কী”\n• Memory: “আমার প্রিয় রং নীল” — later ask “আমার প্রিয় রং কী?”\n• Modes: /t training only, /online big model, /online <question> one online answer";
 if(lang==="banglish")return "Training mode-e (/t) ami ja pari:\n• Bangla byakoron: sondhi, somas, karok, biporit/protishobdo, bagdhara — jemon “singhason kon somas”\n• Bakyo bishleshon: বিশ্লেষণ: <bakyo>, tarpor “proshno banao”\n• Gonit: 45-18, 500 er 20%, 5^2, √81, pach jog tin\n• Bangladesh sadharon gyan o moulik bigyan\n• Kobita/golpo: “brishti niye kobita banao”, “golpo shonao”, rosikota: “rosikota bolo”\n• Chhoto onubad: “bhalobasha mane English-e ki”\n• Mone rakha: “amar priyo rong nil” — pore jiggasa korun “amar priyo rong ki?”\n• Mode: /t shudhu training, /online boro model, /online <proshno> ekbar online uttor";
-return "কমান্ড তালিকা — ট্রেনিং মোডে (/t) আমি যা পারি:\n• বাংলা ব্যাকরণ: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — যেমন “সিংহাসন কোন সমাস?”\n• বাক্য বিশ্লেষণ: বিশ্লেষণ: <বাক্য>, তারপর “প্রশ্ন বানাও”\n• গণিত: ৪৫-১৮, ৫০০-এর ২০%, ৫^২, √৮১, পাঁচ যোগ তিন\n• বাংলাদেশ সাধারণ জ্ঞান ও মৌলিক বিজ্ঞান\n• কবিতা/গল্প: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, রসিকতা: “রসিকতা বলো”\n• ছোট অনুবাদ: “ভালোবাসা মানে ইংরেজিতে কী”\n• মনে রাখা: “আমার প্রিয় রং নীল” — পরে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+" “আমার প্রিয় রং কী?”\n• কুইজ: “কুইজ শুরু করো”, গণিত অনুশীলন: “অঙ্ক দাও”, মিস লগ: “মিস লগ দেখাও”\n• মোড: /t শুধু ট্রেনিং, /online বড় মডেল, /online <প্রশ্ন> একবার অনলাইন উত্তর, /forget সংরক্ষিত নাম/রং/কোড মুছে ফেলা";
+return "কমান্ড তালিকা — ট্রেনিং মোডে (/t) আমি যা পারি:\n• বাংলা ব্যাকরণ: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — যেমন “সিংহাসন কোন সমাস?”\n• বাক্য বিশ্লেষণ: বিশ্লেষণ: <বাক্য>, তারপর “প্রশ্ন বানাও”\n• গণিত: ৪৫-১৮, ৫০০-এর ২০%, ৫^২, √৮১, পাঁচ যোগ তিন\n• বাংলাদেশ সাধারণ জ্ঞান ও মৌলিক বিজ্ঞান\n• কবিতা/গল্প: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, রসিকতা: “রসিকতা বলো”\n• ছোট অনুবাদ: “ভালোবাসা মানে ইংরেজিতে কী”\n• মনে রাখা: “আমার প্রিয় রং নীল” — পরে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+" “আমার প্রিয় রং কী?”\n• কুইজ: “কুইজ শুরু করো”, গণিত অনুশীলন: “অঙ্ক দাও”, মিস লগ: “মিস লগ দেখাও”\n• মোড: /t শুধু ট্রেনিং, /online বড় মডেল, /online <প্রশ্ন> একবার অনলাইন উত্তর, /forget সংরক্ষিত নাম/রং/কোড মুছে ফেলা, /18+ প্রাপ্তবয়স্কদের খোলামেলা মোড (বন্ধ করতে /normal)";
 }
 // ---- memory slots ----
 function slots(){if(!learn.slots)learn.slots={};return learn.slots}
@@ -805,6 +805,57 @@ if(/কয়টা বাজে|কটা বাজে|সময় কত|koyt
 let h=now.getHours();const ap=h<12?"সকাল":h<16?"দুপুর":h<19?"বিকেল":"রাত";h=h%12||12;
 return "এখন "+ap+" "+h+"টা "+String(now.getMinutes()).padStart(2,"0")+" মিনিট (আপনার ডিভাইসের ঘড়ি অনুযায়ী)।";}
 return null;
+}
+// ---- adult health/relationship info (factual, offline) ----
+// /t brain gives factual sexual-health/relationship information only;
+// it does not generate explicit erotica — that is /18+ online mode,
+// where providers keep their own rules. Child-related: never.
+function adultQA(n,lang,reg){
+const R=regForms(reg||"apni");
+const bl=lang==="banglish",en=lang==="en";
+if(/(শিশু|বাচ্চা|কিশোর|কিশোরী|অপ্রাপ্তবয়স্ক|child|minor|underage)/.test(n)&&/(যৌন|সেক্স|sex|sexual|নগ্ন|nude)/.test(n))
+return bl?"Shishu ba opraptoboyosko jorito jouno bishoye ami kokhonoi sahajjo kori na.":en?"I never help with anything sexual involving children or minors.":"শিশু বা অপ্রাপ্তবয়স্ক জড়িত যৌন বিষয়ে আমি কখনোই সাহায্য করি না।";
+const adultTopic=/(যৌন|সেক্স|sex|sexual|কনডম|condom|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|birth control|গর্ভনিরোধ|গর্ভধারণ|pregnan|হস্তমৈথুন|masturbat|বীর্যপাত|লিঙ্গ|যোনি|স্তন|মাসিক|ঋতুস্রাব|period|সম্মতি|consent|যৌনরোগ|std|hiv|এইডস|সিফিলিস|গনোরিয়া|উত্তেজনা|orgasm|প্রেমিক|প্রেমিকা|স্বামী.*স্ত্রী|দাম্পত্য)/.test(n);
+if(!adultTopic)return null;
+if(/(কবিতা|গল্প|erotic|যৌন গল্প|সেক্সি|sexy)/.test(n)&&/(লেখ|বানাও|শোনাও|write|poem|story)/.test(n))
+return bl?"Training mode-e ami tothyo-bhittik uttor dii, kholamela lekhalekhi ekhane banai na. /18+ likhe online mode chalu kore likhte bolle boro model chesta korbe — tobe provider-der nijer niyome kichu lekha atkateo pare.":
+en?"In training mode I give factual information only; I don't write explicit pieces here. Write /18+ to switch on adult mode online and ask there — though providers may still block some writing under their own rules.":
+"ট্রেনিং মোডে আমি তথ্যভিত্তিক উত্তর দিই, খোলামেলা লেখালেখি এখানে বানাই না। /18+ লিখে অনলাইন 18+ মোড চালু করে লিখতে বললে বড় মডেল চেষ্টা করবে — তবে provider-দের নিজের নিয়মে কিছু লেখা আটকাতেও পারে।";
+if(/(কনডম|condom)/.test(n))
+return bl?"Condom thikmoto bebohar korle gorbhodharon o jounorog (HIV shoho) duitai onek kome. Protibar notun condom, meyad dekhe, tel-jatiyo lubricant condom nosto kore — pani-bhittik lubricant nirapod. Fete gele ba khule gele joruri gorbhonirodh niye druto doctor/pharmacy-te kotha bolun; osudher dose ami boli na.":
+en?"Used correctly every time, condoms greatly reduce both pregnancy and STIs including HIV. Use a new one each time, check the expiry date, and use water-based lubricant — oil-based products damage latex. If one breaks, speak to a doctor or pharmacy promptly about emergency contraception; I don't give medicine dosages.":
+"কনডম ঠিকমতো প্রতিবার ব্যবহার করলে গর্ভধারণ ও যৌনরোগ (HIVসহ) দুটোই অনেক কমে। প্রতিবার নতুন কনডম, মেয়াদ দেখে নিন; তেল-জাতীয় লুব্রিক্যান্ট ল্যাটেক্স নষ্ট করে — পানি-ভিত্তিক লুব্রিক্যান্ট নিরাপদ। ফেটে গেলে বা খুলে গেলে জরুরি গর্ভনিরোধ নিয়ে দ্রুত ডাক্তার/ফার্মেসিতে কথা বলুন; ওষুধের ডোজ আমি বলি না।";
+if(/(জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|birth control|গর্ভনিরোধ|পিল|ইনজেকশন|কপার|implant|ইমপ্ল্যান্ট)/.test(n))
+return bl?"Jonmoniyontroner upay onek: condom, pill, injection, implant, copper-T, sthayi poddhoti. Konta kar jonno thik seta shorir o ovvasher upor nirbhor kore — poribar porikolpona kendro ba doctor-er poramorsho nin. Osudher dose ami boli na. Condom-i ekmatro upay ja jounorog thekeo bachay.":
+en?"There are many contraceptive options: condoms, pills, injections, implants, copper IUDs and permanent methods. Which suits whom depends on health and habits — take advice from a family-planning clinic or doctor. I don't give medicine dosages. Condoms are the only method that also protects against STIs.":
+"জন্মনিয়ন্ত্রণের উপায় অনেক: কনডম, পিল, ইনজেকশন, ইমপ্ল্যান্ট, কপার-টি, স্থায়ী পদ্ধতি। কোনটা কার জন্য ঠিক, তা শরীর ও অভ্যাসের ওপর নির্ভর করে — পরিবার পরিকল্পনা কেন্দ্র বা ডাক্তারের পরামর্শ নিন। ওষুধের ডোজ আমি বলি না। কনডমই একমাত্র উপায় যা যৌনরোগ থেকেও বাঁচায়।";
+if(/(যৌনরোগ|std|hiv|এইডস|সিফিলিস|গনোরিয়া|জ্বালাপোড়া|স্রাব)/.test(n))
+return bl?"Jounoroger lokkhon hote pare prosrabe jalapora, aswabhabik srab, gha ba chulkani — abar onek somoy lokkhon thakei na. Condom bebohar-e jhunki kome. Lokkhon thakle ba sondeho hole deri na kore doctor dekhan o porikkha koran; songi-keo porikkha korte hobe. Osudher dose ami boli na.":
+en?"STI symptoms can include burning when urinating, unusual discharge, sores or itching — often there are no symptoms at all. Condoms reduce the risk. If you have symptoms or any doubt, see a doctor and get tested without delay; your partner should be tested too. I don't give medicine dosages.":
+"যৌনরোগের লক্ষণ হতে পারে প্রস্রাবে জ্বালাপোড়া, অস্বাভাবিক স্রাব, ঘা বা চুলকানি — আবার অনেক সময় লক্ষণ থাকেই না। কনডম ব্যবহারে ঝুঁকি কমে। লক্ষণ থাকলে বা সন্দেহ হলে দেরি না করে ডাক্তার দেখান ও পরীক্ষা করান; সঙ্গীকেও পরীক্ষা করতে হবে। ওষুধের ডোজ আমি বলি না।";
+if(/(হস্তমৈথুন|masturbat)/.test(n))
+return bl?"Hostomoithun praptoboyoskoder jonno sadharonoto khotikor noy ebong oneker khetrei swabhabik. Somossa tokhon-i jokhon eta rojkar kaj, porashona ba somporke badha dey — tokhon ovvash komanor chesta ba poramorsho neowa valo.":
+en?"Masturbation is generally not harmful for adults and is common. It only becomes a problem if it interferes with daily life, study or relationships — then cutting back or seeking advice helps.":
+"হস্তমৈথুন প্রাপ্তবয়স্কদের জন্য সাধারণত ক্ষতিকর নয় এবং অনেকের ক্ষেত্রেই স্বাভাবিক। সমস্যা তখনই, যখন এটা রোজকার কাজ, পড়াশোনা বা সম্পর্কে বাধা দেয় — তখন অভ্যাস কমানোর চেষ্টা বা পরামর্শ নেওয়া ভালো।";
+if(/(সম্মতি|consent|জোর করে|না বললে)/.test(n))
+return bl?"Sommoti mane sposhto, swechchhay deowa 'ha' — na bolle ba chup thakle seta sommoti noy. Sommotir baire jouno achoron oporadh. Somporke dujoner-i iccha o somman soman guruttopurno; jekono somoy na bolar odhikar ache.":
+en?"Consent means a clear, freely given yes — silence or not resisting is not consent. Sexual activity without consent is a crime. In a relationship both partners' wishes and respect matter equally, and either can say no at any time.":
+"সম্মতি মানে স্পষ্ট, স্বেচ্ছায় দেওয়া ‘হ্যাঁ’ — না বললে বা চুপ থাকলে সেটা সম্মতি নয়। সম্মতির বাইরে যৌন আচরণ অপরাধ। সম্পর্কে দুজনেরই ইচ্ছা ও সম্মান সমান গুরুত্বপূর্ণ; যেকোনো সময় না বলার অধিকার আছে।";
+if(/(গর্ভধারণ|pregnan|মাসিক.*(বন্ধ|হয় না|দেরি)|period.*(miss|late))/.test(n))
+return bl?"Mashik bondho ba deri hole gorbhodharon ekta sombhabona, tobe chap, ojon bodol ba hormoner karoneo hote pare. Nischit hote pregnancy test korun; positive hole ba sondeho thakle doctor dekhan. Osudher dose ami boli na.":
+en?"A missed or late period can mean pregnancy, but stress, weight change or hormones can also cause it. Take a pregnancy test to be sure, and see a doctor if it is positive or you are unsure. I don't give medicine dosages.":
+"মাসিক বন্ধ বা দেরি হলে গর্ভধারণ একটা সম্ভাবনা, তবে চাপ, ওজন বদল বা হরমোনের কারণেও হতে পারে। নিশ্চিত হতে প্রেগন্যান্সি টেস্ট করুন; পজিটিভ হলে বা সন্দেহ থাকলে ডাক্তার দেখান। ওষুধের ডোজ আমি বলি না।";
+if(/(উত্তেজনা|orgasm|বীর্যপাত|লিঙ্গ.*(দুর্বল|শক্ত)|erect)/.test(n))
+return bl?"Jouno uttejonar somossa (durbolota, druto birjopat) onek karone hote pare — chap, ghum kom, diabetes, roktochap ba manoshik karon. Lojja na peye doctor-er sathe kotha bolun; karon khuje chikitsa sombhob. Bajarer 'shoktibordhok' osudh nije theke khaben na — osudher dose ami boli na.":
+en?"Sexual difficulties such as weak erections or early ejaculation have many causes — stress, poor sleep, diabetes, blood pressure or psychological factors. Don't be embarrassed to talk to a doctor; causes can be found and treated. Don't take over-the-counter 'enhancement' drugs on your own — I don't give dosages.":
+"যৌন উত্তেজনার সমস্যা (দুর্বলতা, দ্রুত বীর্যপাত) অনেক কারণে হতে পারে — চাপ, ঘুম কম, ডায়াবেটিস, রক্তচাপ বা মানসিক কারণ। লজ্জা না পেয়ে ডাক্তারের সঙ্গে কথা বলুন; কারণ খুঁজে চিকিৎসা সম্ভব। বাজারের ‘শক্তিবর্ধক’ ওষুধ নিজে থেকে খাবেন না — ওষুধের ডোজ আমি বলি না।";
+if(/(সম্পর্ক|প্রেমিক|প্রেমিকা|স্বামী|স্ত্রী|দাম্পত্য|relationship)/.test(n))
+return bl?"Sustho somporker vitti sommoti, somman ar kholamela kotha. Nijer proyojon o sima sposhto bolun, songir kotha mon diye shunun, jor ba chap noy. Somossa barle poramorsho (counselling) neowa durbolota noy.":
+en?"A healthy relationship rests on consent, respect and open communication. State your needs and limits clearly, listen to your partner, and never use force or pressure. Seeking counselling when problems grow is not weakness.":
+"সুস্থ সম্পর্কের ভিত্তি সম্মতি, সম্মান আর খোলামেলা কথা। নিজের প্রয়োজন ও সীমা স্পষ্ট বলুন, সঙ্গীর কথা মন দিয়ে শুনুন, জোর বা চাপ নয়। সমস্যা বাড়লে পরামর্শ (counselling) নেওয়া দুর্বলতা নয়।";
+return bl?"Eta praptoboyoskoder bishoy — training mode-e ami tothyo-bhittik sadharon uttor dite pari, bistarito alochonar jonno /18+ likhe online 18+ mode chalu korun. Sekhane provider-der nijer niyome kichu uttor atkateo pare.":
+en?"This is an adult topic — in training mode I can give general factual information; for a fuller discussion write /18+ to switch on adult mode online. Providers there may still block some answers under their own rules.":
+"এটা প্রাপ্তবয়স্কদের বিষয় — ট্রেনিং মোডে আমি তথ্যভিত্তিক সাধারণ উত্তর দিতে পারি; বিস্তারিত আলোচনার জন্য /18+ লিখে অনলাইন 18+ মোড চালু করুন। সেখানে provider-দের নিজের নিয়মে কিছু উত্তর আটকাতেও পারে।";
 }
 // ---- health safety: never dosage ----
 function healthQA(n,lang,reg){
@@ -1499,6 +1550,7 @@ if(isIdentity(t))return IDENTITY;
 let m=null;
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n))return helpMenu(lang==="en"?"bn":lang,reg);
 const hq=healthQA(n,lang,reg);if(hq)return hq;
+const aq=adultQA(n,lang,reg);if(aq)return aq;
 const sr=selfRateQA(n,lang);if(sr)return sr;
 const ng=negationQA(n,lang,reg);if(ng)return ng;
 const dt=dateTimeQA(n,lang,reg);if(dt)return dt;
@@ -1751,6 +1803,16 @@ let m=s.match(/^\/t(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"training",rest:(m[1]||"").trim()};
 m=s.match(/^\/(?:api|online)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"online",rest:(m[1]||"").trim()};
+m=s.match(/^\/(?:18\+|18|adult)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+if(m)return{mode:"adult",rest:(m[1]||"").trim()};
+m=s.match(/^\/normal(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+if(m)return{mode:"normal",rest:(m[1]||"").trim()};
+// Owner's secret provider-pin (research): /ge /gm /gr /sa /mi /co /cf /or
+// latch this chat to only that provider; /all clears. Not in /help.
+m=s.match(/^\/(ge|gm|gr|sa|mi|co|cf|or)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+if(m)return{mode:"pin",pin:m[1].toLowerCase(),rest:(m[2]||"").trim()};
+m=s.match(/^\/all(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+if(m)return{mode:"all",rest:(m[1]||"").trim()};
 if(/^\/forget\s*$/i.test(s))return{mode:"forget",rest:""};
 return null;
 }
@@ -1807,7 +1869,7 @@ if(scored.length)return head+"\n"+scored.map(x=>"• "+x.sent.slice(0,400)).join
 const first=sentences.slice(0,4).join(" ").slice(0,900);
 return head+"\nপ্রশ্নের সঙ্গে সরাসরি মিল পেলাম না। ডকুমেন্টের শুরুটা:\n"+first;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS};}
 </script>
 <script>
 (function(){
@@ -1855,9 +1917,11 @@ function current(){return chats.find(c=>c.id===currentId)}
 function persist(){store.set("baral-chats",chats.filter(c=>c.msgs&&c.msgs.length).slice(0,50))}
 function setStatus(){
 const c=current();
-input.placeholder=(c&&c.trainingOnly)?"ট্রেনিং মোডে আছেন — /online লিখলে ফিরবেন":"বড়াল AI-কে কিছু জিজ্ঞাসা করুন…";
-if(c&&c.trainingOnly){statusText.textContent="ট্রেনিং মোড";statusEl.classList.remove("off")}
-else if(navigator.onLine){statusText.textContent="অনলাইন";statusEl.classList.remove("off")}
+input.placeholder=(c&&c.trainingOnly)?"ট্রেনিং মোডে আছেন — /online লিখলে ফিরবেন":(c&&c.adultMode)?"18+ মোডে আছেন — /normal লিখলে বন্ধ হবে":"বড়াল AI-কে কিছু জিজ্ঞাসা করুন…";
+const pinTag=(c&&c.providerPin)?" · "+c.providerPin[0].toUpperCase()+c.providerPin.slice(1):"";
+if(c&&c.trainingOnly){statusText.textContent="ট্রেনিং মোড"+(c.adultMode?" · 18+":"")+pinTag;statusEl.classList.remove("off")}
+else if(c&&c.adultMode){statusText.textContent="18+ মোড"+pinTag;statusEl.classList.remove("off")}
+else if(navigator.onLine){statusText.textContent="অনলাইন"+pinTag;statusEl.classList.remove("off")}
 else{statusText.textContent="অফলাইন";statusEl.classList.add("off")}
 }
 function renderRecent(){
@@ -1965,7 +2029,7 @@ function newChat(){
 const cur=current();
 if(cur&&!cur.msgs.length){renderChat();input.focus();return}
 chats=chats.filter(c=>c.msgs&&c.msgs.length);
-const c={id:Date.now()+"",title:"",msgs:[],trainingOnly:false};
+const c={id:Date.now()+"",title:"",msgs:[],trainingOnly:false,adultMode:false,providerPin:""};
 chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 }
 // captureSlots is defined with the brain (first script): newest stated
@@ -2002,23 +2066,24 @@ try{
 const ctrl=new AbortController();activeCtrl=ctrl;let timer=setTimeout(()=>ctrl.abort(),60000);
 const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),90000)};
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,stream:true}),signal:ctrl.signal});
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,stream:true,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl.signal});
 if(!r.ok)throw new Error("http "+r.status);
 const ctype=r.headers.get("content-type")||"";
 if(ctype.includes("application/json")||!r.body||!r.body.getReader){
 const data=await r.json();
 if(data.reply){if(onDelta)onDelta(data.reply);return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""}}
+if(c.providerPin&&data.error)return{reply:data.error,code:c.providerPin[0].toUpperCase()+c.providerPin.slice(1)};
 throw new Error("empty");
 }
 const reader=r.body.getReader(),decoder=new TextDecoder();
-let buf="",reply="",sawError=false,code="";
+let buf="",reply="",sawError=false,errorText="",code="";
 const handleLine=line=>{
 const t=line.trim();if(!t.startsWith("data:"))return;
 const payload=t.slice(5).trim();if(!payload||payload==="[DONE]")return;
 try{const j=JSON.parse(payload);
 if(j.reset){reply="";if(onDelta)onDelta("")}
 else if(j.delta){reply+=j.delta;bump();if(onDelta)onDelta(reply)}
-else if(j.error)sawError=true;
+else if(j.error){sawError=true;if(typeof j.error==="string"&&j.error!=="stream-error")errorText=j.error}
 if(j.code)code=j.code;}catch(e){}};
 for(;;){
 const{done,value}=await reader.read();
@@ -2027,6 +2092,7 @@ buf+=decoder.decode(value,{stream:true});
 let i;while((i=buf.indexOf("\n"))>=0){handleLine(buf.slice(0,i));buf=buf.slice(i+1)}}
 if(buf.trim())handleLine(buf);
 if(reply.trim())return{reply:reply.trim(),code};
+if(sawError&&c.providerPin&&errorText)return{reply:errorText,code:code||(c.providerPin[0].toUpperCase()+c.providerPin.slice(1))};
 if(sawError)throw new Error("stream-error");
 throw new Error("empty-stream");
 }finally{clearTimeout(timer)}
@@ -2035,9 +2101,10 @@ if(stopRequested)throw e;
 try{
 const ctrl2=new AbortController();activeCtrl=ctrl2;const timer2=setTimeout(()=>ctrl2.abort(),60000);
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary}),signal:ctrl2.signal});
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl2.signal});
 const data=await r.json();
 if(r.ok&&data.reply){if(onDelta)onDelta(data.reply);return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""}}
+if(c.providerPin&&data.error)return{reply:data.error,code:c.providerPin[0].toUpperCase()+c.providerPin.slice(1)};
 }finally{clearTimeout(timer2)}
 }catch(e2){if(stopRequested)throw e2}
 }
@@ -2050,10 +2117,32 @@ if(cmd&&cmd.mode==="forget"){
 forgetProfile();updateProfile();
 bubble(text,"user");bubble("ঠিক আছে, সংরক্ষিত নাম, প্রিয় রং, কোডসহ সব ব্যক্তিগত তথ্য মুছে দিলাম।","ai","Baral AI T 1.0");return;
 }
+if(cmd&&cmd.mode==="pin"&&!cmd.rest){
+c.providerPin=cmd.pin;c.trainingOnly=false;persist();setStatus();
+const pc=cmd.pin[0].toUpperCase()+cmd.pin.slice(1);
+bubble(text,"user");bubble("ঠিক আছে, এখন থেকে এই চ্যাটে শুধু "+pc+" সেবা থেকেই উত্তর আসবে। সব সেবায় ফিরতে /all লিখো।","ai","Baral AI 1.0 "+pc);return;
+}
+if(cmd&&cmd.mode==="all"&&!cmd.rest){
+c.providerPin="";persist();setStatus();
+bubble(text,"user");bubble("ঠিক আছে, এখন সব সেবাই চালু — যেটা সুবিধাজনক সেটাই উত্তর দেবে।","ai","Baral AI 1.0");return;
+}
 if(cmd&&cmd.mode==="online"&&!cmd.rest){
-c.trainingOnly=false;persist();setStatus();
+c.trainingOnly=false;c.adultMode=false;c.providerPin="";persist();setStatus();
 bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI T 1.0");return;
 }
+if(cmd&&cmd.mode==="adult"&&!cmd.rest){
+c.adultMode=true;c.trainingOnly=false;persist();setStatus();
+bubble(text,"user");bubble("ঠিক আছে, 18+ মোড চালু হলো। প্রাপ্তবয়স্কদের বিষয়ে জানা, বোঝা আর লেখালেখিতে খোলামেলাভাবে সাহায্য করব — আমার দিক থেকে বাড়তি বাধা নেই। তবে পেছনের সেবাগুলোর (provider) নিজস্ব নিয়মে কিছু উত্তর আটকাতে পারে; তখন অন্য সেবা দিয়ে চেষ্টা করব। শিশু জড়িত কোনো যৌন বিষয়ে কখনোই সাহায্য করব না। বন্ধ করতে /normal লিখো।","ai","Baral AI 1.0");return;
+}
+if(cmd&&cmd.mode==="normal"&&!cmd.rest){
+c.adultMode=false;c.trainingOnly=false;persist();setStatus();
+bubble(text,"user");bubble("ঠিক আছে, 18+ মোড বন্ধ হলো। এখন সাধারণ মোডে আছি।","ai","Baral AI T 1.0");return;
+}
+if(cmd&&cmd.mode==="adult"){c.adultMode=true;c.trainingOnly=false;persist();setStatus()}
+if(cmd&&cmd.mode==="normal"){c.adultMode=false;c.trainingOnly=false;persist();setStatus()}
+if(cmd&&cmd.mode==="pin"){c.providerPin=cmd.pin;c.trainingOnly=false;persist();setStatus()}
+if(cmd&&cmd.mode==="all"){c.providerPin="";persist();setStatus()}
+if(cmd&&cmd.mode==="online"&&cmd.rest){c.adultMode=false;c.providerPin="";persist();setStatus()}
 if(cmd&&cmd.mode==="training"&&!cmd.rest){
 c.trainingOnly=true;persist();setStatus();
 bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শুধু আমার ট্রেনিং থেকে উত্তর দেব। অনলাইনে ফিরতে /online লিখো।","ai","Baral AI T 1.0");return;

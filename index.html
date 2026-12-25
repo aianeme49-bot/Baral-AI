@@ -6,6 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <title>বড়াল AI — Baral AI 1.0</title>
 <link rel="icon" href="logo.jpg">
+<meta name="theme-color" content="#050d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="বড়াল AI">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap" rel="stylesheet">
@@ -130,7 +136,72 @@ main{position:relative}
 .wx-bar{height:6px;border-radius:99px;background:rgba(143,184,178,.22);margin-top:5px;overflow:hidden}
 .wx-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal2),var(--teal))}
 .wx-foot{margin-top:9px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-@media(max-width:520px){.wx-temp{font-size:32px}.wx-city{font-size:17px}.wx-table{font-size:14px}.wx-table td.wx-k{white-space:normal}}
+.wx-sec{margin-top:12px}
+.wx-sec-title{font-size:14.5px;font-weight:700;color:var(--teal);margin-bottom:7px}
+.wx-hours{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.wx-hour{flex:0 0 58px;scroll-snap-align:start;background:rgba(10,31,51,.55);border:1px solid rgba(45,212,191,.28);border-radius:12px;padding:7px 5px;text-align:center}
+.wx-hour .t{font-size:12.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.wx-hour .i{font-size:18px;line-height:1.35}
+.wx-hour .tp{font-size:14.5px;font-weight:800;color:var(--text);white-space:nowrap}
+.wx-hour .r{font-size:12px;color:#7dd3fc;font-weight:700;white-space:nowrap;margin-top:2px}
+.wx-hour .wx-bar{margin-top:4px}
+.wx-hour .p{font-size:10.5px;color:var(--muted);white-space:nowrap;margin-top:3px}
+.wx-days{display:flex;flex-direction:column}
+.wx-day{display:grid;grid-template-columns:76px 1fr auto 60px;gap:8px;align-items:center;padding:7px 2px;border-top:1px solid rgba(45,212,191,.18);font-size:14px}
+.wx-day .d{font-weight:700;color:var(--text);line-height:1.3}
+.wx-day .d small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+.wx-day .c{color:var(--muted);min-width:0;line-height:1.4}
+.wx-day .mm{font-weight:700;white-space:nowrap;color:var(--text)}
+.wx-day .mm small{color:var(--muted);font-weight:500}
+.wx-day .r{text-align:right;color:#7dd3fc;font-weight:700;white-space:nowrap;line-height:1.3}
+.wx-day .r small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.wx-choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.wx-choice{text-align:left;background:var(--panel2);border:1px solid rgba(45,212,191,.5);color:var(--text);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45;font-family:inherit;cursor:pointer}
+.wx-choice:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.wx-choice:disabled{opacity:.5;cursor:default}
+@media(max-width:520px){.wx-temp{font-size:32px}.wx-city{font-size:17px}.wx-table{font-size:14px}.wx-table td.wx-k{white-space:normal}.wx-day{grid-template-columns:62px 1fr auto 50px;font-size:13px;gap:6px}.wx-hour{flex-basis:54px}}
+
+/* ---- search / tools / privacy / voice / drop ---- */
+#chatSearch{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:11px;color:var(--text);font-size:14px;font-family:inherit;padding:9px 12px;outline:0}
+#chatSearch:focus{border-color:var(--teal2)}
+#chatSearch::placeholder{color:var(--muted)}
+.recent-item .rt{display:flex;flex-direction:column;min-width:0}
+.recent-item .rsnip{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-item mark,.msg mark{background:rgba(45,212,191,.35);color:var(--text);border-radius:3px;padding:0 1px}
+.side-tools{display:flex;gap:6px;flex-wrap:wrap}
+.side-tools button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 4px;font-size:12.5px;line-height:1.4;white-space:nowrap}
+.side-tools button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
+#storageMeter{font-size:12px;color:var(--muted);padding:0 6px;line-height:1.5}
+#storageMeter .sbar{height:5px;border-radius:99px;background:rgba(143,184,178,.2);overflow:hidden;margin-top:4px}
+#storageMeter .sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal));border-radius:99px}
+#mic{flex-shrink:0;width:42px;height:42px;border-radius:50%;border:1px solid rgba(45,212,191,.45);background:transparent;color:var(--teal);font-size:18px;line-height:1}
+#mic:hover{border-color:var(--teal)}
+#mic.listening{background:linear-gradient(135deg,#f59e0b,#d97706);color:#2a1602;border-color:#f59e0b;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.5)}50%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
+#attachBar.show{display:flex;flex-direction:column;gap:6px}
+.attach-chip .an{flex:1;min-width:0}
+.msg-actions{flex-wrap:wrap}
+.msg .edit-box{width:100%;background:var(--panel);border:1px solid #17455f;border-radius:10px;color:var(--text);font-size:15px;font-family:inherit;padding:9px 11px;outline:0;resize:vertical;min-height:64px}
+#privacyModal{position:fixed;inset:0;background:rgba(2,8,16,.72);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+#privacyModal.show{display:flex}
+.privacy-card{width:min(520px,100%);max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.45);border-radius:20px;padding:22px;box-shadow:0 0 50px rgba(45,212,191,.25)}
+.privacy-card h3{font-size:20px;color:var(--teal);margin-bottom:6px}
+.privacy-card p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.privacy-toggle{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;font-size:14.5px;line-height:1.55;cursor:pointer}
+.privacy-toggle input{width:19px;height:19px;margin-top:2px;accent-color:var(--teal2);flex-shrink:0}
+.privacy-toggle small{display:block;color:var(--muted);font-size:12.5px}
+.mem-row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 11px;margin-bottom:6px;font-size:14px;line-height:1.5}
+.mem-row .mk{color:var(--teal);font-weight:700;flex-shrink:0}
+.mem-row .mv{flex:1;min-width:0;word-break:break-word}
+.mem-row button{flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:2px 9px;font-size:12.5px}
+.mem-row button:hover{color:#fca5a5;border-color:#fca5a5}
+.mem-empty{color:var(--muted);font-size:14px;padding:6px 2px 12px}
+.privacy-actions{display:flex;gap:10px;margin-top:16px}
+.privacy-actions button{flex:1;border-radius:14px;padding:12px;font-size:15px;font-weight:700}
+#privacyClose{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;border:0}
+#privacyForgetAll{background:transparent;color:#fca5a5;border:1px solid rgba(248,113,113,.5)}
+#dropOverlay{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,13,24,.82);border:3px dashed rgba(45,212,191,.7);border-radius:18px;color:var(--teal);font-size:20px;font-weight:700;text-align:center;padding:20px;pointer-events:none}
+#dropOverlay.show{display:flex}
 @media(max-width:820px){
 #sidebar{position:fixed;top:0;bottom:0;left:0;transform:translateX(-105%);transition:transform .25s ease}
 #sidebar.open{transform:none;box-shadow:30px 0 60px rgba(0,0,0,.6)}
@@ -154,8 +225,16 @@ header{padding:10px 12px}
 <aside id="sidebar">
 <div class="brand"><img src="logo.jpg" alt="বড়াল AI"><div><b>বড়াল AI</b><span>Baral AI 1.0</span></div></div>
 <button id="newChat">+ নতুন চ্যাট</button>
+<input id="chatSearch" type="search" placeholder="🔍 চ্যাট খুঁজুন…" aria-label="চ্যাট খুঁজুন" autocomplete="off">
 <div class="side-label">সাম্প্রতিক আলোচনা</div>
 <div id="recent"></div>
+<div class="side-tools">
+<button id="privacyBtn" type="button" title="মনে রাখা তথ্য ও গোপনীয়তা">🔒 গোপনীয়তা</button>
+<button id="exportBtn" type="button" title="সব চ্যাট JSON ফাইলে নামান">⬇ এক্সপোর্ট</button>
+<button id="importBtn" type="button" title="JSON ফাইল থেকে চ্যাট আনুন">⬆ ইমপোর্ট</button>
+<input id="importInput" type="file" accept=".json,application/json" hidden>
+</div>
+<div id="storageMeter" aria-live="polite"></div>
 <div class="profile" id="profileCard" title="নাম বদলাতে চাপ দিন" role="button" tabindex="0" aria-label="প্রোফাইল নাম বদলান"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span>Baral AI 1.0</span></div></div>
 </aside>
 <div id="scrim"></div>
@@ -167,13 +246,15 @@ header{padding:10px 12px}
 <span class="pill">Baral AI 1.0</span>
 <div id="status" aria-live="polite"><i></i><span id="statusText">অনলাইন</span></div>
 </header>
+<div id="dropOverlay">📎 ফাইল ছেড়ে দিন — PDF, TXT, MD, DOCX</div>
 <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
 <div id="composerWrap">
 <div id="attachBar"></div>
 <form id="form">
 <button id="attach" type="button" aria-label="ডকুমেন্ট যোগ করুন" title="ডকুমেন্ট যোগ করুন (PDF, TXT, MD, DOCX)">📎</button>
-<input id="fileInput" type="file" accept=".pdf,.txt,.md,.markdown,.docx,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<input id="fileInput" type="file" multiple accept=".pdf,.txt,.md,.markdown,.docx,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <textarea id="input" rows="1" maxlength="30000" placeholder="বড়াল AI-কে কিছু জিজ্ঞাসা করুন…" autocomplete="off" aria-label="বার্তা লিখুন"></textarea>
+<button id="mic" type="button" aria-label="কণ্ঠে বলুন" title="কণ্ঠে বলুন (বাংলা)">🎙️</button>
 <button id="send" type="submit" aria-label="পাঠাও">➤</button>
 </form>
 </div>
@@ -187,6 +268,18 @@ header{padding:10px 12px}
 <div class="name-actions">
 <button id="nameSkip" type="button">পরে বলব</button>
 <button id="nameSave" type="button">সংরক্ষণ</button>
+</div>
+</div>
+</div>
+<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+<div class="privacy-card">
+<h3 id="privacyTitle">🔒 গোপনীয়তা ও মনে রাখা তথ্য</h3>
+<p>নিচের তথ্যগুলো শুধু এই ব্রাউজারেই সংরক্ষিত আছে। যেকোনোটা আলাদা করে মুছতে পারবেন।</p>
+<label class="privacy-toggle"><input type="checkbox" id="noSecretToggle"><span>কোড / গোপন তথ্য API-তে পাঠাবেন না<small>চালু থাকলে মনে-রাখা কোড, পাসওয়ার্ড বা গোপন তথ্য অনলাইন উত্তরের সঙ্গে পাঠানো হবে না। তবে চ্যাটে নিজে যা লিখবেন, তা উত্তরের জন্য যাবেই।</small></span></label>
+<div id="memList"></div>
+<div class="privacy-actions">
+<button id="privacyForgetAll" type="button">সব মনে-রাখা মুছুন</button>
+<button id="privacyClose" type="button">বন্ধ করুন</button>
 </div>
 </div>
 </div>
@@ -1785,9 +1878,116 @@ return "🌡️";
 const WX_COND_EN={0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Dense fog",51:"Light drizzle",53:"Drizzle",55:"Dense drizzle",56:"Freezing drizzle",57:"Dense freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light rain showers",81:"Rain showers",82:"Violent rain showers",85:"Light snow showers",86:"Snow showers",95:"Thunderstorm with rain",96:"Thunderstorm with hail",99:"Severe thunderstorm with hail"};
 const WX_COND_BL={0:"Porishkar akash",1:"Pray porishkar akash",2:"Angshik meghola",3:"Meghola",45:"Kuasha",48:"Ghono kuasha",51:"Halka guri guri brishti",53:"Guri guri brishti",55:"Ghono guri guri brishti",56:"Him guri brishti",57:"Ghono him guri brishti",61:"Halka brishti",63:"Brishti",65:"Bhari brishti",66:"Him brishti",67:"Bhari him brishti",71:"Halka tusharpat",73:"Tusharpat",75:"Bhari tusharpat",77:"Tushar dana",80:"Halka brishtir jhapta",81:"Brishtir jhapta",82:"Probol brishtir jhapta",85:"Halka tushar jhapta",86:"Tushar jhapta",95:"Bojroshoho brishti",96:"Shilashoho bojrobrishti",99:"Probol shilashoho bojrobrishti"};
 function wxLabels(lang){
-if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow",grid:"Grid forecast for this place and surroundings — no sensor in the village itself",fbUpazila:(req,city)=>req+" village was not found directly — showing nearby "+city+" upazila weather",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazila":" village")+" was not found directly — showing nearby "+city+" district centre weather"};
-if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal",grid:"Ei gram o ashpash er grid purbabhash onujayi — grame alada sensor nei",fbUpazila:(req,city)=>req+" gramti sorasori pawa jayni — kachher "+city+" upazelar abhawa dekhano hocche",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazelati":" gramti")+" sorasori pawa jayni — kachher "+city+" jelar kendrer abhawa dekhano hocche"};
-return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল",grid:"এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী — গ্রামে আলাদা সেন্সর নেই",fbUpazila:(req,city)=>req+" গ্রামটি সরাসরি পাওয়া যায়নি — কাছের "+city+" উপজেলার আবহাওয়া দেখানো হচ্ছে",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" উপজেলাটি":" গ্রামটি")+" সরাসরি পাওয়া যায়নি — কাছের "+city+" জেলার কেন্দ্রের আবহাওয়া দেখানো হচ্ছে"};
+if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",hourly:"Next 12 hours — rain timing",daily:"7-day outlook",rain:"Rain",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow",grid:"Grid forecast for this place and surroundings — no sensor in the village itself",fbUpazila:(req,city)=>req+" village was not found directly — showing nearby "+city+" upazila weather",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazila":" village")+" was not found directly — showing nearby "+city+" district centre weather"};
+if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",hourly:"Porer 12 ghonta — brishtir somoy",daily:"7 diner purbabhash",rain:"Brishti",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal",grid:"Ei gram o ashpash er grid purbabhash onujayi — grame alada sensor nei",fbUpazila:(req,city)=>req+" gramti sorasori pawa jayni — kachher "+city+" upazelar abhawa dekhano hocche",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazelati":" gramti")+" sorasori pawa jayni — kachher "+city+" jelar kendrer abhawa dekhano hocche"};
+return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",hourly:"আগামী ১২ ঘণ্টা — বৃষ্টির সময়",daily:"আগামী ৭ দিনের পূর্বাভাস",rain:"বৃষ্টি",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল",grid:"এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী — গ্রামে আলাদা সেন্সর নেই",fbUpazila:(req,city)=>req+" গ্রামটি সরাসরি পাওয়া যায়নি — কাছের "+city+" উপজেলার আবহাওয়া দেখানো হচ্ছে",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" উপজেলাটি":" গ্রামটি")+" সরাসরি পাওয়া যায়নি — কাছের "+city+" জেলার কেন্দ্রের আবহাওয়া দেখানো হচ্ছে"};
+}
+
+const WX_COND_BN={0:"পরিষ্কার আকাশ",1:"প্রায় পরিষ্কার আকাশ",2:"আংশিক মেঘলা",3:"মেঘলা",45:"কুয়াশা",48:"ঘন কুয়াশা",51:"হালকা গুঁড়ি গুঁড়ি বৃষ্টি",53:"গুঁড়ি গুঁড়ি বৃষ্টি",55:"ঘন গুঁড়ি গুঁড়ি বৃষ্টি",56:"হিম গুঁড়ি বৃষ্টি",57:"ঘন হিম গুঁড়ি বৃষ্টি",61:"হালকা বৃষ্টি",63:"বৃষ্টি",65:"ভারী বৃষ্টি",66:"হিম বৃষ্টি",67:"ভারী হিম বৃষ্টি",71:"হালকা তুষারপাত",73:"তুষারপাত",75:"ভারী তুষারপাত",77:"তুষার দানা",80:"হালকা বৃষ্টির ঝাপটা",81:"বৃষ্টির ঝাপটা",82:"প্রবল বৃষ্টির ঝাপটা",85:"হালকা তুষার ঝাপটা",86:"তুষার ঝাপটা",95:"বজ্রসহ বৃষ্টি",96:"শিলাসহ বজ্রবৃষ্টি",99:"প্রবল শিলাসহ বজ্রবৃষ্টি"};
+function wxCondition(lang,code,fallback){
+if(lang==="en")return WX_COND_EN[code]||fallback||"Sky condition unknown";
+if(lang==="banglish")return WX_COND_BL[code]||fallback||"Akash er obostha jana jayni";
+return fallback||WX_COND_BN[code]||"আকাশের অবস্থা জানা যায়নি";
+}
+function wxNumOrNull(v){if(v==null||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null}
+function wxClampPct(v){const n=wxNumOrNull(v);return n==null?null:Math.max(0,Math.min(100,Math.round(n)))}
+// Normalise backend hourly[] (next 12h) into render-ready rows.
+function wxHourly(d,lang){
+const arr=d&&Array.isArray(d.hourly)?d.hourly:[];
+return arr.slice(0,12).map(h=>{
+if(!h||typeof h!=="object")return null;
+const m=String(h.time||"").match(/(?:T|^)(\d{2}):(\d{2})/);
+if(!m)return null;
+const temp=wxNumOrNull(h.temperature),precip=wxNumOrNull(h.precipitation);
+return{time:m[1]+":"+m[2],hour:Number(m[1]),
+temp:temp==null?null:Math.round(temp),rainChance:wxClampPct(h.rainChance),
+precipitation:precip==null?null:Math.round(precip*10)/10,
+weatherCode:h.weatherCode,condition:wxCondition(lang,h.weatherCode,h.condition),
+icon:weatherIcon(h.weatherCode,Number(m[1])>=6&&Number(m[1])<18)};
+}).filter(Boolean);
+}
+// Normalise backend daily[] (7 days) into render-ready rows. Weekday is
+// taken from the date at UTC noon so timezone never shifts the day.
+function wxDaily(d,lang){
+const arr=d&&Array.isArray(d.daily)?d.daily:[];
+const curDate=String((d&&d.current&&d.current.time)||"").slice(0,10);
+const WD={bn:["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"],
+en:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+banglish:["Robibar","Shombar","Mongolbar","Budhbar","Brihoshpotibar","Shukrobar","Shonibar"]};
+const rel=lang==="en"?["Today","Tomorrow"]:lang==="banglish"?["Aj","Agamikal"]:["আজ","আগামীকাল"];
+return arr.slice(0,7).map(day=>{
+if(!day||typeof day!=="object")return null;
+const m=String(day.date||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(!m)return null;
+const dt=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),12));
+const cm=curDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+const diff=cm?Math.round((Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]))-Date.UTC(Number(cm[1]),Number(cm[2])-1,Number(cm[3])))/86400000):null;
+const max=wxNumOrNull(day.maxTemp),min=wxNumOrNull(day.minTemp),precip=wxNumOrNull(day.precipitationSum);
+return{date:day.date,dateLabel:m[3]+"/"+m[2],
+dayLabel:(diff===0||diff===1)?rel[diff]:(WD[lang]||WD.bn)[dt.getUTCDay()],
+condition:wxCondition(lang,day.weatherCode,day.condition),weatherCode:day.weatherCode,
+icon:weatherIcon(day.weatherCode,true),
+maxTemp:max==null?null:Math.round(max),minTemp:min==null?null:Math.round(min),
+rainChance:wxClampPct(day.rainChance),
+precipitationSum:precip==null?null:Math.round(precip*10)/10};
+}).filter(Boolean);
+}
+// Sanitise backend alternatives[] (ambiguous place choices). Never trust
+// the payload: strings capped, coordinates range-checked, dupes dropped.
+function wxAlternatives(data){
+const arr=data&&Array.isArray(data.alternatives)?data.alternatives:[];
+const str=v=>typeof v==="string"?v.trim().slice(0,80):"";
+const seen=new Set(),out=[];
+for(const a of arr){
+if(!a||typeof a!=="object"||out.length>=8)continue;
+const alt={name:str(a.name),nameBn:str(a.nameBn),district:str(a.district),districtBn:str(a.districtBn),
+upazila:str(a.upazila),upazilaBn:str(a.upazilaBn),division:str(a.division),country:str(a.country),label:str(a.label)};
+const lat=wxNumOrNull(a.lat),lon=wxNumOrNull(a.lon);
+alt.lat=lat!=null&&lat>=-90&&lat<=90?lat:null;
+alt.lon=lon!=null&&lon>=-180&&lon<=180?lon:null;
+if(!alt.label){
+const parts=[];for(const part of[alt.nameBn||alt.name,alt.upazilaBn||alt.upazila,alt.districtBn||alt.district,alt.division,alt.country])
+if(part&&!parts.includes(part))parts.push(part);
+alt.label=parts.join(", ").slice(0,160);
+}
+if(!alt.label||(!alt.name&&!alt.nameBn))continue;
+const key=alt.label+"|"+alt.lat+"|"+alt.lon;
+if(seen.has(key))continue;
+seen.add(key);out.push(alt);
+}
+return out;
+}
+// Re-query for a chosen alternative: village + upazila + district go in
+// the free-text q (the known /api/weather interface) and as explicit
+// params (incl. exact coordinates when the backend gave them).
+function weatherChoiceQuery(alt,lang){
+const a=alt||{};
+const village=a.nameBn||a.name||"",upazila=a.upazilaBn||a.upazila||"",district=a.districtBn||a.district||"";
+const parts=[];for(const part of[village,upazila,district])if(part&&!parts.includes(part))parts.push(part);
+const q=parts.join(", ")+(lang==="en"?" weather":lang==="banglish"?" abhawa":" আবহাওয়া");
+const params={q};
+if(a.name||village)params.village=a.name||village;
+if(a.name||village)params.city=a.name||village;
+if(a.upazila||upazila)params.upazila=a.upazila||upazila;
+if(a.district||district)params.district=a.district||district;
+if(a.lat!=null)params.lat=String(a.lat);
+if(a.lon!=null)params.lon=String(a.lon);
+return{q,params};
+}
+function weatherChoiceReply(alts,lang,reg){
+if(lang==="en")return "I found more than one place that could match, and I won't guess. Which one do you mean? Tap it below and I'll give its weather.";
+if(lang==="banglish")return "Ekadhik jayga mile geche, andaje bolbo na. Konta bujhiyechen? Niche chap din, sekhankar abhawa bole debo.";
+return "একাধিক জায়গা মিলে গেছে, আন্দাজে বলব না। কোনটি বুঝিয়েছেন? নিচে সেটিতে চাপ "+(reg==="apni"?"দিন":reg==="tui"?"দে":"দাও")+", সেখানকার আবহাওয়া বলে দেব।";
+}
+function weatherPlaceNotFoundLine(lang,reg){
+if(lang==="en")return "I couldn't find that village, and I won't make it up. Tell me its district or upazila and I'll give its weather.";
+if(lang==="banglish")return "Oi gramta khuje pelam na, baniye bolbo na. Kon jela ba upazelay bolle sekhankar abhawa bole debo.";
+return "ওই গ্রামটা খুঁজে পেলাম না, বানিয়ে বলব না। কোন জেলা বা উপজেলায় সেটা বললে সেখানকার আবহাওয়া বলে দেব।";
+}
+function weatherFetchErrorLine(lang,reg){
+if(lang==="en")return "I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.";
+if(lang==="banglish")return "Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.";
+return "এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+"।";
 }
 function wxData(d,opts){
 const{lang,asksRain,cityBn}=opts||{};
@@ -1812,6 +2012,9 @@ rainTomorrow:tomorrow.rainChance==null?null:Math.round(tomorrow.rainChance),
 maxToday:round(today.maxTemp),minToday:round(today.minTemp),
 maxTomorrow:round(tomorrow.maxTemp),minTomorrow:round(tomorrow.minTemp),
 time:timeM?timeM[1]+":"+timeM[2]:"",num,L:wxLabels(lang),placeLine:placeParts.join(", "),sourceLevel:d.source_level||"",requestedPlace:res.requestedPlace||"",requestedKind:res.requestedKind||"village",
+hourly:wxHourly(d,lang),daily:wxDaily(d,lang),
+tempUnit:(d.units&&typeof d.units.temperature==="string"&&/°|^[CF]$/.test(d.units.temperature)&&d.units.temperature.length<=8)?d.units.temperature:"°C",
+precipUnit:(d.units&&typeof (d.units.precipitation||d.units.precipitationSum)==="string"&&/^(mm|cm|in|inch)$/i.test(d.units.precipitation||d.units.precipitationSum))?(d.units.precipitation||d.units.precipitationSum):"mm",
 warning:(res.requestedPlace&&(d.source_level==="upazila_fallback"||d.source_level==="district_default"))?(d.source_level==="upazila_fallback"?wxLabels(lang).fbUpazila(res.requestedPlace,city):wxLabels(lang).fbDistrict(res.requestedPlace,city,res.requestedKind||"village")):"",
 showGrid:d.source_level==="exact_village"||d.source_level==="upazila_fallback"||(d.source_level==="district_default"&&!!res.requestedPlace)};
 }
@@ -1828,13 +2031,23 @@ if(w.placeLine)lines.push("📍 "+w.placeLine);
 if(w.warning)lines.push("ℹ️ "+w.warning+(w.bn?"।":"."));
 if(w.asksRain&&w.rainToday!=null)lines.push("🌧️ "+L.rainToday+": "+num(w.rainToday)+"% — "+L.rainVerdict(w.rainToday)+(w.bn?"।":"."));
 lines.push("☁️ "+L.sky+": "+w.condition);
-lines.push("🌡️ "+L.temp+": "+num(w.temp)+"°C"+(w.feels!=null?" ("+L.feels+": "+num(w.feels)+"°C)":""));
+lines.push("🌡️ "+L.temp+": "+num(w.temp)+w.tempUnit+(w.feels!=null?" ("+L.feels+": "+num(w.feels)+w.tempUnit+")":""));
 if(w.humidity!=null)lines.push("💧 "+L.humidity+": "+num(w.humidity)+"% ("+h.hum+")");
 if(w.wind!=null)lines.push("💨 "+L.wind+": "+num(w.wind)+" "+L.kmh+" ("+h.wind+")");
 if(!w.asksRain&&w.rainToday!=null)lines.push("🌧️ "+L.rainToday+": "+num(w.rainToday)+"% — "+L.rainVerdict(w.rainToday));
-if(w.rainTomorrow!=null)lines.push("☔ "+L.rainTomorrow+": "+num(w.rainTomorrow)+"% — "+L.rainVerdict(w.rainTomorrow));
-if(w.maxToday!=null||w.minToday!=null)lines.push("🔺🔻 "+L.maxMinToday+": "+num(w.maxToday)+"°C / "+num(w.minToday)+"°C");
-if(w.maxTomorrow!=null||w.minTomorrow!=null)lines.push("📅 "+L.maxMinTomorrow+": "+num(w.maxTomorrow)+"°C / "+num(w.minTomorrow)+"°C");
+if(w.daily.length<=1&&w.rainTomorrow!=null)lines.push("☔ "+L.rainTomorrow+": "+num(w.rainTomorrow)+"% — "+L.rainVerdict(w.rainTomorrow));
+if(w.maxToday!=null||w.minToday!=null)lines.push("🔺🔻 "+L.maxMinToday+": "+num(w.maxToday)+w.tempUnit+" / "+num(w.minToday)+w.tempUnit);
+if(w.daily.length<=1&&(w.maxTomorrow!=null||w.minTomorrow!=null))lines.push("📅 "+L.maxMinTomorrow+": "+num(w.maxTomorrow)+w.tempUnit+" / "+num(w.minTomorrow)+w.tempUnit);
+if(w.hourly.length){
+lines.push("🕐 "+L.hourly+":");
+for(let i=0;i<w.hourly.length;i+=6)
+lines.push("  "+w.hourly.slice(i,i+6).map(h=>num(h.time)+" "+h.icon+" "+num(h.temp)+"° 💧"+num(h.rainChance)+"%").join(" · "));
+}
+if(w.daily.length){
+lines.push("📅 "+L.daily+":");
+for(const day of w.daily)
+lines.push("  "+day.dayLabel+" "+num(day.dateLabel)+" — "+day.icon+" "+day.condition+", "+num(day.maxTemp)+"°/"+num(day.minTemp)+"°, "+L.rain+" 💧"+num(day.rainChance)+"%"+(day.precipitationSum>0?" ("+num(day.precipitationSum)+" "+w.precipUnit+")":""));
+}
 if(w.time)lines.push("🕐 "+L.updated+": "+num(w.time)+" ("+L.localTime+")");
 if(w.showGrid)lines.push("ℹ️ "+L.grid+(w.bn?"।":"."));
 return lines.join("\n");
@@ -1846,19 +2059,31 @@ const bar=v=>v==null?"":'<div class="wx-bar"><i style="width:'+Math.max(0,Math.m
 const row=(icon,label,value,sub,barVal)=>'<tr><td class="wx-k">'+icon+" "+wxEsc(label)+'</td><td class="wx-v">'+value+(sub?"<small>"+wxEsc(sub)+"</small>":"")+bar(barVal)+"</td></tr>";
 let rows="";
 rows+=row("☁️",L.sky,wxEsc(w.condition));
-if(w.feels!=null)rows+=row("🌡️",L.feels,num(w.feels)+"°C");
+if(w.feels!=null)rows+=row("🌡️",L.feels,num(w.feels)+wxEsc(w.tempUnit));
 if(w.humidity!=null)rows+=row("💧",L.humidity,num(w.humidity)+"%",h.hum,w.humidity);
 if(w.wind!=null)rows+=row("💨",L.wind,num(w.wind)+" "+wxEsc(L.kmh),h.wind);
 if(w.rainToday!=null)rows+=row("🌧️",L.rainToday,num(w.rainToday)+"%",L.rainVerdict(w.rainToday),w.rainToday);
-if(w.rainTomorrow!=null)rows+=row("☔",L.rainTomorrow,num(w.rainTomorrow)+"%",L.rainVerdict(w.rainTomorrow),w.rainTomorrow);
-if(w.maxToday!=null||w.minToday!=null)rows+=row("🔺🔻",L.maxMinToday,num(w.maxToday)+"°C / "+num(w.minToday)+"°C");
-if(w.maxTomorrow!=null||w.minTomorrow!=null)rows+=row("📅",L.maxMinTomorrow,num(w.maxTomorrow)+"°C / "+num(w.minTomorrow)+"°C");
+if(w.daily.length<=1&&w.rainTomorrow!=null)rows+=row("☔",L.rainTomorrow,num(w.rainTomorrow)+"%",L.rainVerdict(w.rainTomorrow),w.rainTomorrow);
+if(w.maxToday!=null||w.minToday!=null)rows+=row("🔺🔻",L.maxMinToday,num(w.maxToday)+wxEsc(w.tempUnit)+" / "+num(w.minToday)+wxEsc(w.tempUnit));
+if(w.daily.length<=1&&(w.maxTomorrow!=null||w.minTomorrow!=null))rows+=row("📅",L.maxMinTomorrow,num(w.maxTomorrow)+wxEsc(w.tempUnit)+" / "+num(w.minTomorrow)+wxEsc(w.tempUnit));
 const country=w.country?(w.bn&&w.country==="Bangladesh"?"বাংলাদেশ":w.country):"";
 let html='<div class="wx-card" role="table" aria-label="'+wxEsc(w.city+" "+L.now)+'">';
 html+='<div class="wx-head"><div><div class="wx-city">📍 '+wxEsc(w.city)+'</div><div class="wx-cond">'+w.icon+" "+wxEsc(w.condition)+'</div>'+(w.placeLine?'<div class="wx-country">'+wxEsc(w.placeLine)+"</div>":(country?'<div class="wx-country">'+wxEsc(country)+"</div>":""))+'</div>';
-html+='<div class="wx-big"><div class="wx-temp">'+num(w.temp)+'°C</div>'+(w.feels!=null?'<div class="wx-feels">'+wxEsc(L.feels)+": "+num(w.feels)+"°C</div>":"")+"</div></div>";
+html+='<div class="wx-big"><div class="wx-temp">'+num(w.temp)+wxEsc(w.tempUnit)+'</div>'+(w.feels!=null?'<div class="wx-feels">'+wxEsc(L.feels)+": "+num(w.feels)+wxEsc(w.tempUnit)+"</div>":"")+"</div></div>";
 if(w.asksRain&&w.rainToday!=null)html+='<div class="wx-lead">🌧️ '+wxEsc(L.rainToday)+": <b>"+num(w.rainToday)+"%</b> — "+wxEsc(L.rainVerdict(w.rainToday))+(w.bn?"।":".")+"</div>";
 html+='<table class="wx-table">'+rows+"</table>";
+if(w.hourly.length){
+html+='<div class="wx-sec"><div class="wx-sec-title">🕐 '+wxEsc(L.hourly)+'</div><div class="wx-hours" role="list" aria-label="'+wxEsc(L.hourly)+'">';
+for(const h of w.hourly)
+html+='<div class="wx-hour" role="listitem" title="'+wxEsc(h.condition)+'"><div class="t">'+num(h.time)+'</div><div class="i">'+h.icon+'</div><div class="tp">'+num(h.temp)+'°</div><div class="r">💧'+num(h.rainChance)+'%</div>'+bar(h.rainChance)+(h.precipitation>0?'<div class="p">'+num(h.precipitation)+" "+wxEsc(w.precipUnit)+"</div>":"")+"</div>";
+html+="</div></div>";
+}
+if(w.daily.length){
+html+='<div class="wx-sec"><div class="wx-sec-title">📅 '+wxEsc(L.daily)+'</div><div class="wx-days" role="list" aria-label="'+wxEsc(L.daily)+'">';
+for(const day of w.daily)
+html+='<div class="wx-day" role="listitem"><div class="d">'+wxEsc(day.dayLabel)+"<small>"+num(day.dateLabel)+'</small></div><div class="c">'+day.icon+" "+wxEsc(day.condition)+'</div><div class="mm">'+num(day.maxTemp)+'°<small> / '+num(day.minTemp)+'°</small></div><div class="r">💧'+num(day.rainChance)+"%"+(day.precipitationSum>0?"<small>"+num(day.precipitationSum)+" "+wxEsc(w.precipUnit)+"</small>":"")+"</div></div>";
+html+="</div></div>";
+}
 if(w.warning)html+='<div class="wx-lead">ℹ️ '+wxEsc(w.warning)+(w.bn?"।":".")+"</div>";
 html+='<div class="wx-foot"><span>'+(w.time?"🕐 "+wxEsc(L.updated)+": "+num(w.time)+" ("+wxEsc(L.localTime)+")":"")+'</span><span>Open-Meteo</span></div>';
 if(w.showGrid)html+='<div class="wx-foot"><span>ℹ️ '+wxEsc(L.grid)+"</span></div>";
@@ -1941,26 +2166,84 @@ if(scored.length)return head+"\n"+scored.map(x=>"• "+x.sent.slice(0,400)).join
 const first=sentences.slice(0,4).join(" ").slice(0,900);
 return head+"\nপ্রশ্নের সঙ্গে সরাসরি মিল পেলাম না। ডকুমেন্টের শুরুটা:\n"+first;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS};}
+
+// ---- privacy / export-import / storage helpers (pure) ----
+// A remembered entry counts as secret-like when its key names a code /
+// password / token, or its value states one ("গোপন কোড 1234" etc.).
+function isSecretMemoryEntry(key,value){
+const k=String(key||""),v=String(value||"");
+if(/(code|secret|password|passwd|pin|token|otp|গোপন|কোড|পাসওয়ার্ড|পিন)/i.test(k))return true;
+return /(গোপন\s*(কোড|তথ্য|নম্বর)|secret\s*code|password|পাসওয়ার্ড|কোড\s*[:=])/i.test(v);
+}
+// Rough localStorage footprint: UTF-16, 2 bytes per char, key + value.
+function storageBytesEstimate(entries){
+let total=0;
+for(const e of entries||[])total+=(String(e[0]).length+String(e[1]).length)*2;
+return total;
+}
+// Sanitise one chat object (stored or imported) into the safe shape the
+// UI uses; returns null for anything unusable. Never trusts the input.
+function sanitizeChat(c){
+if(!c||typeof c!=="object"||!Array.isArray(c.msgs))return null;
+const msgs=c.msgs.filter(m=>m&&typeof m==="object"&&(m.role==="user"||m.role==="ai")&&typeof m.content==="string")
+.slice(0,2000)
+.map(m=>({role:m.role,content:m.content.slice(0,100000),training:!!m.training,source:m.source==="api"?"api":m.source==="training"?"training":undefined,
+code:typeof m.code==="string"&&/^(Ge|Gm|Gr|Sa|Mi|Co|Cf|Or)$/.test(m.code)?m.code:"",
+docName:typeof m.docName==="string"?m.docName.slice(0,160):undefined,
+docText:typeof m.docText==="string"?m.docText.slice(0,30000):undefined,docTruncated:!!m.docTruncated,
+weather:(()=>{try{return (m.weather&&typeof m.weather==="object"&&m.weather.data&&JSON.stringify(m.weather).length<40000)?m.weather:undefined}catch(e){return undefined}})(),
+weatherChoice:(()=>{try{const wc=m.weatherChoice;if(!wc||typeof wc!=="object")return undefined;const alts=wxAlternatives(wc);if(!alts.length)return undefined;return{alternatives:alts,lang:["bn","en","banglish"].includes(wc.lang)?wc.lang:"bn",reg:["apni","tumi","tui"].includes(wc.reg)?wc.reg:"apni",asksRain:!!wc.asksRain}}catch(e){return undefined}})(),
+ts:Number(m.ts)||0}));
+return{id:String(c.id||Date.now()+Math.random()).slice(0,80),title:typeof c.title==="string"?c.title.slice(0,60):"",msgs,
+trainingOnly:!!c.trainingOnly,adultMode:!!c.adultMode,
+providerPin:["ge","gm","gr","sa","mi","co","cf","or"].includes(c.providerPin)?c.providerPin:""};
+}
+function sanitizeChats(arr){
+if(!Array.isArray(arr))return[];
+return arr.slice(0,100).map(sanitizeChat).filter(Boolean);
+}
+// Validate an imported export file: {app,version,chats:[...]} or a bare
+// chats array. Returns sanitised non-empty chats, or null if invalid.
+function validateChatExport(obj){
+const arr=Array.isArray(obj)?obj:(obj&&typeof obj==="object"&&Array.isArray(obj.chats)?obj.chats:null);
+if(!arr)return null;
+const chats=sanitizeChats(arr).filter(c=>c.msgs.length);
+return chats.length?chats:null;
+}
+// Merge imported chats into existing ones without losing either side:
+// identical id + identical content is a duplicate (skipped); a clashing
+// id with different content keeps both under a fresh id. Cap 50 total.
+function mergeChats(existing,imported){
+const out=(existing||[]).slice();
+const byId=new Map(out.map(c=>[c.id,c]));
+let added=0,skipped=0;
+for(const c of imported||[]){
+const clash=byId.get(c.id);
+if(clash&&JSON.stringify(clash.msgs)===JSON.stringify(c.msgs)){skipped++;continue}
+const copy=clash?Object.assign({},c,{id:c.id+"-imp"+Date.now()+"-"+added}):c;
+out.unshift(copy);byId.set(copy.id,copy);added++;
+}
+return{chats:out.slice(0,50),added,skipped};
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats};}
 </script>
 <script>
 (function(){
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 const chatEl=$("chat"),inner=$("chatInner"),input=$("input"),sendBtn=$("send"),statusEl=$("status"),statusText=$("statusText");
-let chats=store.get("baral-chats",[]),currentId=null;
-if(!Array.isArray(chats))chats=[];
-chats=chats.filter(c=>c&&typeof c==="object"&&Array.isArray(c.msgs)).map(c=>({
-id:String(c.id||Date.now()+Math.random()),title:typeof c.title==="string"?c.title.slice(0,60):"",
-msgs:c.msgs.filter(m=>m&&typeof m==="object"&&(m.role==="user"||m.role==="ai")&&typeof m.content==="string")
-.map(m=>({role:m.role,content:m.content.slice(0,100000),training:!!m.training,source:m.source==="api"?"api":m.source==="training"?"training":undefined,
-code:typeof m.code==="string"&&/^(Ge|Gm|Gr|Sa|Mi|Co|Cf|Or)$/.test(m.code)?m.code:"",
-docName:typeof m.docName==="string"?m.docName.slice(0,160):undefined,
-docText:typeof m.docText==="string"?m.docText.slice(0,30000):undefined,docTruncated:!!m.docTruncated,
-weather:(m.weather&&typeof m.weather==="object"&&m.weather.data&&JSON.stringify(m.weather).length<20000)?m.weather:undefined,ts:Number(m.ts)||0})),
-trainingOnly:!!c.trainingOnly,adultMode:!!c.adultMode,
-providerPin:["ge","gm","gr","sa","mi","co","cf","or"].includes(c.providerPin)?c.providerPin:""}));
-let busy=false,stopRequested=false,activeCtrl=null,attachedDoc=null,attachBusy=false;
+let chats=sanitizeChats(store.get("baral-chats",[])),currentId=null;
+let busy=false,stopRequested=false,activeCtrl=null,attachedDocs=[],attachBusy=false;
+let privacy=store.get("baral-privacy",{});if(!privacy||typeof privacy!=="object")privacy={};
+privacy={noSecretToApi:!!privacy.noSecretToApi};
+function savePrivacy(){store.set("baral-privacy",privacy)}
+function combinedDoc(){
+if(!attachedDocs.length)return null;
+if(attachedDocs.length===1)return attachedDocs[0];
+const text=attachedDocs.map(d=>"📎 "+d.name+"\n"+d.text).join("\n\n");
+const cut=truncateDocText(text);
+return{name:attachedDocs.map(d=>d.name).join(", ").slice(0,160),text:cut.text,truncated:cut.truncated||attachedDocs.some(d=>d.truncated)};
+}
 function setBusy(on){busy=on;sendBtn.disabled=false;
 sendBtn.textContent=on?"■":"➤";sendBtn.classList.toggle("stop",on);
 sendBtn.setAttribute("aria-label",on?"থামাও":"পাঠাও")}
@@ -1998,8 +2281,17 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("nameModal").clas
 $("profileCard").onclick=()=>openNameModal(false);
 function current(){return chats.find(c=>c.id===currentId)}
 let quotaWarned=false,stateChatId=null;
+function updateStorageMeter(){
+const el=$("storageMeter");if(!el)return;
+try{
+const entries=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);entries.push([k,localStorage.getItem(k)||""])}
+const bytes=storageBytesEstimate(entries),limit=5*1024*1024,pct=Math.min(100,Math.round(bytes/limit*100));
+el.innerHTML="💾 সংরক্ষণ: প্রায় "+formatFileSize(bytes)+" / ~৫ MB ("+pct+"%)"+'<div class="sbar"><i style="width:'+pct+'%"></i></div>';
+}catch(e){el.textContent=""}
+}
 function persist(){
 const ok=store.set("baral-chats",chats.filter(c=>c.msgs&&c.msgs.length).slice(0,50));
+updateStorageMeter();
 if(currentId)store.set("baral-last-chat",currentId);
 if(!ok&&!quotaWarned){quotaWarned=true;
 renderAttachBar("সতর্কতা: ব্রাউজারের সংরক্ষণের জায়গা ভরে গেছে, তাই এই চ্যাট হয়তো সংরক্ষিত হচ্ছে না। পুরনো চ্যাট মুছে জায়গা খালি করুন।",true)}
@@ -2013,14 +2305,36 @@ else if(c&&c.adultMode){statusText.textContent="18+ মোড"+pinTag;statusEl.c
 else if(navigator.onLine){statusText.textContent="অনলাইন"+pinTag;statusEl.classList.remove("off")}
 else{statusText.textContent="অফলাইন";statusEl.classList.add("off")}
 }
+function highlightHtml(text,q){
+const esc=escHtml(text);if(!q)return esc;
+const eq=escHtml(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+try{return esc.replace(new RegExp("("+eq+")","gi"),"<mark>$1</mark>")}catch(e){return esc}
+}
 function renderRecent(){
 const box=$("recent");box.innerHTML="";
-chats.filter(c=>c.msgs&&c.msgs.length).forEach(c=>{
+const q=($("chatSearch")?$("chatSearch").value:"").trim(),ql=q.toLowerCase();
+const list=chats.filter(c=>c.msgs&&c.msgs.length).filter(c=>{
+if(!ql)return true;
+if((c.title||"").toLowerCase().includes(ql))return true;
+return c.msgs.some(m=>m.content.toLowerCase().includes(ql));
+});
+if(ql&&!list.length){const e=document.createElement("div");e.className="side-label";e.textContent="কিছু পাওয়া গেল না।";box.appendChild(e)}
+list.forEach(c=>{
 const b=document.createElement("div");
 b.className="recent-item"+(c.id===currentId?" active":"");
 b.tabIndex=0;b.setAttribute("role","button");b.setAttribute("aria-label",c.title||"নতুন আলোচনা");
 b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.click()}};
-const t=document.createElement("span");t.className="rt";t.textContent=c.title||"নতুন আলোচনা";b.appendChild(t);
+const t=document.createElement("span");t.className="rt";
+const tt=document.createElement("span");tt.style.cssText="white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+tt.innerHTML=highlightHtml(c.title||"নতুন আলোচনা",q);t.appendChild(tt);
+if(ql&&!(c.title||"").toLowerCase().includes(ql)){
+const hit=c.msgs.find(m=>m.content.toLowerCase().includes(ql));
+if(hit){const at=hit.content.toLowerCase().indexOf(ql);
+const sn=document.createElement("span");sn.className="rsnip";
+sn.innerHTML=highlightHtml(hit.content.slice(Math.max(0,at-18),at+q.length+30).replace(/\s+/g," "),q);
+t.appendChild(sn)}
+}
+b.appendChild(t);
 const rn=document.createElement("button");rn.className="ric";rn.type="button";rn.textContent="✎";rn.title="নাম বদলাও";
 rn.onclick=e=>{e.stopPropagation();const name=prompt("চ্যাটের নতুন নাম:",c.title||"");if(name&&name.trim()){c.title=name.trim().slice(0,60);persist();renderRecent()}};
 const del=document.createElement("button");del.className="ric";del.type="button";del.textContent="🗑";del.title="চ্যাট মুছো";
@@ -2084,13 +2398,66 @@ d.innerHTML=renderMd(text);
 d.querySelectorAll(".copy-btn").forEach(btn=>{btn.onclick=()=>copyText(btn.parentElement.querySelector("code").textContent,btn)});
 if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
 chatEl.scrollTop=chatEl.scrollHeight;}
-function addMsgActions(d,text,regenOk){
+let speakingBtn=null;
+function stopSpeaking(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+if(speakingBtn){speakingBtn.textContent="🔊 শুনুন";speakingBtn=null}}
+function speakText(text,btn){
+if(!("speechSynthesis" in window)){btn.textContent="শোনা যাচ্ছে না";setTimeout(()=>btn.textContent="🔊 শুনুন",1800);return}
+if(speakingBtn===btn){stopSpeaking();return}
+stopSpeaking();
+const clean=String(text).replace(/```[\s\S]*?```/g," কোড অংশ বাদ দিলাম। ").replace(/[*#>`_]/g,"").replace(/\s+/g," ").trim().slice(0,4000);
+if(!clean)return;
+const u=new SpeechSynthesisUtterance(clean);u.lang="bn-BD";
+try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(v)u.voice=v}catch(e){}
+u.onend=u.onerror=()=>{if(speakingBtn===btn)stopSpeaking()};
+speakingBtn=btn;btn.textContent="⏹ থামান";
+speechSynthesis.speak(u);
+}
+function deleteMsgAt(idx){
+if(busy||idx==null)return;
+const c=current();if(!c||!c.msgs[idx])return;
+if(!confirm("এই বার্তাটা মুছে ফেলবেন?"))return;
+stopSpeaking();c.msgs.splice(idx,1);persist();renderChat();
+}
+function editMsgAt(d,idx){
+if(busy||idx==null)return;
+const c=current();if(!c||!c.msgs[idx]||c.msgs[idx].role!=="user")return;
+const old=c.msgs[idx];
+const doc=old.docText?{name:old.docName||"ডকুমেন্ট",text:old.docText,truncated:old.docTruncated}:null;
+const wasTraining=!!old.training;
+d.innerHTML="";
+const ta=document.createElement("textarea");ta.className="edit-box";ta.value=old.content;ta.maxLength=30000;
+d.appendChild(ta);
+const bar=document.createElement("div");bar.className="msg-actions";
+const save=document.createElement("button");save.type="button";save.textContent="✎ বদলে আবার পাঠাও";
+save.onclick=()=>{const text=ta.value.trim();if(!text){ta.focus();return}
+stopSpeaking();c.msgs=c.msgs.slice(0,idx);persist();renderChat();
+handle(text,false,doc,wasTraining)};
+const cancel=document.createElement("button");cancel.type="button";cancel.textContent="বাতিল";
+cancel.onclick=()=>renderChat();
+bar.appendChild(save);bar.appendChild(cancel);d.appendChild(bar);
+ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+}
+function addUserActions(d,idx){
+if(idx==null)return;
+const bar=document.createElement("div");bar.className="msg-actions";
+const ed=document.createElement("button");ed.type="button";ed.textContent="✎ বদলাও";ed.title="বার্তা বদলে আবার পাঠান (পরের বার্তাগুলো মুছে যাবে)";
+ed.onclick=()=>editMsgAt(d,idx);bar.appendChild(ed);
+const del=document.createElement("button");del.type="button";del.textContent="🗑 মুছো";
+del.onclick=()=>deleteMsgAt(idx);bar.appendChild(del);
+d.appendChild(bar);
+}
+function addMsgActions(d,text,regenOk,msgIndex){
 const bar=document.createElement("div");bar.className="msg-actions";
 const cp=document.createElement("button");cp.type="button";cp.textContent="কপি";
 cp.onclick=()=>copyText(text,cp);
 bar.appendChild(cp);
 if(regenOk!==false){const rg=document.createElement("button");rg.type="button";rg.textContent="আবার উত্তর দাও";
 rg.onclick=()=>regenerateLast();bar.appendChild(rg)}
+const listen=document.createElement("button");listen.type="button";listen.textContent="🔊 শুনুন";listen.title="উত্তরটা শুনুন";
+listen.onclick=()=>speakText(text,listen);bar.appendChild(listen);
+if(msgIndex!=null){const del=document.createElement("button");del.type="button";del.textContent="🗑 মুছো";
+del.onclick=()=>deleteMsgAt(msgIndex);bar.appendChild(del)}
 ["👍","👎"].forEach(icon=>{const fb=document.createElement("button");fb.type="button";fb.textContent=icon;fb.title="মতামত";
 fb.onclick=()=>{if(fb.disabled)return;
 bar.querySelectorAll("button").forEach(b=>{if(b.textContent.startsWith("👍")||b.textContent.startsWith("👎"))b.disabled=true});
@@ -2102,23 +2469,36 @@ fb.textContent=icon+" ধন্যবাদ";setTimeout(()=>fb.textContent=icon,
 bar.appendChild(fb)});
 d.appendChild(bar);
 }
-function bubble(text,role,meta,actions,weather,docName,regenOk){
+function bubble(text,role,meta,actions,weather,docName,regenOk,msgIndex,weatherChoice){
 const d=document.createElement("div");
 d.className="msg "+(role==="user"?"user":"ai")+(weather?" wx":"");
 if(role==="ai"&&weather&&weather.data){
 d.innerHTML=formatWeatherCard(weather.data,weather);
 if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
-if(actions)addMsgActions(d,text,regenOk);
-}else if(role==="ai"){setBubble(d,text,meta);if(actions)addMsgActions(d,text,regenOk)}
+if(actions)addMsgActions(d,text,regenOk,msgIndex);
+}else if(role==="ai"){
+const alts=weatherChoice?wxAlternatives(weatherChoice):[];
+if(alts.length){
+setBubble(d,text,"");
+const box=document.createElement("div");box.className="wx-choices";
+alts.forEach(alt=>{
+const b=document.createElement("button");b.type="button";b.className="wx-choice";b.textContent="📍 "+alt.label;
+b.onclick=()=>chooseWeatherPlace(alt,weatherChoice,b);
+box.appendChild(b);});
+d.appendChild(box);
+if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
+}else setBubble(d,text,meta);
+if(actions)addMsgActions(d,text,regenOk,msgIndex)}
 else{d.textContent=text;
 if(docName){const s=document.createElement("span");s.className="meta";s.textContent="📎 "+docName;d.appendChild(s)}
-if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}}
+if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
+addUserActions(d,msgIndex)}
 inner.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d;
 }
 function renderChat(){
 inner.innerHTML="";
 const c=current();
-if(stateChatId!==currentId){if(stateChatId!==null){resetSessionState();attachedDoc=null;renderAttachBar()}stateChatId=currentId}
+if(stateChatId!==currentId){if(stateChatId!==null){resetSessionState();attachedDocs=[];renderAttachBar()}stateChatId=currentId}
 if(!c||!c.msgs.length){
 inner.innerHTML='<div id="empty"><img src="logo.jpg" alt="বড়াল AI"><h2>বড়াল AI</h2><p>'+IDENTITY+'</p><div class="chips"></div></div>';
 const chipBox=inner.querySelector(".chips");
@@ -2129,7 +2509,7 @@ ch.onclick=()=>handle(q);chipBox.appendChild(ch);});
 const startAt=Math.max(0,c.msgs.length-300);
 if(startAt>0){const note=document.createElement("div");note.className="msg ai";
 note.textContent="আগের "+startAt+"টি বার্তা এখানে দেখানো হচ্ছে না (চ্যাটে সংরক্ষিত আছে)।";inner.appendChild(note)}
-c.msgs.slice(startAt).forEach((m,i)=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":("Baral AI 1.0"+(m.code?" "+m.code:""))):"",m.role==="ai",m.weather||null,m.docName||"",startAt+i===c.msgs.length-1));
+c.msgs.slice(startAt).forEach((m,i)=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":("Baral AI 1.0"+(m.code?" "+m.code:""))):"",m.role==="ai",m.weather||null,m.docName||"",startAt+i===c.msgs.length-1,startAt+i,m.weatherChoice||null));
 }
 renderRecent();setStatus();
 }
@@ -2161,13 +2541,13 @@ let summary="";
 const older=all.slice(0,all.length-hist.length);
 if(older.length){
 const line=m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,400);
-const facts=older.filter(m=>m.role!=="ai"&&(!learn.forgotAt||(m.ts&&m.ts>learn.forgotAt))&&/(আমার নাম|প্রিয় রং|গোপন কোড|মনে রেখো|আমার জেলা|আমার শখ|আমার বয়স|আমার পেশা)/.test(String(m.content))).map(line);
+const facts=older.filter(m=>m.role!=="ai"&&!(privacy.noSecretToApi&&isSecretMemoryEntry("",m.content))&&(!learn.forgotAt||(m.ts&&m.ts>learn.forgotAt))&&/(আমার নাম|প্রিয় রং|গোপন কোড|মনে রেখো|আমার জেলা|আমার শখ|আমার বয়স|আমার পেশা)/.test(String(m.content))).map(line);
 const trimLines=(arr,budget)=>{let total=arr.reduce((a,l)=>a+l.length+1,0);let i=0;while(i<arr.length-1&&total>budget){total-=arr[i].length+1;i++}return arr.slice(i).join("\n")};
 const factText=facts.length?"গুরুত্বপূর্ণ তথ্য:\n"+trimLines(facts,3000)+"\n":"";
-summary=factText+trimLines(older.map(line),12000-factText.length);
+summary=factText+trimLines(older.filter(m=>!(privacy.noSecretToApi&&isSecretMemoryEntry("",m.content))).map(line),12000-factText.length);
 }
 const memory={};const _times=learn.slotTimes||{};
-const _putMem=(k,v)=>{if(v){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
+const _putMem=(k,v)=>{if(v&&!(privacy.noSecretToApi&&isSecretMemoryEntry(k,v))){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
 _putMem("name",learn.name);_putMem("district",learn.district);
 for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 if(Array.isArray(learn.notes)&&learn.notes.length)_putMem("corrections",learn.notes.slice(-10).join("; "));
@@ -2184,7 +2564,7 @@ if(!r.ok)throw new Error("http "+r.status);
 const ctype=r.headers.get("content-type")||"";
 if(ctype.includes("application/json")||!r.body||!r.body.getReader){
 const data=await r.json();
-if(data.reply){if(onDelta)onDelta(data.reply);return{reply:String(data.reply).slice(0,100000),code:PROVIDER_CODES[data.provider]||cleanCode(data.code)}}
+if(data.reply){if(onDelta)onDelta(data.reply,true);return{reply:String(data.reply).slice(0,100000),code:PROVIDER_CODES[data.provider]||cleanCode(data.code)}}
 if(c.providerPin&&data.error)return{reply:cleanServerError(data.error),code:c.providerPin[0].toUpperCase()+c.providerPin.slice(1)};
 throw new Error("empty");
 }
@@ -2194,7 +2574,11 @@ const handleLine=line=>{
 const t=line.trim();if(!t.startsWith("data:"))return;
 const payload=t.slice(5).trim();if(!payload||payload==="[DONE]")return;
 try{const j=JSON.parse(payload);
-if(j.reset){reply="";partialReply="";if(onDelta)onDelta("")}
+// Final validated text wins over whatever the deltas showed: the server
+// may have corrected the streamed text (identity/dosage/register), so
+// replace it wholesale and re-render immediately (final=true).
+if(j.done&&typeof j.reply==="string"){reply=j.reply.slice(0,100000);partialReply=reply;bump();if(onDelta)onDelta(reply,true)}
+else if(j.reset){reply="";partialReply="";if(onDelta)onDelta("")}
 else if(j.delta&&typeof j.delta==="string"){if(reply.length<100000)reply=(reply+j.delta).slice(0,100000);partialReply=reply;bump();if(onDelta)onDelta(reply)}
 else if(j.error){sawError=true;if(typeof j.error==="string"&&j.error!=="stream-error")errorText=cleanServerError(j.error)}
 if(j.code){code=cleanCode(j.code);partialCode=code}}catch(e){}};
@@ -2218,7 +2602,7 @@ const ctrl2=new AbortController();activeCtrl=ctrl2;const timer2=setTimeout(()=>c
 try{
 const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,adult:!!c.adultMode,providerPin:c.providerPin||undefined}),signal:ctrl2.signal});
 const data=await r.json();
-if(r.ok&&data.reply){if(onDelta)onDelta(data.reply);return{reply:String(data.reply).slice(0,100000),code:PROVIDER_CODES[data.provider]||cleanCode(data.code)}}
+if(r.ok&&data.reply){if(onDelta)onDelta(data.reply,true);return{reply:String(data.reply).slice(0,100000),code:PROVIDER_CODES[data.provider]||cleanCode(data.code)}}
 if(c.providerPin&&data.error)return{reply:cleanServerError(data.error),code:c.providerPin[0].toUpperCase()+c.providerPin.slice(1)};
 }finally{clearTimeout(timer2)}
 }catch(e2){if(stopRequested)throw e2}
@@ -2266,20 +2650,20 @@ bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শু�
 const question=cmd&&cmd.rest?cmd.rest:text;
 const localOnly=/^\/(help|menu|misslog)$/i.test(question.trim());
 const trainingOnly=forceTraining!==undefined?!!forceTraining:(localOnly||((cmd&&cmd.mode==="online"&&cmd.rest)?false:(c.trainingOnly||(cmd&&cmd.mode==="training"))));
-const doc=docArg!==undefined?docArg:attachedDoc;
-if(doc&&docArg===undefined){attachedDoc=null;renderAttachBar()}
+const doc=docArg!==undefined?docArg:combinedDoc();
+if(doc&&docArg===undefined){attachedDocs=[];renderAttachBar()}
 const toldName=parseNameStatement(question);
 if(toldName)setVisitorName(toldName);
 captureSlots(question);
 const empty=$("empty");if(empty)empty.remove();
 const localFixed=isCreator(question)||isIdentity(question)||isModelQuestion(question)||localOnly;
-if(!regen){bubble(text,"user","",false,null,doc?doc.name:"");
+if(!regen){bubble(text,"user","",false,null,doc?doc.name:"",false,c.msgs.length);
 c.msgs.push({role:"user",content:question,training:!!trainingOnly,ts:Date.now(),docName:doc&&!localFixed?doc.name:undefined,docText:doc&&!localFixed?doc.text:undefined,docTruncated:doc&&!localFixed?!!doc.truncated:undefined});
 if(!c.title)c.title=question.slice(0,42);}
 persist();renderRecent();
 stopRequested=false;setBusy(true);
 const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
-let reply=null,source="training",code="",weatherPayload=null;
+let reply=null,source="training",code="",weatherPayload=null,weatherChoicePayload=null;
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
 else if(isModelQuestion(question)){reply=MODEL_LINE;source=trainingOnly?"training":"api"}
@@ -2301,19 +2685,23 @@ const wParams=new URLSearchParams({q:question});if(cityEn)wParams.set("city",cit
 const r=await fetch("/api/weather?"+wParams.toString(),{signal:ctrl.signal});
 const data=await r.json().catch(()=>null);
 if(r.ok&&data&&data.ok){weatherPayload={data,lang:wLang,reg:wReg,asksRain:w.asksRain,cityBn};reply=formatWeatherReply(data,weatherPayload)}
-else if(data&&data.code==="place_not_found")reply=wLang==="en"?"I couldn't find that village, and I won't make it up. Tell me its district or upazila and I'll give its weather.":wLang==="banglish"?"Oi gramta khuje pelam na, baniye bolbo na. Kon jela ba upazelay bolle sekhankar abhawa bole debo.":"ওই গ্রামটা খুঁজে পেলাম না, বানিয়ে বলব না। কোন জেলা বা উপজেলায় সেটা বল"+(wReg==="apni"?"লে":wReg==="tui"?"লে":"লে")+" সেখানকার আবহাওয়া বলে দেব।";
-else reply=(data&&data.error&&cleanServerError(data.error))||(wLang==="en"?"I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.":wLang==="banglish"?"Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.":"এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(wReg==="apni"?"করুন":wReg==="tui"?"কর":"করো")+"।");
+else if(data&&data.code==="place_not_found"){
+const alts=wxAlternatives(data);
+if(alts.length){weatherChoicePayload={alternatives:alts,lang:wLang,reg:wReg,asksRain:w.asksRain};reply=weatherChoiceReply(alts,wLang,wReg)}
+else reply=weatherPlaceNotFoundLine(wLang,wReg);
+}
+else reply=(data&&data.error&&cleanServerError(data.error))||weatherFetchErrorLine(wLang,wReg);
 }finally{clearTimeout(timer)}
 }catch(e){
 if(stopRequested)reply="থামিয়ে দিলাম।";
-else reply=wLang==="en"?"I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.":wLang==="banglish"?"Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.":"এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(wReg==="apni"?"করুন":wReg==="tui"?"কর":"করো")+"।";
+else reply=weatherFetchErrorLine(wLang,wReg);
 }}}
 else if(!trainingOnly&&navigator.onLine){
 let partialText="";
 try{
 let lastRender=0;
-const a=await askApi(c,partial=>{partialText=partial;const now=Date.now();
-if(now-lastRender<100&&partial)return;lastRender=now;
+const a=await askApi(c,(partial,final)=>{partialText=partial;const now=Date.now();
+if(!final&&now-lastRender<100&&partial)return;lastRender=now;
 waiting.classList.remove("typing");setBubble(waiting,partial||"ভাবছি…","Baral AI 1.0")});
 if(a){reply=a.reply;code=a.code||"";source="api"}
 }catch(e){
@@ -2321,8 +2709,49 @@ if(stopRequested){reply=partialText.trim()||"থামিয়ে দিলা�
 }}
 if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
-if(currentId===c.id)bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0",true,weatherPayload);
-c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source,code,ts:Date.now(),weather:weatherPayload||undefined});
+if(currentId===c.id)bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0",true,weatherPayload,"",true,c.msgs.length,weatherChoicePayload);
+c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source,code,ts:Date.now(),weather:weatherPayload||undefined,weatherChoice:weatherChoicePayload||undefined});
+persist();renderRecent();setBusy(false);activeCtrl=null;if(currentId===c.id)input.focus();
+}
+
+// User tapped one of the ambiguous-place choices: re-query /api/weather
+// with that village + upazila/district and show the card. The choice is
+// recorded as a user message so history/export stay truthful.
+async function chooseWeatherPlace(alt,ctx,btn){
+if(busy||!alt)return;
+const c=current();if(!c)return;
+const lang=(ctx&&ctx.lang)||"bn",reg=(ctx&&ctx.reg)||"apni",asksRain=!!(ctx&&ctx.asksRain);
+const label=alt.label||alt.nameBn||alt.name||"";
+if(btn&&btn.parentElement)btn.parentElement.querySelectorAll("button").forEach(b=>b.disabled=true);
+stopRequested=false;setBusy(true);
+bubble(label,"user","",false,null,"",false,c.msgs.length);
+c.msgs.push({role:"user",content:label,training:false,ts:Date.now()});
+if(!c.title)c.title=label.slice(0,42);
+persist();renderRecent();
+const waiting=bubble("ভাবছি…","ai");waiting.classList.add("typing");
+let reply=null,weatherPayload=null,weatherChoicePayload=null;
+if(!navigator.onLine)reply=weatherOfflineLine(lang,reg,false);
+else{
+try{
+const ctrl=new AbortController();activeCtrl=ctrl;const timer=setTimeout(()=>ctrl.abort(),15000);
+try{
+const params=new URLSearchParams(weatherChoiceQuery(alt,lang).params);
+const r=await fetch("/api/weather?"+params.toString(),{signal:ctrl.signal});
+const data=await r.json().catch(()=>null);
+if(r.ok&&data&&data.ok){weatherPayload={data,lang,reg,asksRain,cityBn:alt.nameBn||alt.name||""};reply=formatWeatherReply(data,weatherPayload)}
+else if(data&&data.code==="place_not_found"){
+const alts=wxAlternatives(data);
+if(alts.length){weatherChoicePayload={alternatives:alts,lang,reg,asksRain};reply=weatherChoiceReply(alts,lang,reg)}
+else reply=weatherPlaceNotFoundLine(lang,reg);
+}
+else reply=(data&&data.error&&cleanServerError(data.error))||weatherFetchErrorLine(lang,reg);
+}finally{clearTimeout(timer)}
+}catch(e){
+reply=stopRequested?"থামিয়ে দিলাম।":weatherFetchErrorLine(lang,reg);
+}}
+waiting.remove();
+if(currentId===c.id)bubble(reply,"ai","Baral AI 1.0",true,weatherPayload,"",true,c.msgs.length,weatherChoicePayload);
+c.msgs.push({role:"ai",content:reply,training:false,source:"api",code:"",ts:Date.now(),weather:weatherPayload||undefined,weatherChoice:weatherChoicePayload||undefined});
 persist();renderRecent();setBusy(false);activeCtrl=null;if(currentId===c.id)input.focus();
 }
 function regenerateLast(){
@@ -2341,19 +2770,20 @@ handle(q,true,doc,wasTraining);
 // ---- document upload: PDF/TXT/MD/DOCX, text extracted in browser ----
 function renderAttachBar(msg,isErr){
 const bar=$("attachBar");bar.innerHTML="";
-if(!attachedDoc&&!msg){bar.classList.remove("show");setStatus();return}
+if(!attachedDocs.length&&!msg){bar.classList.remove("show");setStatus();return}
 bar.classList.add("show");
-const chip=document.createElement("div");chip.className="attach-chip"+(isErr?" err":"");
-if(attachedDoc){
-const n=document.createElement("span");n.className="an";n.textContent="📎 "+attachedDoc.name;chip.appendChild(n);
+attachedDocs.forEach((doc,i)=>{
+const chip=document.createElement("div");chip.className="attach-chip";
+const n=document.createElement("span");n.className="an";n.textContent="📎 "+doc.name;chip.appendChild(n);
 const m=document.createElement("span");m.className="am";
-m.textContent=formatFileSize(attachedDoc.size)+" · "+attachedDoc.text.length.toLocaleString("bn-BD")+" অক্ষর"+(attachedDoc.truncated?" (প্রথম অংশ)":"")+(attachedDoc.pages?" · "+attachedDoc.pages+" পৃষ্ঠা":"");
+m.textContent=formatFileSize(doc.size)+" · "+doc.text.length.toLocaleString("bn-BD")+" অক্ষর"+(doc.truncated?" (প্রথম অংশ)":"")+(doc.pages?" · "+doc.pages+" পৃষ্ঠা":"");
 chip.appendChild(m);
 const rm=document.createElement("button");rm.type="button";rm.textContent="✕ সরাও";
-rm.onclick=()=>{attachedDoc=null;renderAttachBar();input.focus()};
-chip.appendChild(rm);
-}else chip.textContent=msg;
-bar.appendChild(chip);
+rm.onclick=()=>{attachedDocs.splice(i,1);renderAttachBar();input.focus()};
+chip.appendChild(rm);bar.appendChild(chip);
+});
+if(msg){const chip=document.createElement("div");chip.className="attach-chip"+(isErr?" err":"");
+chip.textContent=msg;bar.appendChild(chip)}
 }
 function loadPdfJs(){
 if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
@@ -2421,33 +2851,48 @@ if(bad>Math.max(10,text.length/100)){try{text=new TextDecoder("windows-1252").de
 return{text};
 }
 $("attach").onclick=()=>{if(!attachBusy&&!busy)$("fileInput").click()};
-$("fileInput").addEventListener("change",async e=>{
-const file=e.target.files&&e.target.files[0];e.target.value="";
-if(!file)return;
-const kind=supportedDocKind(file.name,file.type);
-if(!kind){attachedDoc=null;renderAttachBar("এই ধরনের ফাইল এখনো সমর্থিত নয়। PDF, TXT, MD বা DOCX ফাইল দিন।",true);return}
-const maxBytes=kind==="pdf"?20*1024*1024:10*1024*1024;
-if(file.size>maxBytes){attachedDoc=null;renderAttachBar("ফাইলটা অনেক বড় ("+formatFileSize(file.size)+")। "+(kind==="pdf"?"২০":"১০")+" MB-এর মধ্যে ফাইল দিন।",true);return}
+async function addFiles(fileList){
+const files=[...(fileList||[])];if(!files.length||attachBusy||busy)return;
+const MAX_FILES=5,errors=[];
 attachBusy=true;$("attach").disabled=true;
+try{
+for(const file of files){
+if(attachedDocs.length>=MAX_FILES){errors.push("একবারে সর্বোচ্চ ৫টা ফাইল দেওয়া যাবে।");break}
+const kind=supportedDocKind(file.name,file.type);
+if(!kind){errors.push(file.name+": এই ধরনের ফাইল এখনো সমর্থিত নয়। PDF, TXT, MD বা DOCX ফাইল দিন। ছবি থেকে লেখা পড়া (OCR) এখনো নেই।");continue}
+const maxBytes=kind==="pdf"?20*1024*1024:10*1024*1024;
+if(file.size>maxBytes){errors.push(file.name+": ফাইলটা অনেক বড় ("+formatFileSize(file.size)+")। "+(kind==="pdf"?"২০":"১০")+" MB-এর মধ্যে ফাইল দিন।");continue}
+const used=attachedDocs.reduce((a,d)=>a+d.text.length,0),room=DOC_MAX_CHARS-used;
+if(room<=0){errors.push("সব মিলিয়ে "+DOC_MAX_CHARS.toLocaleString("bn-BD")+" অক্ষরের সীমা পূর্ণ হয়ে গেছে, আর ফাইল যোগ করা যাবে না।");break}
 renderAttachBar("📎 "+file.name+" পড়ছি…");
 try{
 const got=kind==="pdf"?await extractPdf(file):kind==="docx"?await extractDocx(file):await extractTextFile(file);
-const cut=truncateDocText(got.text);
+const cut=truncateDocText(got.text,room);
 if(!cut.text)throw new Error("empty-text");
-attachedDoc={name:file.name,size:file.size,kind,text:cut.text,truncated:cut.truncated,totalChars:cut.totalChars,pages:got.pages||0};
-renderAttachBar();
-input.placeholder="ডকুমেন্ট নিয়ে প্রশ্ন করুন…";
-input.focus();
+attachedDocs.push({name:file.name,size:file.size,kind,text:cut.text,truncated:cut.truncated,totalChars:cut.totalChars,pages:got.pages||0});
 }catch(err){
-attachedDoc=null;
-renderAttachBar(kind==="pdf"?"PDF থেকে লেখা বের করা গেল না — স্ক্যান করা ছবির PDF হলে লেখা থাকে না, বা নেট থেকে পাঠক লোড হয়নি। অন্য ফাইল চেষ্টা করুন।":"ফাইলটা পড়া গেল না। PDF, TXT, MD বা DOCX ফাইল চেষ্টা করুন।",true);
+errors.push(kind==="pdf"?file.name+": PDF থেকে লেখা বের করা গেল না — স্ক্যান করা ছবির PDF হলে লেখা থাকে না (OCR এখনো নেই), বা নেট থেকে পাঠক লোড হয়নি।":file.name+": ফাইলটা পড়া গেল না। PDF, TXT, MD বা DOCX ফাইল চেষ্টা করুন।");
+}
+}
 }finally{attachBusy=false;$("attach").disabled=false}
-});
+renderAttachBar(errors.length?errors.join(" "):"",errors.length>0);
+if(attachedDocs.length){input.placeholder="ডকুমেন্ট নিয়ে প্রশ্ন করুন…";input.focus()}
+}
+$("fileInput").addEventListener("change",e=>{const files=e.target.files;e.target.value="";addFiles(files)});
+// drag & drop onto the chat area
+(function(){
+const overlay=$("dropOverlay");let dragDepth=0;
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+document.addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;overlay.classList.add("show")});
+document.addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
+document.addEventListener("dragleave",e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)overlay.classList.remove("show")});
+document.addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth=0;overlay.classList.remove("show");addFiles(e.dataTransfer.files)});
+})();
 $("form").addEventListener("submit",e=>{
 e.preventDefault();
 if(busy){stopRequested=true;if(activeCtrl)activeCtrl.abort();return}
 let text=input.value.trim();
-if(!text&&attachedDoc)text="এই ডকুমেন্টটা সংক্ষেপে বুঝিয়ে দাও।";
+if(!text&&attachedDocs.length)text="এই ডকুমেন্টটা সংক্ষেপে বুঝিয়ে দাও।";
 if(!text)return;
 input.value="";input.style.height="auto";handle(text);
 });
@@ -2467,8 +2912,110 @@ document.documentElement.style.setProperty("--vh",h+"px");
 }
 if(window.visualViewport){window.visualViewport.addEventListener("resize",fitViewport);window.visualViewport.addEventListener("scroll",fitViewport)}
 window.addEventListener("resize",fitViewport);fitViewport();
+
+// ---- chat search ----
+$("chatSearch").addEventListener("input",renderRecent);
+// ---- privacy panel: remembered items, delete individually ----
+const SLOT_LABELS={name:"নাম",district:"জেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই"};
+function renderMemList(){
+const box=$("memList");box.innerHTML="";
+const rows=[];
+const add=(label,value,del)=>{if(value)rows.push({label,value:String(value),del})};
+add("নাম",learn.name,()=>{learn.name="";learn.nameSkipped=true;if(learn.slotTimes)delete learn.slotTimes.name;saveLearn();updateProfile()});
+add("জেলা",learn.district,()=>{learn.district="";if(learn.slotTimes)delete learn.slotTimes.district;saveLearn()});
+for(const k in (learn.slots||{}))add(SLOT_LABELS[k]||k,learn.slots[k],()=>{delete learn.slots[k];if(learn.slotTimes)delete learn.slotTimes[k];saveLearn()});
+(learn.notes||[]).forEach((n,i)=>add("সংশোধনী",n,()=>{learn.notes.splice(i,1);saveLearn()}));
+for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words[w],()=>{delete learn.words[w];saveLearn()});
+for(const t in (learn.topics||{}))add("আগ্রহ",t+" ("+learn.topics[t]+" বার)",()=>{delete learn.topics[t];saveLearn()});
+if(learn.lang)add("ভাষা পছন্দ",learn.lang,()=>{learn.lang="";saveLearn()});
+if(learn.register)add("সম্বোধন",learn.register==="apni"?"আপনি":learn.register==="tumi"?"তুমি":"তুই",()=>{learn.register="";saveLearn()});
+if(!rows.length){const e=document.createElement("div");e.className="mem-empty";
+e.textContent="এখনো কিছু মনে রাখা হয়নি।";box.appendChild(e);return}
+rows.forEach(r=>{
+const row=document.createElement("div");row.className="mem-row";
+const k=document.createElement("span");k.className="mk";k.textContent=r.label;row.appendChild(k);
+const v=document.createElement("span");v.className="mv";v.textContent=r.value;row.appendChild(v);
+const del=document.createElement("button");del.type="button";del.textContent="🗑 মুছো";
+del.onclick=()=>{r.del();renderMemList();updateStorageMeter()};
+row.appendChild(del);box.appendChild(row);
+});
+}
+function openPrivacy(){
+$("noSecretToggle").checked=!!privacy.noSecretToApi;
+renderMemList();$("privacyModal").classList.add("show");closeDrawer();
+}
+$("privacyBtn").onclick=openPrivacy;
+$("privacyClose").onclick=()=>$("privacyModal").classList.remove("show");
+$("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))$("privacyModal").classList.remove("show")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("privacyModal").classList.remove("show")});
+$("noSecretToggle").addEventListener("change",e=>{privacy.noSecretToApi=!!e.target.checked;savePrivacy()});
+$("privacyForgetAll").onclick=()=>{if(!confirm("মনে রাখা সব তথ্য মুছে ফেলবেন? চ্যাটের ইতিহাস থাকবে।"))return;
+forgetProfile();updateProfile();renderMemList();updateStorageMeter()};
+// ---- chat export / import ----
+$("exportBtn").onclick=()=>{
+const data={app:"Baral AI",version:1,exportedAt:new Date().toISOString(),
+chats:chats.filter(c=>c.msgs&&c.msgs.length)};
+if(!data.chats.length){renderAttachBar("নামানোর মতো কোনো চ্যাট নেই।",true);return}
+const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download="baral-ai-chats-"+new Date().toISOString().slice(0,10)+".json";
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+$("importBtn").onclick=()=>$("importInput").click();
+$("importInput").addEventListener("change",async e=>{
+const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
+if(file.size>20*1024*1024){renderAttachBar("ফাইলটা অনেক বড় (২০ MB-এর বেশি), আনা যাবে না।",true);return}
+let imported=null;
+try{imported=validateChatExport(JSON.parse(await file.text()))}catch(err){}
+if(!imported){renderAttachBar("এই ফাইলটা বড়াল AI-এর চ্যাট এক্সপোর্ট বলে মনে হচ্ছে না, তাই কিছু আনা হয়নি।",true);return}
+const merge=confirm(imported.length+"টা চ্যাট পাওয়া গেছে।\n\nOK = বর্তমান চ্যাটের সঙ্গে মেলানো (merge)\nCancel = বদলি (replace) বেছে নেওয়ার সুযোগ");
+if(merge){
+const res=mergeChats(chats,imported);chats=res.chats;
+persist();renderChat();closeDrawer();
+renderAttachBar(res.added+"টা চ্যাট মেলানো হলো"+(res.skipped?", "+res.skipped+"টা হুবহু একই বলে বাদ গেছে":"")+"।");
+}else if(confirm("সতর্কতা: বর্তমান সব চ্যাট মুছে গিয়ে শুধু ফাইলের "+imported.length+"টা চ্যাট থাকবে। নিশ্চিত?")){
+chats=imported.slice(0,50);currentId=chats[0]?chats[0].id:null;
+persist();renderChat();closeDrawer();
+renderAttachBar("চ্যাট বদলি হয়ে গেছে — এখন ফাইলের "+chats.length+"টা চ্যাট আছে।");
+}
+});
+// ---- voice input (bn-BD) ----
+(function(){
+const mic=$("mic"),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,baseText="";
+function micReset(){listening=false;rec=null;mic.classList.remove("listening");mic.textContent="🎙️";mic.setAttribute("aria-label","কণ্ঠে বলুন")}
+mic.onclick=()=>{
+if(listening&&rec){try{rec.stop()}catch(e){}return}
+if(!SR){renderAttachBar("দুঃখিত, এই ব্রাউজারে কণ্ঠে বলার সুবিধা নেই। Chrome বা Edge ব্রাউজারে চেষ্টা করুন, নয়তো লিখে পাঠান।",true);return}
+try{
+rec=new SR();rec.lang="bn-BD";rec.interimResults=true;rec.continuous=false;
+baseText=input.value?input.value.replace(/\s+$/,"")+" ":"";
+rec.onresult=e=>{
+let interim="",final="";
+for(const r of e.results){if(r.isFinal)final+=r[0].transcript;else interim+=r[0].transcript}
+input.value=(baseText+final+interim).slice(0,30000);
+input.dispatchEvent(new Event("input"));
+if(final)baseText=(baseText+final).replace(/\s+$/,"")+" ";
+};
+rec.onerror=e=>{
+micReset();
+renderAttachBar(e.error==="not-allowed"||e.error==="service-not-allowed"?"মাইক্রোফোনের অনুমতি পাওয়া যায়নি। ব্রাউজারের সেটিংসে এই সাইটকে মাইক্রোফোনের অনুমতি দিন।":"কণ্ঠ শোনা গেল না ("+(e.error||"অজানা সমস্যা")+")। আবার চেষ্টা করুন, নয়তো লিখে পাঠান।",true);
+};
+rec.onend=()=>{micReset();input.focus()};
+listening=true;mic.classList.add("listening");mic.textContent="⏹";mic.setAttribute("aria-label","শোনা থামান");
+renderAttachBar("🎙️ শুনছি… বাংলায় বলুন, শেষ হলে ⏹ চাপুন।");
+rec.start();
+}catch(err){micReset();renderAttachBar("কণ্ঠে বলা শুরু করা গেল না। লিখে পাঠান।",true)}
+};
+})();
+// ---- PWA: offline shell (training mode works without network) ----
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+}
 if(chats.length){const lastId=store.get("baral-last-chat","");currentId=chats.some(c=>c.id===lastId)?lastId:chats[0].id}
 updateProfile();
+updateStorageMeter();
 renderChat();
 if(!learn.name&&!learn.nameSkipped)setTimeout(()=>openNameModal(true),400);
 })();

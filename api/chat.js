@@ -112,7 +112,7 @@ export function buildSystemPrompt({ memory, summary } = {}) {
       "\n- এই তথ্য শুধু ব্যবহারকারীকে নিয়ে প্রশ্ন হলেই ব্যবহার করবে; সাধারণ প্রশ্নে (যেমন \"একটি রঙের নাম বলো\") সংরক্ষিত প্রিয় রং জোর করে উত্তর বানাবে না।"
      : "- (কিছু সংরক্ষিত নেই। নাম/প্রিয় রং/কোড জিজ্ঞেস করলে মান বানাবে না — সৎভাবে বলো: এই তথ্য আমার কাছে সংরক্ষিত নেই।)");
   if (typeof summary === "string" && summary.trim()) {
-    prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, 2500);
+    prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, MAX_SUMMARY_CHARS);
   }
   return prompt;
 }
@@ -180,10 +180,15 @@ export function providerChain(env = process.env) {
   ];
 }
 
-const MAX_MESSAGES = 30;
-const MAX_MESSAGE_CHARS = 4000;
-const MAX_TOTAL_CHARS = 60000;
-const PROVIDER_TIMEOUT_MS = 15000;
+// Long-chat memory: big-context models get up to the last 100 messages.
+// If a provider rejects an oversized request, the router retries the
+// SAME provider with trimmed history before falling through (see
+// historyVariants), so free-tier token limits don't lose the chat.
+const MAX_MESSAGES = 100;
+const MAX_MESSAGE_CHARS = 8000;
+const MAX_TOTAL_CHARS = 200000;
+const MAX_SUMMARY_CHARS = 12000;
+const PROVIDER_TIMEOUT_MS = 25000;
 const MAX_TOKENS = 2048;
 const CONTINUE_PROMPT = "তোমার আগের উত্তরটা মাঝপথে কেটে গেছে। ঠিক যেখানে থেমেছিলে সেখান থেকে বাকিটা চালিয়ে যাও — শুরু থেকে আবার লিখবে না, ভূমিকা/শিরোনাম আবার দেবে না, আগের অংশের পুনরাবৃত্তিও করবে না।";
 const LENGTH_SUFFIX = "\n\nচাইলে বাকিটা বলছি।";
@@ -254,17 +259,23 @@ export function normalizeMessages(body) {
   if (!raw || raw.length === 0) return { error: "message বা messages দিতে হবে।" };
   if (raw.length > MAX_MESSAGES) raw = raw.slice(-MAX_MESSAGES);
 
-  const messages = [];
-  let total = 0;
+  const cleaned = [];
   for (const m of raw) {
     if (!m || typeof m.content !== "string") continue;
     // Client-supplied system messages are dropped: policy lives on the server.
     const role = m.role === "assistant" ? "assistant" : "user";
     const content = m.content.trim().slice(0, MAX_MESSAGE_CHARS);
     if (!content) continue;
-    total += content.length;
-    if (total > MAX_TOTAL_CHARS) break;
-    messages.push({ role, content });
+    cleaned.push({ role, content });
+  }
+  // Keep the NEWEST messages within the total budget (drop oldest first),
+  // so a long chat never loses its latest question.
+  const messages = [];
+  let total = 0;
+  for (let i = cleaned.length - 1; i >= 0; i--) {
+    total += cleaned[i].content.length;
+    if (total > MAX_TOTAL_CHARS && messages.length > 0) break;
+    messages.unshift(cleaned[i]);
   }
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
     return { error: "শেষ বার্তাটা ব্যবহারকারীর হতে হবে।" };
@@ -272,9 +283,49 @@ export function normalizeMessages(body) {
   return {
     messages,
     memory: body && typeof body.memory === "object" ? body.memory : null,
-    summary: body && typeof body.summary === "string" ? body.summary.slice(0, 2500) : "",
+    summary: body && typeof body.summary === "string" ? body.summary.slice(0, MAX_SUMMARY_CHARS) : "",
     stream: Boolean(body && body.stream),
   };
+}
+
+// Provider rejected the request as too big? (400/413 or context/token
+// wording in the error body.) Then trimming history can fix it.
+export function isOversizedError(err) {
+  if (!err) return false;
+  if (err.status === 413) return true;
+  const text = `${err.detail || ""} ${err.message || ""}`.toLowerCase();
+  if (/context|too large|too long|maximum.*(token|length|context)|token.*(limit|exceed)|payload|request entity|input.*exceed|prompt is too/.test(text)) return true;
+  return err.status === 400 && /token|length|size|large|long/.test(text);
+}
+
+// Progressively trimmed copies of the history (+ summary) for retrying
+// an oversized request on the same provider: full, 1/2, 1/4, 1/8, 1/16
+// of the messages (newest kept). Memory slots are in the system prompt
+// and are never trimmed.
+export function historyVariants(messages, summary = "") {
+  const ratios = [1, 0.5, 0.25, 0.125, 0.0625];
+  const seen = new Set();
+  const variants = [];
+  for (const r of ratios) {
+    const keep = Math.max(4, Math.ceil(messages.length * r));
+    const msgs = messages.slice(-keep);
+    const sum = typeof summary === "string" ? summary.slice(-Math.ceil(MAX_SUMMARY_CHARS * r)) : "";
+    const key = msgs.length + ":" + sum.length;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    variants.push({ messages: msgs, summary: sum });
+    if (msgs.length <= 4) break;
+  }
+  return variants;
+}
+
+async function providerError(provider, resp) {
+  let detail = "";
+  try { detail = (await resp.text()).slice(0, 500); } catch { /* no body */ }
+  const err = new Error(`${provider.name} HTTP ${resp.status}`);
+  err.status = resp.status;
+  err.detail = detail;
+  return err;
 }
 
 async function callProviderOnce(provider, messages, fetchImpl, systemPrompt) {
@@ -294,7 +345,8 @@ async function callProviderOnce(provider, messages, fetchImpl, systemPrompt) {
     });
     if (!resp.ok) {
       // 429 (rate limit), 5xx, auth errors etc. -> fall through to next provider.
-      throw new Error(`${provider.name} HTTP ${resp.status}`);
+      // Oversized (400/413/context) -> caller retries trimmed, same provider.
+      throw await providerError(provider, resp);
     }
     const data = await resp.json();
     const reply = data?.choices?.[0]?.message?.content || "";
@@ -328,7 +380,7 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
 }
 
 
-const STREAM_TIMEOUT_MS = 45000;
+const STREAM_TIMEOUT_MS = 60000;
 
 function providerHeaders(provider) {
   const headers = {
@@ -365,7 +417,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
         stream: true,
       }),
     });
-    if (!resp.ok) throw new Error(`${provider.name} HTTP ${resp.status}`);
+    if (!resp.ok) throw await providerError(provider, resp);
     bump();
     const ctype = resp.headers?.get?.("content-type") || "";
     if (ctype.includes("application/json") || !resp.body) {
@@ -423,21 +475,26 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
 // every provider. Fallback chain preserved until first token; after
 // partial output the partial reply is returned as-is.
 export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", onDelta = () => {} } = {}) {
-  const systemPrompt = buildSystemPrompt({ memory, summary });
   const attempts = [];
   for (const provider of orderForQuestion(providerChain(env), messages)) {
     if (!provider.key || !provider.url) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
     }
+    // Oversized request -> retry SAME provider with trimmed history
+    // (memory slots stay in every system prompt), then fall through.
+    const variants = historyVariants(messages, summary);
+    for (let vi = 0; vi < variants.length; vi++) {
+    const { messages: vMsgs, summary: vSummary } = variants[vi];
+    const systemPrompt = buildSystemPrompt({ memory, summary: vSummary });
     try {
       let { emitted: reply, finishReason } =
-        await callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta);
+        await callProviderStream(provider, vMsgs, fetchImpl, systemPrompt, onDelta);
       // Auto-continue on token limit (P4), same provider, streamed.
       for (let i = 0; i < 2 && finishReason === "length"; i++) {
         try {
           const next = await callProviderStream(provider, [
-            ...messages,
+            ...vMsgs,
             { role: "assistant", content: reply },
             { role: "user", content: CONTINUE_PROMPT },
           ], fetchImpl, systemPrompt, onDelta);
@@ -454,11 +511,16 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
       if (err.partial) {
         return { reply: err.partial, provider: provider.name, model: provider.model, attempts, partial: true };
       }
+      if (isOversizedError(err) && vi < variants.length - 1) {
+        attempts.push({ provider: provider.name, status: `oversized-trim-retry-${vMsgs.length}` });
+        continue; // same provider, smaller history
+      }
       attempts.push({
         provider: provider.name,
         status: err?.name === "AbortError" ? "timeout" : String(err?.message || err),
       });
-      // no token yet -> fall through to next provider
+      break; // no token yet -> fall through to next provider
+    }
     }
   }
   return { reply: null, provider: null, model: null, attempts };
@@ -484,22 +546,30 @@ function orderForQuestion(chain, messages) {
 }
 
 export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "" } = {}) {
-  const systemPrompt = buildSystemPrompt({ memory, summary });
   const attempts = [];
   for (const provider of orderForQuestion(providerChain(env), messages)) {
     if (!provider.key) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
     }
-    try {
-      const reply = await callProvider(provider, messages, fetchImpl, systemPrompt);
-      return { reply, provider: provider.name, model: provider.model, attempts };
-    } catch (err) {
-      attempts.push({
-        provider: provider.name,
-        status: err?.name === "AbortError" ? "timeout" : String(err?.message || err),
-      });
-      // fall through to the next provider
+    const variants = historyVariants(messages, summary);
+    for (let vi = 0; vi < variants.length; vi++) {
+      const { messages: vMsgs, summary: vSummary } = variants[vi];
+      const systemPrompt = buildSystemPrompt({ memory, summary: vSummary });
+      try {
+        const reply = await callProvider(provider, vMsgs, fetchImpl, systemPrompt);
+        return { reply, provider: provider.name, model: provider.model, attempts };
+      } catch (err) {
+        if (isOversizedError(err) && vi < variants.length - 1) {
+          attempts.push({ provider: provider.name, status: `oversized-trim-retry-${vMsgs.length}` });
+          continue; // same provider, smaller history
+        }
+        attempts.push({
+          provider: provider.name,
+          status: err?.name === "AbortError" ? "timeout" : String(err?.message || err),
+        });
+        break; // fall through to the next provider
+      }
     }
   }
   return { reply: null, provider: null, model: null, attempts };

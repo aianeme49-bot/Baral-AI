@@ -13,7 +13,10 @@
 // GET /api/weather?city=Dhaka
 // GET /api/weather?q=বানারীপাড়া, Barishal
 // GET /api/weather?village=X&upazila=Y&district=Z
-// Free, no API key: Open-Meteo geocoding + forecast (grid forecast).
+// Free, no API key: Open-Meteo geocoding + forecast (grid forecast);
+// village names Open-Meteo misses get a second chance via
+// OpenStreetMap Nominatim (countrycodes=bd, cached, rate-limited,
+// strict name match so a wrong same-sounding village is not shown).
 // Honesty: no village has its own sensor/station here — answers are
 // grid forecasts for the village and surroundings, and say so.
 // Never fabricates: unknown place -> honest error asking district/upazila.
@@ -651,11 +654,12 @@ export function parseWeatherInput(input) {
   return out;
 }
 
-async function fetchJson(url, fetchImpl) {
+async function fetchJson(url, fetchImpl, opts = {}) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000); // 8–10s timeout
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs || 9000);
   try {
-    const r = await fetchImpl(url, { signal: ctrl.signal });
+    const r = await fetchImpl(url, { signal: ctrl.signal,
+      headers: opts.headers || undefined });
     if (!r.ok) throw new Error("upstream " + r.status);
     return await r.json();
   } finally {
@@ -784,6 +788,159 @@ async function geocodePlace(name, districtHint, upazilaHint, fetchImpl, bdContex
   return { picked: null, geoError };
 }
 
+
+// ---- OpenStreetMap Nominatim (second geocoding source) ----
+// Used only after Open-Meteo exact-match fails, so village names
+// asked alone resolve more often. Usage policy: identify the app,
+// at most ~1 request/second (serialized queue), cache results.
+const NOMINATIM_UA =
+  "BaralAI/1.0 (https://baral-ai-pink.vercel.app; village weather lookup)";
+const NOMINATIM_CACHE_MS = 60 * 60 * 1000;
+const nominatimCache = new Map();
+let nominatimChain = Promise.resolve();
+let nominatimLastAt = 0;
+function nominatimSearch(url, fetchImpl) {
+  const hit = nominatimCache.get(url);
+  if (hit && Date.now() - hit.at < NOMINATIM_CACHE_MS)
+    return Promise.resolve(hit.results);
+  const run = async () => {
+    const wait = Math.max(0, nominatimLastAt + 1100 - Date.now());
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    nominatimLastAt = Date.now();
+    const results = await fetchJson(url, fetchImpl, {
+      timeoutMs: 8000,
+      headers: { "User-Agent": NOMINATIM_UA, Accept: "application/json" },
+    });
+    const list = Array.isArray(results) ? results : [];
+    nominatimCache.set(url, { at: Date.now(), results: list });
+    return list;
+  };
+  const p = nominatimChain.then(run, run);
+  nominatimChain = p.then(() => {}, () => {});
+  return p;
+}
+
+function stripGenericName(s) {
+  return norm(s).replace(/\b(village|gram|upazila|union|town)\b/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0]; dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const t = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1,
+        prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = t;
+    }
+  }
+  return dp[b.length];
+}
+// Name-match score for a Nominatim hit: 100 exact (any language /
+// transliteration form), 80 one-letter spelling difference on a
+// long name, else 0. Prefix-only matches (মালুহার vs পূর্ব মালুহার)
+// never count — that is a different village.
+function nominatimNameScore(name, result) {
+  const forms = spellingVariants(name)
+    .filter((v) => !/ upazila$/i.test(v)).map(stripGenericName)
+    .filter(Boolean);
+  const addr = (result && result.address) || {};
+  const cands = [result && result.name,
+    ...Object.values((result && result.namedetails) || {}),
+    addr.village, addr.hamlet, addr.town, addr.suburb,
+    addr.neighbourhood, addr.city_district]
+    .filter(Boolean).map(stripGenericName).filter(Boolean);
+  let best = 0;
+  for (const c of cands) for (const f of forms) {
+    if (c === f) best = Math.max(best, 100);
+    else if (Math.min(c.length, f.length) >= 7 &&
+      editDistance(c, f) <= 1) best = Math.max(best, 80);
+  }
+  return best;
+}
+// Pick a Nominatim hit only when it is clearly the asked place:
+// exact/near-exact name, BD when in BD context, no conflict with a
+// given district, and not ambiguous across districts with no hint.
+function pickNominatim(results, name, districtHint, upazilaHint, bdContext) {
+  const hintD = findDistrict(districtHint);
+  const hintU = findUpazila(upazilaHint, districtHint);
+  const hintNames = [norm(districtHint), hintD && norm(hintD.en),
+    hintD && norm(hintD.bn), norm(upazilaHint),
+    hintU && norm(hintU.en), hintU && norm(hintU.bn)].filter(Boolean);
+  const scored = [];
+  for (const r of results || []) {
+    const addr = r.address || {};
+    if (bdContext && addr.country_code &&
+      norm(addr.country_code) !== "bd") continue;
+    const score = nominatimNameScore(name, r);
+    if (!score) continue;
+    const countyDistrict = findDistrict(addr.county || "") ||
+      findDistrict(addr.state_district || "");
+    if (hintD && countyDistrict && countyDistrict.en !== hintD.en)
+      continue; // same name, wrong district — never show it
+    const adminText = norm([addr.county, addr.state_district, addr.state,
+      addr.municipality, addr.town, r.display_name].filter(Boolean).join(" "));
+    const hintMatch = hintNames.some((h) => h && adminText.includes(h));
+    let s = score + (hintMatch ? 50 : 0);
+    if (r.class === "place") s += 10;
+    if (["village", "hamlet", "town", "suburb", "neighbourhood"]
+      .includes(r.type)) s += 5;
+    scored.push({ r, s, score, hintMatch,
+      county: countyDistrict ? countyDistrict.en : norm(addr.county || "") });
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => b.s - a.s);
+  const top = scored[0];
+  // One-letter spelling match needs corroboration: a hint match or
+  // being the only candidate.
+  if (top.score < 100 && !top.hintMatch && scored.length > 1) return null;
+  // Exact name in several districts and nothing to tell them apart:
+  // ambiguous — honest ask beats showing the wrong village.
+  const exactCounties = new Set(scored
+    .filter((x) => x.score === 100 && x.county).map((x) => x.county));
+  if (!hintNames.length && exactCounties.size > 1)
+    return { ambiguous: true };
+  return {
+    place: top.r,
+    alternatives: scored.slice(1).map((x) => ({
+      name: x.r.name || "", district: (x.r.address || {}).county || "",
+      division: (x.r.address || {}).state || "",
+      country: (x.r.address || {}).country || "",
+    })),
+  };
+}
+// Try spelling variants (Bengali + transliterations) on Nominatim,
+// with the given upazila/district as query context when present.
+async function geocodePlaceNominatim(name, districtHint, upazilaHint,
+  fetchImpl, bdContext) {
+  const variants = spellingVariants(name)
+    .filter((v) => !/ upazila$/i.test(v)).slice(0, 4);
+  const context = [upazilaHint, districtHint].filter(Boolean).join(", ");
+  let geoError = false;
+  for (const variant of variants) {
+    const q = variant + (context ? ", " + context : "") +
+      (bdContext ? ", Bangladesh" : "");
+    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2" +
+      "&limit=5&addressdetails=1&namedetails=1&accept-language=bn,en" +
+      (bdContext ? "&countrycodes=bd" : "") +
+      "&q=" + encodeURIComponent(q);
+    let results;
+    try {
+      results = await nominatimSearch(url, fetchImpl);
+    } catch (e) {
+      geoError = true;
+      break; // source down: do not hammer it with more variants
+    }
+    const picked = pickNominatim(results, name, districtHint,
+      upazilaHint, bdContext);
+    if (picked && picked.ambiguous) return { picked: null, geoError: false };
+    if (picked) return { picked, geoError: false };
+  }
+  return { picked: null, geoError };
+}
+
 const HONEST_NOTE_BN = "এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী";
 
 // Resolve an upazila name to coordinates: local list first, then
@@ -877,8 +1034,40 @@ export async function resolvePlace(target, fetchImpl = fetch) {
     }
     // Geocode the village itself (exact name match required).
     const bdContext = target.explicitVillage || !!upazilaName || !!districtName;
-    const { picked, geoError } = await geocodePlace(
+    let { picked, geoError } = await geocodePlace(
       village, districtName, upazilaName, fetchImpl, bdContext);
+    if (!picked) {
+      // Second source: OpenStreetMap Nominatim knows many villages
+      // Open-Meteo misses. Strict name match; see pickNominatim.
+      const nom = await geocodePlaceNominatim(
+        village, districtName, upazilaName, fetchImpl, bdContext);
+      if (nom.picked) {
+        const r = nom.picked.place;
+        const addr = r.address || {};
+        const names = r.namedetails || {};
+        const dist = findDistrict(addr.county || "") ||
+          findDistrict(addr.state_district || "");
+        const hintDistrict = findDistrict(districtName);
+        return { name: names["name:en"] || r.name || village,
+          nameBn: names["name:bn"] ||
+            (isBengali(village) ? village : ""),
+          lat: parseFloat(r.lat), lon: parseFloat(r.lon),
+          district: dist ? dist.en :
+            (addr.county || (hintDistrict ? hintDistrict.en : "")),
+          districtBn: dist ? dist.bn :
+            (hintDistrict ? hintDistrict.bn : ""),
+          upazila: givenUp ? givenUp.en : "",
+          upazilaBn: givenUp ? givenUp.bn : "",
+          division: addr.state || "", country: addr.country || "",
+          alternatives: nom.picked.alternatives,
+          geocoder: "OpenStreetMap Nominatim",
+          sourceLevel: target.explicitVillage || bdContext
+            ? "exact_village" : "nearby_grid" };
+      }
+      // Upstream error only if both geocoders failed; one source
+      // answering "not found" still allows the honest ask/fallback.
+      geoError = geoError && nom.geoError;
+    }
     if (picked) {
       const r = picked.place;
       const dist = findDistrict(r.admin2 || "");
@@ -1035,6 +1224,9 @@ export async function getWeather(input, fetchImpl = fetch) {
     tomorrow: day(1),
     updatedAt: new Date().toISOString(),
     source: "Open-Meteo",
+    geocoder: place.geocoder || "",
+    attribution: place.geocoder
+      ? "© OpenStreetMap contributors" : "",
   };
   cache.set(key, { at: Date.now(), data });
   return data;

@@ -112,7 +112,7 @@ export function buildSystemPrompt({ memory, summary } = {}) {
       "\n- এই তথ্য শুধু ব্যবহারকারীকে নিয়ে প্রশ্ন হলেই ব্যবহার করবে; সাধারণ প্রশ্নে (যেমন \"একটি রঙের নাম বলো\") সংরক্ষিত প্রিয় রং জোর করে উত্তর বানাবে না।"
      : "- (কিছু সংরক্ষিত নেই। নাম/প্রিয় রং/কোড জিজ্ঞেস করলে মান বানাবে না — সৎভাবে বলো: এই তথ্য আমার কাছে সংরক্ষিত নেই।)");
   if (typeof summary === "string" && summary.trim()) {
-    prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, MAX_SUMMARY_CHARS);
+    prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + trimSummaryLines(summary.trim(), MAX_SUMMARY_CHARS);
   }
   return prompt;
 }
@@ -192,6 +192,24 @@ const PROVIDER_TIMEOUT_MS = 25000;
 const MAX_TOKENS = 2048;
 const CONTINUE_PROMPT = "তোমার আগের উত্তরটা মাঝপথে কেটে গেছে। ঠিক যেখানে থেমেছিলে সেখান থেকে বাকিটা চালিয়ে যাও — শুরু থেকে আবার লিখবে না, ভূমিকা/শিরোনাম আবার দেবে না, আগের অংশের পুনরাবৃত্তিও করবে না।";
 const LENGTH_SUFFIX = "\n\nচাইলে বাকিটা বলছি।";
+
+// Trim a summary to a char budget by dropping whole lines (oldest
+// first), never slicing mid-sentence/mid-word (audit 1.5).
+export function trimSummaryLines(text, budget) {
+  const t = String(text || "");
+  if (t.length <= budget) return t;
+  const lines = t.split("\n");
+  let total = lines.reduce((a, l) => a + l.length + 1, 0);
+  let i = 0;
+  while (i < lines.length - 1 && total > budget) { total -= lines[i].length + 1; i++; }
+  let out = lines.slice(i).join("\n");
+  if (out.length > budget) { // single huge line: cut at last space
+    out = out.slice(-budget);
+    const sp = out.indexOf(" ");
+    if (sp > 0) out = out.slice(sp + 1);
+  }
+  return out;
+}
 
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -283,7 +301,7 @@ export function normalizeMessages(body) {
   return {
     messages,
     memory: body && typeof body.memory === "object" ? body.memory : null,
-    summary: body && typeof body.summary === "string" ? body.summary.slice(0, MAX_SUMMARY_CHARS) : "",
+    summary: body && typeof body.summary === "string" ? trimSummaryLines(body.summary, MAX_SUMMARY_CHARS) : "",
     stream: Boolean(body && body.stream),
   };
 }
@@ -309,7 +327,7 @@ export function historyVariants(messages, summary = "") {
   for (const r of ratios) {
     const keep = Math.max(4, Math.ceil(messages.length * r));
     const msgs = messages.slice(-keep);
-    const sum = typeof summary === "string" ? summary.slice(-Math.ceil(MAX_SUMMARY_CHARS * r)) : "";
+    const sum = typeof summary === "string" ? trimSummaryLines(summary, Math.ceil(MAX_SUMMARY_CHARS * r)) : "";
     const key = msgs.length + ":" + sum.length;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -330,7 +348,7 @@ async function providerError(provider, resp) {
 
 async function callProviderOnce(provider, messages, fetchImpl, systemPrompt) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
     const resp = await fetchImpl(provider.url, {
       method: "POST",
@@ -380,7 +398,7 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
 }
 
 
-const STREAM_TIMEOUT_MS = 60000;
+const STREAM_TIMEOUT_MS = PROVIDER_TIMEOUT_MS * 2 + 10000; // idle gap between tokens
 
 function providerHeaders(provider) {
   const headers = {
@@ -388,7 +406,7 @@ function providerHeaders(provider) {
     Authorization: `Bearer ${provider.key}`,
   };
   if (provider.name === "openrouter") {
-    headers["HTTP-Referer"] = "https://baral-ai.vercel.app";
+    headers["HTTP-Referer"] = process.env.SITE_URL || "https://baral-ai-pink.vercel.app";
     headers["X-Title"] = "Baral AI";
   }
   return headers;
@@ -474,7 +492,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
 // Streaming router: same question-based order + same system prompt for
 // every provider. Fallback chain preserved until first token; after
 // partial output the partial reply is returned as-is.
-export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", onDelta = () => {} } = {}) {
+export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", onDelta = () => {}, onReset = () => {} } = {}) {
   const attempts = [];
   for (const provider of orderForQuestion(providerChain(env), messages)) {
     if (!provider.key || !provider.url) {
@@ -508,8 +526,15 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
       if (finishReason === "length") { onDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
       return { reply, provider: provider.name, model: provider.model, attempts };
     } catch (err) {
-      if (err.partial) {
+      if (err.partial && err.partial.trim().length >= 15) {
         return { reply: err.partial, provider: provider.name, model: provider.model, attempts, partial: true };
+      }
+      if (err.partial) {
+        // Tiny partial (<15 chars): discard it, tell the client to clear
+        // what it showed, and fall back to the next provider (audit 1.4).
+        attempts.push({ provider: provider.name, status: "tiny-partial-discarded" });
+        onReset();
+        break;
       }
       if (isOversizedError(err) && vi < variants.length - 1) {
         attempts.push({ provider: provider.name, status: `oversized-trim-retry-${vMsgs.length}` });
@@ -548,7 +573,7 @@ function orderForQuestion(chain, messages) {
 export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "" } = {}) {
   const attempts = [];
   for (const provider of orderForQuestion(providerChain(env), messages)) {
-    if (!provider.key) {
+    if (!provider.key || !provider.url) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
     }
@@ -642,6 +667,7 @@ export default async function handler(req, res) {
         const result = await routeChatStream(messages, {
           memory, summary,
           onDelta: (delta) => send({ delta }),
+          onReset: () => send({ reset: true }),
         });
         code = CODES[result.provider] || "";
         if (!result.reply) {

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://baral-ai-pink.vercel.app/sitemap.xml

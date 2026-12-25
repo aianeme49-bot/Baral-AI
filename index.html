@@ -206,7 +206,7 @@ const GRAMMAR=[
 ];
 function parseNameStatement(t){
 const s=String(t||"").trim();
-if(/আমার নাম\s*(কী|কি)(?=$|[\s।.!?])|amar nam ki\b/i.test(s))return "";
+if(/আমার নাম\s*(কী|কি)(?=$|[\s,;।.!?])|amar nam ki\b/i.test(s))return "";
 let m=s.match(/আমার নাম(?:\s+(?:হচ্ছে|হলো|হয়))?\s+(.+)$/);
 if(!m)m=s.match(/amar nam(?:\s+(?:hocche|holo|hoy))?\s+(.+)$/i);
 if(!m)return "";

@@ -1505,9 +1505,9 @@ return "🌡️";
 const WX_COND_EN={0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Dense fog",51:"Light drizzle",53:"Drizzle",55:"Dense drizzle",56:"Freezing drizzle",57:"Dense freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light rain showers",81:"Rain showers",82:"Violent rain showers",85:"Light snow showers",86:"Snow showers",95:"Thunderstorm with rain",96:"Thunderstorm with hail",99:"Severe thunderstorm with hail"};
 const WX_COND_BL={0:"Porishkar akash",1:"Pray porishkar akash",2:"Angshik meghola",3:"Meghola",45:"Kuasha",48:"Ghono kuasha",51:"Halka guri guri brishti",53:"Guri guri brishti",55:"Ghono guri guri brishti",56:"Him guri brishti",57:"Ghono him guri brishti",61:"Halka brishti",63:"Brishti",65:"Bhari brishti",66:"Him brishti",67:"Bhari him brishti",71:"Halka tusharpat",73:"Tusharpat",75:"Bhari tusharpat",77:"Tushar dana",80:"Halka brishtir jhapta",81:"Brishtir jhapta",82:"Probol brishtir jhapta",85:"Halka tushar jhapta",86:"Tushar jhapta",95:"Bojroshoho brishti",96:"Shilashoho bojrobrishti",99:"Probol shilashoho bojrobrishti"};
 function wxLabels(lang){
-if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow",grid:"Grid forecast for this place and surroundings — no sensor in the village itself",fbUpazila:"Village not found directly — showing its upazila centre",fbDistrict:"Village not found directly — showing its district centre"};
-if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal",grid:"Ei gram o ashpash er grid purbabhash onujayi — grame alada sensor nei",fbUpazila:"Gramti sorasori pawa jayni — upazelar kendro dhore dekhano hocche",fbDistrict:"Gramti sorasori pawa jayni — jelar kendro dhore dekhano hocche"};
-return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল",grid:"এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী — গ্রামে আলাদা সেন্সর নেই",fbUpazila:"গ্রামটি সরাসরি পাওয়া যায়নি — উপজেলার কেন্দ্র ধরে দেখানো হচ্ছে",fbDistrict:"গ্রামটি সরাসরি পাওয়া যায়নি — জেলার কেন্দ্র ধরে দেখানো হচ্ছে"};
+if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow",grid:"Grid forecast for this place and surroundings — no sensor in the village itself",fbUpazila:(req,city)=>req+" village was not found directly — showing nearby "+city+" upazila weather",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazila":" village")+" was not found directly — showing nearby "+city+" district centre weather"};
+if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal",grid:"Ei gram o ashpash er grid purbabhash onujayi — grame alada sensor nei",fbUpazila:(req,city)=>req+" gramti sorasori pawa jayni — kachher "+city+" upazelar abhawa dekhano hocche",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" upazelati":" gramti")+" sorasori pawa jayni — kachher "+city+" jelar kendrer abhawa dekhano hocche"};
+return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল",grid:"এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী — গ্রামে আলাদা সেন্সর নেই",fbUpazila:(req,city)=>req+" গ্রামটি সরাসরি পাওয়া যায়নি — কাছের "+city+" উপজেলার আবহাওয়া দেখানো হচ্ছে",fbDistrict:(req,city,kind)=>req+(kind==="upazila"?" উপজেলাটি":" গ্রামটি")+" সরাসরি পাওয়া যায়নি — কাছের "+city+" জেলার কেন্দ্রের আবহাওয়া দেখানো হচ্ছে"};
 }
 function wxData(d,opts){
 const{lang,asksRain,cityBn}=opts||{};
@@ -1531,7 +1531,9 @@ rainToday:today.rainChance==null?null:Math.round(today.rainChance),
 rainTomorrow:tomorrow.rainChance==null?null:Math.round(tomorrow.rainChance),
 maxToday:round(today.maxTemp),minToday:round(today.minTemp),
 maxTomorrow:round(tomorrow.maxTemp),minTomorrow:round(tomorrow.minTemp),
-time:timeM?timeM[1]+":"+timeM[2]:"",num,L:wxLabels(lang),placeLine:placeParts.join(", "),sourceLevel:d.source_level||"",requestedPlace:res.requestedPlace||""};
+time:timeM?timeM[1]+":"+timeM[2]:"",num,L:wxLabels(lang),placeLine:placeParts.join(", "),sourceLevel:d.source_level||"",requestedPlace:res.requestedPlace||"",requestedKind:res.requestedKind||"village",
+warning:(res.requestedPlace&&(d.source_level==="upazila_fallback"||d.source_level==="district_default"))?(d.source_level==="upazila_fallback"?wxLabels(lang).fbUpazila(res.requestedPlace,city):wxLabels(lang).fbDistrict(res.requestedPlace,city,res.requestedKind||"village")):"",
+showGrid:d.source_level==="exact_village"||d.source_level==="upazila_fallback"||(d.source_level==="district_default"&&!!res.requestedPlace)};
 }
 function wxHint(w){
 const L=w.L;
@@ -1543,7 +1545,7 @@ const w=wxData(d,opts),L=w.L,h=wxHint(w),num=w.num;
 const lines=[];
 lines.push(w.icon+" "+w.city+" — "+L.now);
 if(w.placeLine)lines.push("📍 "+w.placeLine);
-if(w.requestedPlace&&(w.sourceLevel==="upazila_fallback"||w.sourceLevel==="district_default"))lines.push("ℹ️ "+(w.sourceLevel==="upazila_fallback"?L.fbUpazila:L.fbDistrict));
+if(w.warning)lines.push("ℹ️ "+w.warning+(w.bn?"।":"."));
 if(w.asksRain&&w.rainToday!=null)lines.push("🌧️ "+L.rainToday+": "+num(w.rainToday)+"% — "+L.rainVerdict(w.rainToday)+(w.bn?"।":"."));
 lines.push("☁️ "+L.sky+": "+w.condition);
 lines.push("🌡️ "+L.temp+": "+num(w.temp)+"°C"+(w.feels!=null?" ("+L.feels+": "+num(w.feels)+"°C)":""));
@@ -1554,7 +1556,7 @@ if(w.rainTomorrow!=null)lines.push("☔ "+L.rainTomorrow+": "+num(w.rainTomorrow
 if(w.maxToday!=null||w.minToday!=null)lines.push("🔺🔻 "+L.maxMinToday+": "+num(w.maxToday)+"°C / "+num(w.minToday)+"°C");
 if(w.maxTomorrow!=null||w.minTomorrow!=null)lines.push("📅 "+L.maxMinTomorrow+": "+num(w.maxTomorrow)+"°C / "+num(w.minTomorrow)+"°C");
 if(w.time)lines.push("🕐 "+L.updated+": "+num(w.time)+" ("+L.localTime+")");
-lines.push("ℹ️ "+L.grid+(w.bn?"।":"."));
+if(w.showGrid)lines.push("ℹ️ "+L.grid+(w.bn?"।":"."));
 return lines.join("\n");
 }
 const wxEsc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -1577,9 +1579,9 @@ html+='<div class="wx-head"><div><div class="wx-city">📍 '+wxEsc(w.city)+'</di
 html+='<div class="wx-big"><div class="wx-temp">'+num(w.temp)+'°C</div>'+(w.feels!=null?'<div class="wx-feels">'+wxEsc(L.feels)+": "+num(w.feels)+"°C</div>":"")+"</div></div>";
 if(w.asksRain&&w.rainToday!=null)html+='<div class="wx-lead">🌧️ '+wxEsc(L.rainToday)+": <b>"+num(w.rainToday)+"%</b> — "+wxEsc(L.rainVerdict(w.rainToday))+(w.bn?"।":".")+"</div>";
 html+='<table class="wx-table">'+rows+"</table>";
-if(w.requestedPlace&&(w.sourceLevel==="upazila_fallback"||w.sourceLevel==="district_default"))html+='<div class="wx-lead">ℹ️ '+wxEsc(w.sourceLevel==="upazila_fallback"?L.fbUpazila:L.fbDistrict)+"</div>";
+if(w.warning)html+='<div class="wx-lead">ℹ️ '+wxEsc(w.warning)+(w.bn?"।":".")+"</div>";
 html+='<div class="wx-foot"><span>'+(w.time?"🕐 "+wxEsc(L.updated)+": "+num(w.time)+" ("+wxEsc(L.localTime)+")":"")+'</span><span>Open-Meteo</span></div>';
-html+='<div class="wx-foot"><span>ℹ️ '+wxEsc(L.grid)+"</span></div>";
+if(w.showGrid)html+='<div class="wx-foot"><span>ℹ️ '+wxEsc(L.grid)+"</span></div>";
 html+="</div>";
 return html;
 }

@@ -1501,11 +1501,23 @@ chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 // facts overwrite stored slots + timestamp before every API call (P1).
 async function askApi(c,onDelta){
 const all=c.msgs.filter(m=>!m.training);
-const msgs=all.slice(-30).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
-// Older part -> extractive summary for the system prompt (P1).
+// Long-chat memory: send up to the last 100 messages (big-context
+// models use them fully; the server trims + retries if a provider
+// rejects an oversized request). Cap total chars, oldest into summary.
+let hist=all.slice(-100);
+let histChars=hist.reduce((a,m)=>a+String(m.content).length,0);
+while(hist.length>1&&histChars>160000){histChars-=String(hist[0].content).length;hist.shift()}
+const msgs=hist.map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
+// Older part -> extractive summary (12k budget): key-fact lines first
+// (name/colour/code/remember), then the most recent older turns.
 let summary="";
-const older=all.slice(0,-30);
-if(older.length)summary=older.map(m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,140)).join("\n").slice(-2400);
+const older=all.slice(0,all.length-hist.length);
+if(older.length){
+const line=m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,400);
+const facts=older.filter(m=>m.role!=="ai"&&/(আমার নাম|প্রিয় রং|গোপন কোড|মনে রেখো|আমার জেলা|আমার শখ|আমার বয়স|আমার পেশা)/.test(String(m.content))).map(line);
+const tail=older.map(line).join("\n").slice(-9000);
+summary=((facts.length?"গুরুত্বপূর্ণ তথ্য:\n"+facts.join("\n").slice(-3000)+"\n":"")+tail).slice(-12000);
+}
 const memory={};const _times=learn.slotTimes||{};
 const _putMem=(k,v)=>{if(v)memory[k]={value:v,updatedAt:_times[k]?new Date(_times[k]).toISOString():""}};
 _putMem("name",learn.name);_putMem("district",learn.district);
@@ -1513,8 +1525,8 @@ for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 // Streaming first (P4); any failure before the first token falls back
 // to one plain request, then to the offline brain in handle().
 try{
-const ctrl=new AbortController();let timer=setTimeout(()=>ctrl.abort(),30000);
-const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),45000)};
+const ctrl=new AbortController();let timer=setTimeout(()=>ctrl.abort(),60000);
+const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),90000)};
 try{
 const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,stream:true}),signal:ctrl.signal});
 if(!r.ok)throw new Error("http "+r.status);
@@ -1545,7 +1557,7 @@ throw new Error("empty-stream");
 }finally{clearTimeout(timer)}
 }catch(e){
 try{
-const ctrl2=new AbortController();const timer2=setTimeout(()=>ctrl2.abort(),30000);
+const ctrl2=new AbortController();const timer2=setTimeout(()=>ctrl2.abort(),60000);
 try{
 const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary}),signal:ctrl2.signal});
 const data=await r.json();

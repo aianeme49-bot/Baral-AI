@@ -1505,9 +1505,9 @@ return "🌡️";
 const WX_COND_EN={0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Dense fog",51:"Light drizzle",53:"Drizzle",55:"Dense drizzle",56:"Freezing drizzle",57:"Dense freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light rain showers",81:"Rain showers",82:"Violent rain showers",85:"Light snow showers",86:"Snow showers",95:"Thunderstorm with rain",96:"Thunderstorm with hail",99:"Severe thunderstorm with hail"};
 const WX_COND_BL={0:"Porishkar akash",1:"Pray porishkar akash",2:"Angshik meghola",3:"Meghola",45:"Kuasha",48:"Ghono kuasha",51:"Halka guri guri brishti",53:"Guri guri brishti",55:"Ghono guri guri brishti",56:"Him guri brishti",57:"Ghono him guri brishti",61:"Halka brishti",63:"Brishti",65:"Bhari brishti",66:"Him brishti",67:"Bhari him brishti",71:"Halka tusharpat",73:"Tusharpat",75:"Bhari tusharpat",77:"Tushar dana",80:"Halka brishtir jhapta",81:"Brishtir jhapta",82:"Probol brishtir jhapta",85:"Halka tushar jhapta",86:"Tushar jhapta",95:"Bojroshoho brishti",96:"Shilashoho bojrobrishti",99:"Probol shilashoho bojrobrishti"};
 function wxLabels(lang){
-if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow"};
-if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal"};
-return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল"};
+if(lang==="en")return{now:"Weather now",temp:"Temperature",feels:"Feels like",sky:"Sky",humidity:"Humidity",wind:"Wind",rainToday:"Rain chance today",rainTomorrow:"Rain chance tomorrow",maxMinToday:"Today's high / low",maxMinTomorrow:"Tomorrow's high / low",updated:"Last updated",localTime:"local time",kmh:"km/h",humLow:"dry air",humMid:"moderate",humHigh:"humid air",windCalm:"light breeze",windMid:"moderate wind",windStrong:"strong wind",rainVerdict:r=>r>=50?"rain is likely":r>=25?"light rain is possible":"rain is unlikely",today:"today",tomorrow:"tomorrow",grid:"Grid forecast for this place and surroundings — no sensor in the village itself",fbUpazila:"Village not found directly — showing its upazila centre",fbDistrict:"Village not found directly — showing its district centre"};
+if(lang==="banglish")return{now:"Ekhonkar abhawa",temp:"Tapmatra",feels:"Onubhuto tapmatra",sky:"Akash",humidity:"Adrota",wind:"Bataser goti",rainToday:"Aj brishtir sombhabona",rainTomorrow:"Agamikal brishtir sombhabona",maxMinToday:"Ajer sorbochcho / sorbonimno",maxMinTomorrow:"Agamikaler sorbochcho / sorbonimno",updated:"Shesh update",localTime:"sthanio somoy",kmh:"km/h",humLow:"shukno batas",humMid:"majhari",humHigh:"adrotay bhora batas",windCalm:"halka batas",windMid:"majhari batas",windStrong:"jore batas",rainVerdict:r=>r>=50?"brishti hote pare":r>=25?"halka brishti hote pare":"brishtir sombhabona kom",today:"aj",tomorrow:"agamikal",grid:"Ei gram o ashpash er grid purbabhash onujayi — grame alada sensor nei",fbUpazila:"Gramti sorasori pawa jayni — upazelar kendro dhore dekhano hocche",fbDistrict:"Gramti sorasori pawa jayni — jelar kendro dhore dekhano hocche"};
+return{now:"এখনকার আবহাওয়া",temp:"তাপমাত্রা",feels:"অনুভূত তাপমাত্রা",sky:"আকাশের অবস্থা",humidity:"আর্দ্রতা",wind:"বাতাসের গতি",rainToday:"আজ বৃষ্টির সম্ভাবনা",rainTomorrow:"আগামীকাল বৃষ্টির সম্ভাবনা",maxMinToday:"আজকের সর্বোচ্চ / সর্বনিম্ন",maxMinTomorrow:"আগামীকালের সর্বোচ্চ / সর্বনিম্ন",updated:"সর্বশেষ আপডেট",localTime:"স্থানীয় সময়",kmh:"কিমি/ঘণ্টা",humLow:"শুষ্ক বাতাস",humMid:"মাঝারি",humHigh:"আর্দ্রতায় ভরা বাতাস",windCalm:"হালকা বাতাস",windMid:"মাঝারি বাতাস",windStrong:"জোরে বাতাস",rainVerdict:r=>r>=50?"বৃষ্টি হতে পারে":r>=25?"হালকা বৃষ্টি হতে পারে":"বৃষ্টির সম্ভাবনা কম",today:"আজ",tomorrow:"আগামীকাল",grid:"এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী — গ্রামে আলাদা সেন্সর নেই",fbUpazila:"গ্রামটি সরাসরি পাওয়া যায়নি — উপজেলার কেন্দ্র ধরে দেখানো হচ্ছে",fbDistrict:"গ্রামটি সরাসরি পাওয়া যায়নি — জেলার কেন্দ্র ধরে দেখানো হচ্ছে"};
 }
 function wxData(d,opts){
 const{lang,asksRain,cityBn}=opts||{};
@@ -1516,7 +1516,13 @@ const round=v=>v==null||isNaN(v)?null:Math.round(v*10)/10;
 const timeM=String(cur.time||"").match(/T(\d{2}):(\d{2})/);
 const bn=lang!=="en"&&lang!=="banglish";
 const num=v=>v==null?"—":(bn?bnNum(v):String(v));
-const city=bn?(cityBn||d.city||"ঢাকা"):(d.city||cityBn||"Dhaka");
+const res=d.resolved||{};
+const city=bn?(d.cityBn||res.nameBn||(d.source_level?(d.city||"ঢাকা"):(cityBn||d.city||"ঢাকা"))):(d.city||cityBn||"Dhaka");
+const placeParts=[];
+const upName=bn?(res.upazilaBn||res.upazila||""):(res.upazila||"");
+const distName=bn?(res.districtBn||res.district||""):(res.district||"");
+if(upName&&upName!==city)placeParts.push(upName);
+if(distName&&distName!==city&&distName!==upName)placeParts.push(distName);
 const condition=bn?(cur.condition||"আকাশের অবস্থা জানা যায়নি"):((lang==="banglish"?WX_COND_BL:WX_COND_EN)[cur.weatherCode]||(lang==="banglish"?"Akash er obostha jana jayni":"Sky condition unknown"));
 return{lang:lang||"bn",bn,asksRain:!!asksRain,city,country:d.country||"",condition,
 icon:weatherIcon(cur.weatherCode,cur.isDay),temp:round(cur.temperature),feels:round(cur.feelsLike),
@@ -1525,7 +1531,7 @@ rainToday:today.rainChance==null?null:Math.round(today.rainChance),
 rainTomorrow:tomorrow.rainChance==null?null:Math.round(tomorrow.rainChance),
 maxToday:round(today.maxTemp),minToday:round(today.minTemp),
 maxTomorrow:round(tomorrow.maxTemp),minTomorrow:round(tomorrow.minTemp),
-time:timeM?timeM[1]+":"+timeM[2]:"",num,L:wxLabels(lang)};
+time:timeM?timeM[1]+":"+timeM[2]:"",num,L:wxLabels(lang),placeLine:placeParts.join(", "),sourceLevel:d.source_level||"",requestedPlace:res.requestedPlace||""};
 }
 function wxHint(w){
 const L=w.L;
@@ -1536,6 +1542,8 @@ function formatWeatherReply(d,opts){
 const w=wxData(d,opts),L=w.L,h=wxHint(w),num=w.num;
 const lines=[];
 lines.push(w.icon+" "+w.city+" — "+L.now);
+if(w.placeLine)lines.push("📍 "+w.placeLine);
+if(w.requestedPlace&&(w.sourceLevel==="upazila_fallback"||w.sourceLevel==="district_default"))lines.push("ℹ️ "+(w.sourceLevel==="upazila_fallback"?L.fbUpazila:L.fbDistrict));
 if(w.asksRain&&w.rainToday!=null)lines.push("🌧️ "+L.rainToday+": "+num(w.rainToday)+"% — "+L.rainVerdict(w.rainToday)+(w.bn?"।":"."));
 lines.push("☁️ "+L.sky+": "+w.condition);
 lines.push("🌡️ "+L.temp+": "+num(w.temp)+"°C"+(w.feels!=null?" ("+L.feels+": "+num(w.feels)+"°C)":""));
@@ -1546,6 +1554,7 @@ if(w.rainTomorrow!=null)lines.push("☔ "+L.rainTomorrow+": "+num(w.rainTomorrow
 if(w.maxToday!=null||w.minToday!=null)lines.push("🔺🔻 "+L.maxMinToday+": "+num(w.maxToday)+"°C / "+num(w.minToday)+"°C");
 if(w.maxTomorrow!=null||w.minTomorrow!=null)lines.push("📅 "+L.maxMinTomorrow+": "+num(w.maxTomorrow)+"°C / "+num(w.minTomorrow)+"°C");
 if(w.time)lines.push("🕐 "+L.updated+": "+num(w.time)+" ("+L.localTime+")");
+lines.push("ℹ️ "+L.grid+(w.bn?"।":"."));
 return lines.join("\n");
 }
 const wxEsc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -1564,11 +1573,13 @@ if(w.maxToday!=null||w.minToday!=null)rows+=row("🔺🔻",L.maxMinToday,num(w.m
 if(w.maxTomorrow!=null||w.minTomorrow!=null)rows+=row("📅",L.maxMinTomorrow,num(w.maxTomorrow)+"°C / "+num(w.minTomorrow)+"°C");
 const country=w.country?(w.bn&&w.country==="Bangladesh"?"বাংলাদেশ":w.country):"";
 let html='<div class="wx-card" role="table" aria-label="'+wxEsc(w.city+" "+L.now)+'">';
-html+='<div class="wx-head"><div><div class="wx-city">📍 '+wxEsc(w.city)+'</div><div class="wx-cond">'+w.icon+" "+wxEsc(w.condition)+'</div>'+(country?'<div class="wx-country">'+wxEsc(country)+"</div>":"")+'</div>';
+html+='<div class="wx-head"><div><div class="wx-city">📍 '+wxEsc(w.city)+'</div><div class="wx-cond">'+w.icon+" "+wxEsc(w.condition)+'</div>'+(w.placeLine?'<div class="wx-country">'+wxEsc(w.placeLine)+"</div>":(country?'<div class="wx-country">'+wxEsc(country)+"</div>":""))+'</div>';
 html+='<div class="wx-big"><div class="wx-temp">'+num(w.temp)+'°C</div>'+(w.feels!=null?'<div class="wx-feels">'+wxEsc(L.feels)+": "+num(w.feels)+"°C</div>":"")+"</div></div>";
 if(w.asksRain&&w.rainToday!=null)html+='<div class="wx-lead">🌧️ '+wxEsc(L.rainToday)+": <b>"+num(w.rainToday)+"%</b> — "+wxEsc(L.rainVerdict(w.rainToday))+(w.bn?"।":".")+"</div>";
 html+='<table class="wx-table">'+rows+"</table>";
+if(w.requestedPlace&&(w.sourceLevel==="upazila_fallback"||w.sourceLevel==="district_default"))html+='<div class="wx-lead">ℹ️ '+wxEsc(w.sourceLevel==="upazila_fallback"?L.fbUpazila:L.fbDistrict)+"</div>";
 html+='<div class="wx-foot"><span>'+(w.time?"🕐 "+wxEsc(L.updated)+": "+num(w.time)+" ("+wxEsc(L.localTime)+")":"")+'</span><span>Open-Meteo</span></div>';
+html+='<div class="wx-foot"><span>ℹ️ '+wxEsc(L.grid)+"</span></div>";
 html+="</div>";
 return html;
 }
@@ -1844,14 +1855,17 @@ if(trainingOnly||!navigator.onLine){reply=weatherOfflineLine(wLang,wReg,training
 else{
 source="api";
 let cityEn=w.cityEn,cityBn=w.cityBn;
-if(!cityEn&&learn.district){const dc=findWeatherCity(learn.district);cityEn=dc?dc.en:learn.district;cityBn=dc?dc.bn:learn.district}
-if(!cityEn){cityEn="Dhaka";cityBn="ঢাকা"}
+let districtEn="";
+if(learn.district){const dc=findWeatherCity(learn.district);districtEn=dc?dc.en:learn.district;if(!cityEn){cityEn=districtEn;cityBn=dc?dc.bn:learn.district}}
+if(!cityBn)cityBn="ঢাকা";
 try{
 const ctrl=new AbortController();activeCtrl=ctrl;const timer=setTimeout(()=>ctrl.abort(),15000);
 try{
-const r=await fetch("/api/weather?city="+encodeURIComponent(cityEn),{signal:ctrl.signal});
+const wParams=new URLSearchParams({q:question});if(cityEn)wParams.set("city",cityEn);if(districtEn&&(!cityEn||districtEn===cityEn))wParams.set("district",districtEn);
+const r=await fetch("/api/weather?"+wParams.toString(),{signal:ctrl.signal});
 const data=await r.json().catch(()=>null);
 if(r.ok&&data&&data.ok){weatherPayload={data,lang:wLang,reg:wReg,asksRain:w.asksRain,cityBn};reply=formatWeatherReply(data,weatherPayload)}
+else if(data&&data.code==="place_not_found")reply=wLang==="en"?"I couldn't find that village, and I won't make it up. Tell me its district or upazila and I'll give its weather.":wLang==="banglish"?"Oi gramta khuje pelam na, baniye bolbo na. Kon jela ba upazelay bolle sekhankar abhawa bole debo.":"ওই গ্রামটা খুঁজে পেলাম না, বানিয়ে বলব না। কোন জেলা বা উপজেলায় সেটা বল"+(wReg==="apni"?"লে":wReg==="tui"?"লে":"লে")+" সেখানকার আবহাওয়া বলে দেব।";
 else reply=(data&&data.error)||(wLang==="en"?"I couldn't fetch the live weather just now, and I won't make it up. Please try again in a bit.":wLang==="banglish"?"Ekhon live abhawa ante parlam na, baniye bolbo na. Ektu pore abar chesta korun.":"এখন লাইভ আবহাওয়া আনতে পারলাম না, বানিয়ে বলব না। একটু পরে আবার চেষ্টা "+(wReg==="apni"?"করুন":wReg==="tui"?"কর":"করো")+"।");
 }finally{clearTimeout(timer)}
 }catch(e){

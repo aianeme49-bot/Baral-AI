@@ -1711,7 +1711,15 @@ const cp=document.createElement("button");cp.type="button";cp.textContent="ক�
 cp.onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(text);cp.textContent="কপি হয়েছে";setTimeout(()=>cp.textContent="কপি",1500)};
 const rg=document.createElement("button");rg.type="button";rg.textContent="আবার উত্তর দাও";
 rg.onclick=()=>regenerateLast();
-bar.appendChild(cp);bar.appendChild(rg);d.appendChild(bar);
+bar.appendChild(cp);bar.appendChild(rg);
+["👍","👎"].forEach(icon=>{const fb=document.createElement("button");fb.type="button";fb.textContent=icon;fb.title="মতামত";
+fb.onclick=()=>{try{const log=JSON.parse(localStorage.getItem("baral-feedback")||"[]");
+log.push({vote:icon==="👍"?"up":"down",text:String(text).slice(0,300),at:Date.now()});
+localStorage.setItem("baral-feedback",JSON.stringify(log.slice(-200)))}catch(e){}
+bar.querySelectorAll("button").forEach(b=>{if(b.textContent==="👍"||b.textContent==="👎")b.style.opacity=b===fb?"1":".35"});
+fb.textContent=icon+" ধন্যবাদ";setTimeout(()=>fb.textContent=icon,1500)};
+bar.appendChild(fb)});
+d.appendChild(bar);
 }
 function bubble(text,role,meta,actions,weather){
 const d=document.createElement("div");

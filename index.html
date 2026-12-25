@@ -296,7 +296,8 @@ form{gap:6px;padding:6px;border-radius:24px;max-width:none}
 #input::placeholder{font-size:15px}
 #attach,#mic{width:40px;height:40px;font-size:18px}
 #send{width:44px;height:44px}
-form.has-text #mic:not(.listening){display:none}
+/* Mic stays visible beside Send even with text, so dictation can be resumed/appended after a pause. */
+form.has-text #mic{display:inline-flex}
 .attach-chip{flex-wrap:wrap;padding:9px 12px}
 .attach-chip button{min-height:40px;padding:7px 12px}
 .msg.ai.wx{width:100%;max-width:100%;padding:10px}
@@ -3493,14 +3494,22 @@ hideTimer=setTimeout(()=>{card.hidden=true;hideTimer=null},190)}
 function showCard(){if(hideTimer){clearTimeout(hideTimer);hideTimer=null}
 vText.textContent="শুনছি...";card.hidden=false;
 requestAnimationFrame(()=>card.classList.add("show"))}
-function micIdle(){mic.classList.remove("listening");mic.innerHTML=MIC_SVG;
-mic.setAttribute("aria-label","কণ্ঠে বলুন");mic.title="কণ্ঠে বলুন (বাংলা)"}
+function micLabel(){const label=input.value.trim()?"আরো কণ্ঠে বলুন":"কণ্ঠে বলুন";
+if(mic.getAttribute("aria-label")!==label)mic.setAttribute("aria-label",label);
+const title=label+" (বাংলা)";if(mic.title!==title)mic.title=title}
+function micIdle(){mic.classList.remove("listening");mic.innerHTML=MIC_SVG;micLabel()}
+// Join dictated words onto whatever is already in the box, adding one
+// space only when needed (never after a newline/opening mark, never
+// before closing punctuation), so resumed dictation appends cleanly.
+function appendText(a,b){if(!a)return b;if(!b)return a;
+return /[\s(\[{\"'“‘]$/.test(a)||/^[\s.,!?;:।)\]}%"'”’]/.test(b)?a+b:a+" "+b}
 // Single cleanup for every ending: onend, onerror, থামুন, বাতিল, silence,
 // click-outside, typing, send. Clears all timers so the next mic press is clean.
 function cleanup(focus){
 clearTimers();isListening=false;stopping=false;rec=null;pendingFocus=false;
 micIdle();hideCard();
-if(focus)input.focus();
+if(focus){input.focus();
+try{input.setSelectionRange(input.value.length,input.value.length)}catch(e){}}
 }
 function armSilence(){
 if(silenceTimer)clearTimeout(silenceTimer);
@@ -3517,7 +3526,7 @@ if(silenceTimer){clearTimeout(silenceTimer);silenceTimer=null}
 const r=rec;
 if(mode==="cancel"){
 session++;
-input.value=baseText.replace(/\s+$/,"").slice(0,30000);
+input.value=baseText.slice(0,30000);
 input.dispatchEvent(new Event("input"));
 try{if(r)r.abort()}catch(e){}
 cleanup(focus);return;
@@ -3533,6 +3542,7 @@ if(stopping)return;
 stopping=true;pendingFocus=!!focus;
 hideCard();
 try{if(r)r.stop()}catch(e){}
+if(forceTimer)clearTimeout(forceTimer);
 forceTimer=setTimeout(()=>{forceTimer=null;session++;cleanup(pendingFocus)},1500);
 }
 mic.onclick=()=>{
@@ -3541,20 +3551,26 @@ if(!SR){renderAttachBar("দুঃখিত, এই ব্রাউজারে 
 const my=++session;
 try{
 rec=new SR();rec.lang="bn-BD";rec.interimResults=true;rec.continuous=false;
-baseText=input.value?input.value.replace(/\s+$/,"")+" ":"";
+// Keep the existing text untouched as the base: new dictation is
+// appended after it, never replacing it. Whitespace-only counts as empty.
+baseText=input.value.trim()?input.value:"";
 rec.onresult=e=>{
 if(my!==session)return;
 let interim="",final="";
-for(const r of e.results){if(r.isFinal)final+=r[0].transcript;else interim+=r[0].transcript}
-input.value=(baseText+final+interim).slice(0,30000);
+for(const r of e.results){if(r.isFinal)final=appendText(final,r[0].transcript);else interim+=r[0].transcript}
+// baseText is never mutated here, so a repeated final result from the
+// browser cannot duplicate words already appended.
+input.value=appendText(baseText,appendText(final,interim)).slice(0,30000);
 input.dispatchEvent(new Event("input"));
-const heard=(final+interim).trim();
+const heard=appendText(final,interim).trim();
 if(heard)vText.textContent=heard.length>44?"…"+heard.slice(-44):heard;
 if(final){
-baseText=(baseText+final).replace(/\s+$/,"")+" ";
-// Final words are in the box: card fades out right away.
+// Final words are in the box: card fades out right away, and the mic
+// returns to idle (ready to append more) even if onend never arrives.
 if(silenceTimer){clearTimeout(silenceTimer);silenceTimer=null}
-hideCard();
+pendingFocus=true;hideCard();
+if(forceTimer)clearTimeout(forceTimer);
+forceTimer=setTimeout(()=>{forceTimer=null;if(my===session){session++;cleanup(pendingFocus)}},1500);
 }else armSilence();
 };
 rec.onerror=e=>{
@@ -3584,6 +3600,9 @@ stopVoice("discard",false);
 // Typing by hand takes over from voice (synthetic input events from
 // recognition results are not trusted, so they never trigger this).
 input.addEventListener("input",e=>{if(e.isTrusted&&isListening)stopVoice("discard",false)});
+// With text in the box the mic offers to continue ("আরো কণ্ঠে বলুন").
+input.addEventListener("input",()=>{if(!isListening)micLabel()});
+micLabel();
 input.addEventListener("keydown",()=>{if(isListening)stopVoice("discard",false)});
 // Sending ends voice typing and ignores any late transcript.
 $("form").addEventListener("submit",()=>{if(isListening)stopVoice("discard",false)});

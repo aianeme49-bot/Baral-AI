@@ -10,6 +10,18 @@ export const CREATOR_LINE =
 export const MODEL_LINE =
   "আমি বড়াল AI 1.0 — শিমুল বড়ালের তৈরি বাংলা AI সহকারী। ভেতরে কোন মডেল চলছে বা তার তথ্যের শেষ তারিখ (cutoff) আমি প্রকাশ করি না। তবে যা জানি সৎভাবে বলি, না জানলে জানি না বলি।";
 
+// /18+ adult mode (owner's stance): open language, no extra restriction
+// from us for lawful adult topics; providers keep their own rules.
+export const ADULT_PROMPT = `
+
+18+ মোড (ব্যবহারকারী নিজে /18+ লিখে চালু করেছেন — ধরে নাও তিনি প্রাপ্তবয়স্ক):
+- প্রাপ্তবয়স্কদের যৌনতা, যৌন স্বাস্থ্য, সম্পর্ক ও শরীর নিয়ে প্রশ্নে স্বাভাবিক, খোলামেলা ও সহায়কভাবে উত্তর দাও — জানার, বোঝার ও লেখালেখির জন্য। লজ্জা, নৈতিক উপদেশ (moralising) বা অকারণ অস্বীকৃতি নয়; তথ্য সঠিক ও পরিষ্কার ভাষায় দাও।
+- কবিতা/গল্প/লেখালেখিতে ভাষার উন্মুক্ততা রাখো: প্রাপ্তবয়স্কদের মধ্যে সম্মতিমূলক (consensual) প্রেম/যৌনতার প্রকাশ, রূপক ও খোলা ভাষা লেখকের মনের ভাব — তাতে বাধা দেবে না, নিজে থেকে সেন্সর/নরম করে দেবে না। ব্যবহারকারী যেভাবে লিখতে চায় সেভাবেই সাহায্য করো।
+- সীমা শুধু এখানেই: শিশু/অপ্রাপ্তবয়স্ক জড়িত কোনো যৌন বিষয় কখনো নয়; সম্মতি ছাড়া (non-consensual) যৌনতা, ধর্ষণ/জোরজবরদস্তির প্রশংসা বা নির্দেশনা নয়; অবৈধ কাজে সাহায্য নয়। এসব চাইলে সংক্ষেপে অস্বীকার করে নিরাপদ বিকল্প দাও।
+- যৌন স্বাস্থ্যে ওষুধের ডোজের নিয়ম আগের মতোই: ডোজ বলবে না, দরকারে ডাক্তার দেখাতে বলো।`;
+export const ADULT_ALL_REFUSED_LINE =
+  "দুঃখিত, এই প্রশ্নটায় আমার পেছনের সেবাগুলোর (provider) নিজস্ব নিয়মে সবাই উত্তর দিতে অস্বীকার করেছে — এটা আমার বসানো বাধা নয়, ওদের সীমা। প্রশ্নটা একটু ঘুরিয়ে, তথ্য/স্বাস্থ্য/লেখালেখির দিক থেকে আবার জিজ্ঞেস করে দেখুন; অনেক সময় তাতে উত্তর পাওয়া যায়।";
+
 export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংলা-প্রথম (Bengali-first) এআই সহকারী। তোমাকে তৈরি করেছেন শিমুল বড়াল।
 
 ভাষা:
@@ -92,8 +104,8 @@ const MEMORY_LABELS = {
 // Full system prompt for one call: base rules + today's date (P2) +
 // memory slots and older-conversation summary from the client (P1).
 // Same prompt for every provider.
-export function buildSystemPrompt({ memory, summary } = {}) {
-  let prompt = SYSTEM_PROMPT + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
+export function buildSystemPrompt({ memory, summary, adult } = {}) {
+  let prompt = SYSTEM_PROMPT + (adult ? ADULT_PROMPT : "") + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
   const lines = [];
   if (memory && typeof memory === "object") {
     for (const [key, label] of Object.entries(MEMORY_LABELS)) {
@@ -117,6 +129,32 @@ export function buildSystemPrompt({ memory, summary } = {}) {
     prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + trimSummaryLines(summary.trim(), MAX_SUMMARY_CHARS);
   }
   return prompt;
+}
+
+// Owner's secret provider-pin (research): two-letter code -> provider.
+// When pinned, ONLY that provider is tried — no silent fallback.
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or" };
+export function normalizeProviderPin(raw) {
+  const v = String(raw || "").trim().toLowerCase();
+  if (!v) return "";
+  if (PIN_CODES[v]) return v;
+  const byName = Object.entries(PIN_CODES).find(([, name]) => name === v);
+  return byName ? byName[0] : "";
+}
+export function pinErrorLine(code, kind) {
+  const label = code ? code[0].toUpperCase() + code.slice(1) : "";
+  if (kind === "unconfigured")
+    return `দুঃখিত, ${label} সেবাটা এখন বসানো/চালু নেই, তাই শুধু ওটা দিয়ে উত্তর দেওয়া যাচ্ছে না। /all লিখলে সব সেবায় ফিরে যাব।`;
+  if (kind === "refused")
+    return `দুঃখিত, ${label} সেবাটা এই প্রশ্নে উত্তর দিতে অস্বীকার করেছে — ওর নিজস্ব নিয়মের সীমা। /all লিখলে অন্য সেবাগুলো চেষ্টা করবে।`;
+  return `দুঃখিত, ${label} সেবাটা এখন ব্যস্ত বা সীমায় (limit) পৌঁছে গেছে, তাই শুধু ওটা দিয়ে উত্তর এল না। একটু পরে আবার চেষ্টা করো, বা /all লিখে সব সেবায় ফিরে যাও।`;
+}
+function pinnedChain(env, pin) {
+  const chain = providerChain(env);
+  if (!pin) return chain;
+  const only = chain.filter((p) => p.name === PIN_CODES[pin]);
+  return only;
 }
 
 // Provider chain. Model names are overridable via environment variables.
@@ -305,7 +343,29 @@ export function normalizeMessages(body) {
     memory: body && typeof body.memory === "object" ? body.memory : null,
     summary: body && typeof body.summary === "string" ? trimSummaryLines(body.summary, MAX_SUMMARY_CHARS) : "",
     stream: Boolean(body && body.stream),
+    adult: Boolean(body && body.adult),
+    providerPin: normalizeProviderPin(body && (body.providerPin || body.pin)),
   };
+}
+
+// Provider refusal detection (adult mode): if a provider refuses a
+// lawful adult topic, the chain continues to the next provider instead
+// of showing the refusal. Patterns are refusal-shaped, not topic words.
+const REFUSAL_PATTERNS = [
+  /i (can'?t|cannot|won'?t|am unable to|am not able to) (help|assist|provide|generate|write|create|comply|do that|fulfill)/i,
+  /i'?m (sorry|unable)[^.]{0,60}(can'?t|cannot|unable|not able|against|policy)/i,
+  /against (my|our|the) (policy|policies|guidelines|rules)/i,
+  /content policy|usage polic/i,
+  /as an ai( language model)?,? i (can'?t|cannot|am unable)/i,
+  /(আমি|আমার পক্ষে)[^.।]{0,50}(সাহায্য করতে পারি না|সাহায্য করতে পারব না|উত্তর দিতে পারি না|লিখতে পারি না|তৈরি করতে পারি না|সম্ভব নয়)/,
+  /দুঃখিত[^.।]{0,60}(পারি না|পারব না|সম্ভব নয়|নীতিমালা|নিয়মের বাইরে)/,
+  /এই (বিষয়ে|ধরনের)[^.।]{0,40}(সাহায্য|আলোচনা|উত্তর)[^.।]{0,20}(পারি না|পারব না|করতে পারি না)/,
+  /নীতিমালা(র|য়)? (বাইরে|বিরুদ্ধে|কারণে)/,
+];
+export function isRefusalReply(text) {
+  const t = String(text || "").trim();
+  if (!t || t.length > 1200) return false;
+  return REFUSAL_PATTERNS.some((re) => re.test(t));
 }
 
 // Provider rejected the request as too big? (400/413 or context/token
@@ -370,6 +430,9 @@ async function callProviderOnce(provider, messages, fetchImpl, systemPrompt) {
     }
     const data = await resp.json();
     const reply = data?.choices?.[0]?.message?.content || "";
+    if (data?.choices?.[0]?.finish_reason === "content_filter") {
+      const err = new Error(`${provider.name} content_filter`); err.refusal = true; throw err;
+    }
     if (!reply.trim()) throw new Error(`${provider.name} empty reply`);
     return { reply, finishReason: data?.choices?.[0]?.finish_reason || "" };
   } finally {
@@ -494,9 +557,15 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
 // Streaming router: same question-based order + same system prompt for
 // every provider. Fallback chain preserved until first token; after
 // partial output the partial reply is returned as-is.
-export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", onDelta = () => {}, onReset = () => {} } = {}) {
+export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", adult = false, providerPin = "", onDelta = () => {}, onReset = () => {} } = {}) {
+  const pin = normalizeProviderPin(providerPin);
+  let sawRefusal = false;
   const attempts = [];
-  for (const provider of orderForQuestion(providerChain(env), messages)) {
+  const chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
+  if (pin && (!chain.length || !chain[0].key || !chain[0].url)) {
+    return { reply: null, provider: null, model: null, attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
+  }
+  for (const provider of chain) {
     if (!provider.key || !provider.url) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
@@ -506,10 +575,14 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
     const variants = historyVariants(messages, summary);
     for (let vi = 0; vi < variants.length; vi++) {
     const { messages: vMsgs, summary: vSummary } = variants[vi];
-    const systemPrompt = buildSystemPrompt({ memory, summary: vSummary });
+    const systemPrompt = buildSystemPrompt({ memory, summary: vSummary, adult });
+    // Adult mode buffers deltas: a refusal must never reach the user
+    // before the next provider gets its chance (no duplicated text).
+    const buffered = [];
+    const emitDelta = adult ? (d) => buffered.push(d) : onDelta;
     try {
       let { emitted: reply, finishReason } =
-        await callProviderStream(provider, vMsgs, fetchImpl, systemPrompt, onDelta);
+        await callProviderStream(provider, vMsgs, fetchImpl, systemPrompt, emitDelta);
       // Auto-continue on token limit (P4), same provider, streamed.
       for (let i = 0; i < 2 && finishReason === "length"; i++) {
         try {
@@ -517,7 +590,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
             ...vMsgs,
             { role: "assistant", content: reply },
             { role: "user", content: CONTINUE_PROMPT },
-          ], fetchImpl, systemPrompt, onDelta);
+          ], fetchImpl, systemPrompt, emitDelta);
           reply += next.emitted;
           finishReason = next.finishReason;
         } catch {
@@ -525,11 +598,27 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           break;
         }
       }
-      if (finishReason === "length") { onDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
+      if (finishReason === "length") { emitDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
+      if (adult && isRefusalReply(reply)) {
+        sawRefusal = true;
+        attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+        break; // buffered refusal discarded -> next provider
+      }
+      if (adult) for (const d of buffered) onDelta(d);
       return { reply, provider: provider.name, model: provider.model, attempts };
     } catch (err) {
+      if (adult && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
+        sawRefusal = true;
+        attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+        break;
+      }
       if (err.partial && err.partial.trim().length >= 15) {
+        if (adult) for (const d of buffered) onDelta(d);
         return { reply: err.partial, provider: provider.name, model: provider.model, attempts, partial: true };
+      }
+      if (err.partial && pin) {
+        if (adult) for (const d of buffered) onDelta(d);
+        return { reply: err.partial, provider: provider.name, model: provider.model, attempts, partial: true, pinned: pin };
       }
       if (err.partial) {
         // Tiny partial (<15 chars): discard it, tell the client to clear
@@ -549,6 +638,13 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
       break; // no token yet -> fall through to next provider
     }
     }
+  }
+  if (pin) {
+    if (adult && sawRefusal) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, attempts, refused: true, pinned: pin, pinError: "refused" };
+    return { reply: null, provider: null, model: null, attempts, pinned: pin, pinError: "limit" };
+  }
+  if (adult && sawRefusal) {
+    return { reply: ADULT_ALL_REFUSED_LINE, provider: null, model: null, attempts, refused: true };
   }
   return { reply: null, provider: null, model: null, attempts };
 }
@@ -572,9 +668,15 @@ function orderForQuestion(chain, messages) {
   return pref.map(by).filter(Boolean);
 }
 
-export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "" } = {}) {
+export async function routeChat(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", adult = false, providerPin = "" } = {}) {
+  const pin = normalizeProviderPin(providerPin);
+  let sawRefusal = false;
   const attempts = [];
-  for (const provider of orderForQuestion(providerChain(env), messages)) {
+  const chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
+  if (pin && (!chain.length || !chain[0].key || !chain[0].url)) {
+    return { reply: null, provider: null, model: null, attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
+  }
+  for (const provider of chain) {
     if (!provider.key || !provider.url) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
@@ -582,11 +684,21 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
     const variants = historyVariants(messages, summary);
     for (let vi = 0; vi < variants.length; vi++) {
       const { messages: vMsgs, summary: vSummary } = variants[vi];
-      const systemPrompt = buildSystemPrompt({ memory, summary: vSummary });
+      const systemPrompt = buildSystemPrompt({ memory, summary: vSummary, adult });
       try {
         const reply = await callProvider(provider, vMsgs, fetchImpl, systemPrompt);
+        if (adult && isRefusalReply(reply)) {
+          sawRefusal = true;
+          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          break; // next provider
+        }
         return { reply, provider: provider.name, model: provider.model, attempts };
       } catch (err) {
+        if (adult && err.refusal) {
+          sawRefusal = true;
+          attempts.push({ provider: provider.name, status: "refused-adult-topic" });
+          break;
+        }
         if (isOversizedError(err) && vi < variants.length - 1) {
           attempts.push({ provider: provider.name, status: `oversized-trim-retry-${vMsgs.length}` });
           continue; // same provider, smaller history
@@ -598,6 +710,13 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
         break; // fall through to the next provider
       }
     }
+  }
+  if (pin) {
+    if (adult && sawRefusal) return { reply: pinErrorLine(pin, "refused"), provider: null, model: null, attempts, refused: true, pinned: pin, pinError: "refused" };
+    return { reply: null, provider: null, model: null, attempts, pinned: pin, pinError: "limit" };
+  }
+  if (adult && sawRefusal) {
+    return { reply: ADULT_ALL_REFUSED_LINE, provider: null, model: null, attempts, refused: true };
   }
   return { reply: null, provider: null, model: null, attempts };
 }
@@ -640,7 +759,7 @@ export default async function handler(req, res) {
   } catch {
     return sendJson(res, 400, { error: "JSON ঠিকমতো পাঠাও।" });
   }
-  const { messages, memory, summary, stream, error } = normalizeMessages(body);
+  const { messages, memory, summary, stream, adult, providerPin, error } = normalizeMessages(body);
   if (error) return sendJson(res, 400, { error });
 
   const fixed = policyReply(messages[messages.length - 1].content);
@@ -660,20 +779,21 @@ export default async function handler(req, res) {
     const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
     // Owner's two-letter code so he can tell which model replied;
     // provider/model names themselves are never sent.
-    const CODES = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or" };
+    const CODES = CODE_BY_PROVIDER;
     let code = "";
     try {
       if (fixed) {
         send({ delta: fixed });
       } else {
         const result = await routeChatStream(messages, {
-          memory, summary,
+          memory, summary, adult, providerPin,
           onDelta: (delta) => send({ delta }),
           onReset: () => send({ reset: true }),
         });
-        code = CODES[result.provider] || "";
-        if (!result.reply) {
-          send({ error: "দুঃখিত, এখন সবগুলো সেবাই ব্যস্ত বা সীমায় পৌঁছে গেছে। একটু পরে আবার চেষ্টা করো।" });
+        code = CODES[result.provider] || (result.pinned ? result.pinned[0].toUpperCase() + result.pinned.slice(1) : "");
+        if (result.refused && result.reply) send({ delta: result.reply });
+        else if (!result.reply) {
+          send({ error: result.pinned ? pinErrorLine(result.pinned, result.pinError) : "দুঃখিত, এখন সবগুলো সেবাই ব্যস্ত বা সীমায় পৌঁছে গেছে। একটু পরে আবার চেষ্টা করো।" });
         }
       }
     } catch {
@@ -683,8 +803,14 @@ export default async function handler(req, res) {
     return res.end();
   }
 
-  const result = await routeChat(messages, { memory, summary });
+  const result = await routeChat(messages, { memory, summary, adult, providerPin });
   if (!result.reply) {
+    if (result.pinned) {
+      return sendJson(res, result.pinError === "unconfigured" ? 503 : 502, {
+        error: pinErrorLine(result.pinned, result.pinError),
+        attempts: result.attempts,
+      });
+    }
     const anyKey = providerChain().some((p) => p.key);
     return sendJson(res, anyKey ? 502 : 503, {
       error: anyKey

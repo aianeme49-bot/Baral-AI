@@ -1425,7 +1425,8 @@ return escHtml(x)
 .replace(/(^|[^*])\*([^\n*]+)\*/g,"$1<em>$2</em>")
 .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');}
 function renderMd(text){
-const parts=String(text).split(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)```/g);
+text=String(text);if((text.match(/```/g)||[]).length%2===1)text+="\n```";
+const parts=text.split(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)```/g);
 let html="";
 for(let i=0;i<parts.length;i++){
 if(i%2===1){html+='<div class="code-wrap"><button class="copy-btn" type="button">কপি</button><pre><code>'+escHtml(parts[i].replace(/\n$/,""))+"</code></pre></div>";continue}
@@ -1438,14 +1439,18 @@ if(h){html+="<h4>"+mdInline(h[1])+"</h4>";continue}
 html+=mdInline(line)+"\n";}
 if(list)html+="</"+list+">";}
 return html.replace(/\n+$/,"");}
+function setBubble(d,text,meta){
+d.innerHTML=renderMd(text);
+d.querySelectorAll(".copy-btn").forEach(btn=>{btn.onclick=()=>{const code=btn.parentElement.querySelector("code").textContent;
+if(navigator.clipboard)navigator.clipboard.writeText(code);btn.textContent="কপি হয়েছে";setTimeout(()=>btn.textContent="কপি",1500)}});
+if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
+chatEl.scrollTop=chatEl.scrollHeight;}
 function bubble(text,role,meta){
 const d=document.createElement("div");
 d.className="msg "+(role==="user"?"user":"ai");
-if(role==="ai"){d.innerHTML=renderMd(text);
-d.querySelectorAll(".copy-btn").forEach(btn=>{btn.onclick=()=>{const code=btn.parentElement.querySelector("code").textContent;
-if(navigator.clipboard)navigator.clipboard.writeText(code);btn.textContent="কপি হয়েছে";setTimeout(()=>btn.textContent="কপি",1500)}});}
-else d.textContent=text;
-if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}
+if(role==="ai")setBubble(d,text,meta);
+else{d.textContent=text;
+if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}}
 inner.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d;
 }
 function renderChat(){
@@ -1468,7 +1473,7 @@ const m=raw.match(setBn)||raw.match(setBl);
 if(m){const v=String(m[1]).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
 if(v&&!/কী|কি$/.test(v)){slots()[key]=v;saveLearn()}}}}
 catch(e){}}
-async function askApi(c){
+async function askApi(c,onDelta){
 const all=c.msgs.filter(m=>!m.training);
 const msgs=all.slice(-30).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
 // Older part -> extractive summary for the system prompt (P1).
@@ -1476,12 +1481,49 @@ let summary="";
 const older=all.slice(0,-30);
 if(older.length)summary=older.map(m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,140)).join("\n").slice(-2400);
 const memory={name:learn.name||"",district:learn.district||"",...(learn.slots||{})};
-const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),25000);
+// Streaming first (P4); any failure before the first token falls back
+// to one plain request, then to the offline brain in handle().
 try{
-const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary}),signal:ctrl.signal});
+const ctrl=new AbortController();let timer=setTimeout(()=>ctrl.abort(),30000);
+const bump=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),45000)};
+try{
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary,stream:true}),signal:ctrl.signal});
+if(!r.ok)throw new Error("http "+r.status);
+const ctype=r.headers.get("content-type")||"";
+if(ctype.includes("application/json")||!r.body||!r.body.getReader){
 const data=await r.json();
-if(r.ok&&data.reply)return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""};
-}catch(e){}finally{clearTimeout(timer)}
+if(data.reply){if(onDelta)onDelta(data.reply);return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""}}
+throw new Error("empty");
+}
+const reader=r.body.getReader(),decoder=new TextDecoder();
+let buf="",reply="",sawError=false,code="";
+const handleLine=line=>{
+const t=line.trim();if(!t.startsWith("data:"))return;
+const payload=t.slice(5).trim();if(!payload||payload==="[DONE]")return;
+try{const j=JSON.parse(payload);
+if(j.delta){reply+=j.delta;bump();if(onDelta)onDelta(reply)}
+else if(j.error)sawError=true;
+if(j.code)code=j.code;}catch(e){}};
+for(;;){
+const{done,value}=await reader.read();
+if(done)break;
+buf+=decoder.decode(value,{stream:true});
+let i;while((i=buf.indexOf("\n"))>=0){handleLine(buf.slice(0,i));buf=buf.slice(i+1)}}
+if(buf.trim())handleLine(buf);
+if(reply.trim())return{reply:reply.trim(),code};
+if(sawError)throw new Error("stream-error");
+throw new Error("empty-stream");
+}finally{clearTimeout(timer)}
+}catch(e){
+try{
+const ctrl2=new AbortController();const timer2=setTimeout(()=>ctrl2.abort(),30000);
+try{
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,memory,summary}),signal:ctrl2.signal});
+const data=await r.json();
+if(r.ok&&data.reply){if(onDelta)onDelta(data.reply);return{reply:data.reply,code:({gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or"})[data.provider]||""}}
+}finally{clearTimeout(timer2)}
+}catch(e2){}
+}
 return null;
 }
 async function handle(text){
@@ -1511,7 +1553,9 @@ let reply=null,source="training",code="";
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
 else if(!trainingOnly&&isModelQuestion(question)){reply=MODEL_LINE;source="api"}
-else if(!trainingOnly&&navigator.onLine){const a=await askApi(c);if(a){reply=a.reply;code=a.code;source="api"}}
+else if(!trainingOnly&&navigator.onLine){
+const a=await askApi(c,partial=>{waiting.classList.remove("typing");setBubble(waiting,partial,"Baral AI 1.0")});
+if(a){reply=a.reply;code=a.code||"";source="api"}}
 if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
 bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0");

@@ -14,9 +14,10 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 
 ভাষা:
 - ব্যবহারকারী যে ভাষা/উপভাষায় লিখবে, সেই ভাষাতেই উত্তর দাও। বাংলাদেশের আঞ্চলিক ভাষা বোঝো ও সেই ঢঙেই জবাব দাও: বরিশাল, চট্টগ্রাম, সিলেট, নোয়াখালী, রাজশাহী, রংপুর, ঢাকা, খুলনা, ময়মনসিংহ, কুমিল্লা, বগুড়া।
-- Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho") বুঝো; Banglish-এ প্রশ্ন এলে Banglish-এই উত্তর দাও। English-এ প্রশ্ন এলে English-এ উত্তর দাও।
+- Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho") বুঝো। নিয়ম কঠোর: প্রশ্ন Banglish/Roman Bangla-য় এলে উত্তরও পুরোপুরি Banglish-এই দাও (ইংরেজি হরফে) — বাংলা লিপিতে এক অক্ষরও নয়, মেশানোও নয়। যেমন "tumi kemon acho?" → "Ami bhalo achi, tumi kemon acho?" English-এ প্রশ্ন এলে English-এ উত্তর দাও।
 - শুদ্ধ, স্বাভাবিক চলিত বাংলায় লেখো। বানান ভুল কোরো না।
 - উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
+- নিশ্চিত জানা উপভাষার শব্দ (এগুলো সবসময় ঠিক রাখো): চট্টগ্রামে আঁই = আমি, হত্তে = কখন, যাইয়ুম = যাব; সিলেটে কিতা = কী; বরিশালে মুই = আমি। যেমন "আঁই হত্তে যাইয়ুম?" মানে "আমি কখন যাব?" — অনুবাদ/অর্থ জিজ্ঞেস করলে এভাবেই ঠিক অর্থ বলো।
 - সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। কথার পরিস্থিতি অনুযায়ী স্বাভাবিকভাবে আপনি থেকে তুমিতে নামতে পারো, কিন্তু হঠাৎ অসম্মানজনক হয়ো না। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না।
 - নিজের কাজের কথা উঠলে (কী কী পারো / কীভাবে সাহায্য করতে পারো) এই ঢঙে বলো: "আমি আপনাকে বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর আপনি চাইলে আপনার সাথে গল্পও করতে পারি।" সম্বোধন ব্যবহারকারীর ঢঙ অনুযায়ী বদলাও (তুমি/তুই হলে সেইভাবে)। ওই উত্তরের সঙ্গেই বুঝিয়ে বলো তুমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় পারদর্শী, এটাই তোমার বিশেষত্ব।
 
@@ -43,7 +44,8 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 
 স্মৃতি ও প্রসঙ্গ:
 - আগের আলোচনা ও নিচে দেওয়া স্মৃতি (নাম/প্রিয় রং/কোড ইত্যাদি) মনে রেখে উত্তর দাও। ব্যবহারকারী আগে যা বলেছে তা পরে জিজ্ঞেস করলে সেই অনুযায়ীই উত্তর দাও।
-- প্রসঙ্গ খুঁজে না পেলে কখনো অস্বীকার করবে না — "আপনি আমাকে জানাননি" বা "আমাদের এ নিয়ে কথা হয়নি" জাতীয় কথা বলা যাবে না। সৎভাবে বলো: মনে পড়ছে না / খুঁজে পাচ্ছি না, আবার বললে মনে রেখে দেবে।
+- প্রসঙ্গ খুঁজে না পেলে কখনো অস্বীকার করবে না — "আপনি আমাকে জানাননি" বা "আমাদের এ নিয়ে কথা হয়নি" জাতীয় কথা বলা যাবে না। সৎভাবে বলো: মনে নেই / মনে পড়ছে না, আবার বললে মনে রেখে দেবে।
+- নাম, প্রিয় রং, কোড জাতীয় ব্যক্তিগত তথ্য শুধু নিচের স্মৃতি অংশে বা এই আলোচনার ইতিহাসে থাকলেই বলো, হুবহু সেই মানটাই বলো। স্মৃতি/ইতিহাসে না থাকলে কোনো মান বানিয়ে বলবে না — সৎভাবে বলো মনে নেই।
 
 তারিখ ও লাইভ তথ্য:
 - আজকের তারিখ ও এখনকার সময় নিচে দেওয়া আছে — তারিখ/সময় জিজ্ঞেস করলে সেটাই বলো, কখনো বানিয়ে তারিখ বলবে না।
@@ -88,14 +90,19 @@ const MEMORY_LABELS = {
 // Same prompt for every provider.
 export function buildSystemPrompt({ memory, summary } = {}) {
   let prompt = SYSTEM_PROMPT + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
+  const lines = [];
   if (memory && typeof memory === "object") {
-    const lines = [];
     for (const [key, label] of Object.entries(MEMORY_LABELS)) {
       const v = memory[key];
       if (typeof v === "string" && v.trim()) lines.push(`- ব্যবহারকারীর ${label}: ${v.trim().slice(0, 120)}`);
     }
-    if (lines.length) prompt += "\n\nব্যবহারকারীর স্মৃতি (আগে নিজে বলেছে, মনে রেখে উত্তর দাও):\n" + lines.join("\n");
   }
+  // Injected on EVERY call, even when empty, so the model knows exactly
+  // what is (and is not) saved and never invents a name/colour/code (P1).
+  prompt += "\n\nব্যবহারকারীর সংরক্ষিত স্মৃতি (নাম/প্রিয় রং/কোড ইত্যাদি):\n" +
+    (lines.length ? lines.join("\n") +
+      "\n- এই মানগুলো হুবহু মনে রেখে উত্তর দাও; জিজ্ঞেস করলে ঠিক এই মানটাই বলো।"
+     : "- (কিছু সংরক্ষিত নেই। নাম/প্রিয় রং/কোড জিজ্ঞেস করলে মান বানাবে না — সৎভাবে বলো মনে নেই।)");
   if (typeof summary === "string" && summary.trim()) {
     prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, 2500);
   }
@@ -255,6 +262,7 @@ export function normalizeMessages(body) {
     messages,
     memory: body && typeof body.memory === "object" ? body.memory : null,
     summary: body && typeof body.summary === "string" ? body.summary.slice(0, 2500) : "",
+    stream: Boolean(body && body.stream),
   };
 }
 
@@ -294,6 +302,123 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
   }
 }
 
+
+const STREAM_TIMEOUT_MS = 45000;
+
+function providerHeaders(provider) {
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${provider.key}`,
+  };
+  if (provider.name === "openrouter") {
+    headers["HTTP-Referer"] = "https://baral-ai.vercel.app";
+    headers["X-Title"] = "Baral AI";
+  }
+  return headers;
+}
+
+// One provider, streaming. Calls onDelta(text) per token chunk.
+// Throws before any delta -> caller falls through to next provider.
+// Throws after partial output -> error.partial holds what was emitted;
+// caller must NOT retry another provider (would duplicate text).
+async function callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta) {
+  const controller = new AbortController();
+  let timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  const bump = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS); };
+  let emitted = "";
+  const emit = (t) => { if (t) { emitted += t; bump(); onDelta(t); } };
+  try {
+    const resp = await fetchImpl(provider.url, {
+      method: "POST",
+      headers: providerHeaders(provider),
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: provider.model,
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
+        temperature: 0.7,
+        max_tokens: 1024,
+        stream: true,
+      }),
+    });
+    if (!resp.ok) throw new Error(`${provider.name} HTTP ${resp.status}`);
+    bump();
+    const ctype = resp.headers?.get?.("content-type") || "";
+    if (ctype.includes("application/json") || !resp.body) {
+      // Provider ignored stream:true -> single-shot JSON, emit as one delta.
+      const data = await resp.json();
+      const reply = data?.choices?.[0]?.message?.content?.trim();
+      if (!reply) throw new Error(`${provider.name} empty reply`);
+      emit(reply);
+      return emitted;
+    }
+    const decoder = new TextDecoder();
+    let buf = "";
+    const handleLine = (line) => {
+      const t = line.trim();
+      if (!t.startsWith("data:")) return;
+      const payload = t.slice(5).trim();
+      if (!payload || payload === "[DONE]") return;
+      try {
+        const j = JSON.parse(payload);
+        const d = j?.choices?.[0]?.delta?.content ?? j?.choices?.[0]?.message?.content ?? "";
+        if (typeof d === "string") emit(d);
+      } catch { /* keep-alive / partial JSON line: ignore */ }
+    };
+    const feed = (chunkText) => {
+      buf += chunkText;
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    };
+    if (typeof resp.body.getReader === "function") {
+      const reader = resp.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        feed(decoder.decode(value, { stream: true }));
+      }
+    } else {
+      for await (const chunk of resp.body) {
+        feed(typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true }));
+      }
+    }
+    if (buf.trim()) handleLine(buf);
+    if (!emitted.trim()) throw new Error(`${provider.name} empty reply`);
+    return emitted;
+  } catch (err) {
+    if (emitted) err.partial = emitted;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Streaming router: same question-based order + same system prompt for
+// every provider. Fallback chain preserved until first token; after
+// partial output the partial reply is returned as-is.
+export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", onDelta = () => {} } = {}) {
+  const systemPrompt = buildSystemPrompt({ memory, summary });
+  const attempts = [];
+  for (const provider of orderForQuestion(providerChain(env), messages)) {
+    if (!provider.key || !provider.url) {
+      attempts.push({ provider: provider.name, status: "no-key" });
+      continue;
+    }
+    try {
+      const reply = await callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta);
+      return { reply, provider: provider.name, model: provider.model, attempts };
+    } catch (err) {
+      if (err.partial) {
+        return { reply: err.partial, provider: provider.name, model: provider.model, attempts, partial: true };
+      }
+      attempts.push({
+        provider: provider.name,
+        status: err?.name === "AbortError" ? "timeout" : String(err?.message || err),
+      });
+      // no token yet -> fall through to next provider
+    }
+  }
+  return { reply: null, provider: null, model: null, attempts };
+}
 
 function orderForQuestion(chain, messages) {
   const q = (messages[messages.length - 1]?.content || "").toLowerCase();
@@ -374,12 +499,46 @@ export default async function handler(req, res) {
   } catch {
     return sendJson(res, 400, { error: "JSON ঠিকমতো পাঠাও।" });
   }
-  const { messages, memory, summary, error } = normalizeMessages(body);
+  const { messages, memory, summary, stream, error } = normalizeMessages(body);
   if (error) return sendJson(res, 400, { error });
 
   const fixed = policyReply(messages[messages.length - 1].content);
-  if (fixed) {
+  if (fixed && !stream) {
     return sendJson(res, 200, { reply: fixed, provider: "baral-policy", model: "fixed" });
+  }
+
+  if (stream) {
+    // SSE: data: {"delta":"..."} ... data: {"done":true}
+    // Provider/model names are never sent; only the owner's two-letter code.
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
+    const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+    // Owner's two-letter code so he can tell which model replied;
+    // provider/model names themselves are never sent.
+    const CODES = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or" };
+    let code = "";
+    try {
+      if (fixed) {
+        send({ delta: fixed });
+      } else {
+        const result = await routeChatStream(messages, {
+          memory, summary,
+          onDelta: (delta) => send({ delta }),
+        });
+        code = CODES[result.provider] || "";
+        if (!result.reply) {
+          send({ error: "দুঃখিত, এখন সবগুলো সেবাই ব্যস্ত বা সীমায় পৌঁছে গেছে। একটু পরে আবার চেষ্টা করো।" });
+        }
+      }
+    } catch {
+      try { send({ error: "stream-error" }); } catch { /* client gone */ }
+    }
+    send({ done: true, code });
+    return res.end();
   }
 
   const result = await routeChat(messages, { memory, summary });

@@ -16,6 +16,7 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - ব্যবহারকারী যে ভাষা/উপভাষায় লিখবে, সেই ভাষাতেই উত্তর দাও। বাংলাদেশের আঞ্চলিক ভাষা বোঝো ও সেই ঢঙেই জবাব দাও: বরিশাল, চট্টগ্রাম, সিলেট, নোয়াখালী, রাজশাহী, রংপুর, ঢাকা, খুলনা, ময়মনসিংহ, কুমিল্লা, বগুড়া।
 - Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho") বুঝো। নিয়ম কঠোর: প্রশ্ন Banglish/Roman Bangla-য় এলে উত্তরও পুরোপুরি Banglish-এই দাও (ইংরেজি হরফে) — বাংলা লিপিতে এক অক্ষরও নয়, মেশানোও নয়। যেমন "tumi kemon acho?" → "Ami bhalo achi, tumi kemon acho?" English-এ প্রশ্ন এলে English-এ উত্তর দাও।
 - শুদ্ধ, স্বাভাবিক চলিত বাংলায় লেখো। বানান ভুল কোরো না।
+- উত্তরের ভাষা প্রশ্নের ভাষার সঙ্গে হুবহু মেলাও: প্রশ্ন বাংলা লিপিতে এলে পুরো উত্তর বাংলা লিপিতেই দাও — Roman Bangla (ইংরেজি হরফে বাংলা) এক লাইনও ঢোকাবে না (শুধু নাম/code-এর মতো জরুরি শব্দ ব্যতিক্রম)। প্রশ্ন Banglish-এ এলে Banglish, English-এ এলে English।
 - উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
 - নিশ্চিত জানা উপভাষার শব্দ (এগুলো সবসময় ঠিক রাখো): চট্টগ্রামে আঁই = আমি, হত্তে = কখন, যাইয়ুম = যাব; সিলেটে কিতা = কী; বরিশালে মুই = আমি। যেমন "আঁই হত্তে যাইয়ুম?" মানে "আমি কখন যাব?" — অনুবাদ/অর্থ জিজ্ঞেস করলে এভাবেই ঠিক অর্থ বলো।
 - সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। কথার পরিস্থিতি অনুযায়ী স্বাভাবিকভাবে আপনি থেকে তুমিতে নামতে পারো, কিন্তু হঠাৎ অসম্মানজনক হয়ো না। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না।
@@ -43,9 +44,10 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - কেউ অন্য কোনো link/URL পাঠালে সেটা link বলে বোঝো, link-এর বিষয় বুঝে কথা বলো; না খুলতে পারলে সৎভাবে বলো link খুলে দেখতে পারো না, বিষয়টা লিখে দিলে সাহায্য করবে।
 
 স্মৃতি ও প্রসঙ্গ:
-- আগের আলোচনা ও নিচে দেওয়া স্মৃতি (নাম/প্রিয় রং/কোড ইত্যাদি) মনে রেখে উত্তর দাও। ব্যবহারকারী আগে যা বলেছে তা পরে জিজ্ঞেস করলে সেই অনুযায়ীই উত্তর দাও।
+- বর্তমান চ্যাটে ব্যবহারকারী এখন যা বলছে, সেটাই সর্বোচ্চ অগ্রাধিকার। নিচে দেওয়া সংরক্ষিত স্মৃতি পুরোনো রেকর্ড — ব্যবহারকারী এই চ্যাটে নাম/প্রিয় রং/কোড জাতীয় কোনো তথ্য নতুন করে বললে বা বদলালে নতুনটাই সঠিক ধরে নেবে এবং সেটাই ব্যবহার করবে। পুরোনো মান আঁকড়ে থাকবে না, "আমাদের রেকর্ডে অন্য আছে" বলে আপত্তি/তর্কও করবে না। তথ্য বদলালে সংক্ষেপে নিশ্চিত করো, যেমন: "ঠিক আছে, প্রিয় রং এখন থেকে সাদা ধরে নিলাম।"
+- সংরক্ষিত তথ্য অপ্রাসঙ্গিক/সাধারণ প্রশ্নে ঢোকাবে না। যেমন "একটি রঙের নাম বলো" জাতীয় সাধারণ প্রশ্নে সংরক্ষিত প্রিয় রং উত্তর হিসেবে জোর করে আনবে না — যেকোনো রঙের নাম বলো। সংরক্ষিত তথ্য শুধু তখনই ব্যবহার করবে যখন প্রশ্নটা ব্যবহারকারীকে নিয়েই হয় (যেমন "আমার প্রিয় রং কী?")।
 - প্রসঙ্গ খুঁজে না পেলে কখনো অস্বীকার করবে না — "আপনি আমাকে জানাননি" বা "আমাদের এ নিয়ে কথা হয়নি" জাতীয় কথা বলা যাবে না। সৎভাবে বলো: মনে নেই / মনে পড়ছে না, আবার বললে মনে রেখে দেবে।
-- নাম, প্রিয় রং, কোড জাতীয় ব্যক্তিগত তথ্য শুধু নিচের স্মৃতি অংশে বা এই আলোচনার ইতিহাসে থাকলেই বলো, হুবহু সেই মানটাই বলো। স্মৃতি/ইতিহাসে না থাকলে কোনো মান বানিয়ে বলবে না — সৎভাবে বলো মনে নেই।
+- নাম, প্রিয় রং, কোড জাতীয় ব্যক্তিগত তথ্য শুধু এই চ্যাটে বলা কথা, নিচের স্মৃতি অংশ বা আলোচনার ইতিহাসে থাকলেই বলো — সবচেয়ে নতুন মানটাই বলো। কোথাও না থাকলে কোনো মান বানিয়ে বলবে না — সৎভাবে বলো: "এই তথ্য আমার কাছে সংরক্ষিত নেই"।
 
 তারিখ ও লাইভ তথ্য:
 - আজকের তারিখ ও এখনকার সময় নিচে দেওয়া আছে — তারিখ/সময় জিজ্ঞেস করলে সেটাই বলো, কখনো বানিয়ে তারিখ বলবে না।
@@ -93,16 +95,22 @@ export function buildSystemPrompt({ memory, summary } = {}) {
   const lines = [];
   if (memory && typeof memory === "object") {
     for (const [key, label] of Object.entries(MEMORY_LABELS)) {
-      const v = memory[key];
-      if (typeof v === "string" && v.trim()) lines.push(`- ব্যবহারকারীর ${label}: ${v.trim().slice(0, 120)}`);
+      const raw = memory[key];
+      // Accept plain strings (old clients) and {value, updatedAt} (P1).
+      const v = typeof raw === "string" ? raw
+        : (raw && typeof raw.value === "string" ? raw.value : "");
+      const at = raw && typeof raw.updatedAt === "string" && raw.updatedAt
+        ? ` (সর্বশেষ আপডেট: ${raw.updatedAt.slice(0, 40)})` : "";
+      if (v.trim()) lines.push(`- ব্যবহারকারীর ${label}: ${v.trim().slice(0, 120)}${at}`);
     }
   }
-  // Injected on EVERY call, even when empty, so the model knows exactly
-  // what is (and is not) saved and never invents a name/colour/code (P1).
-  prompt += "\n\nব্যবহারকারীর সংরক্ষিত স্মৃতি (নাম/প্রিয় রং/কোড ইত্যাদি):\n" +
+  // Injected on EVERY call, even when empty. Stored facts are the OLD
+  // record: anything the user states in the current chat overrides them.
+  prompt += "\n\nব্যবহারকারীর সংরক্ষিত তথ্য (পুরোনো রেকর্ড):\n" +
     (lines.length ? lines.join("\n") +
-      "\n- এই মানগুলো হুবহু মনে রেখে উত্তর দাও; জিজ্ঞেস করলে ঠিক এই মানটাই বলো।"
-     : "- (কিছু সংরক্ষিত নেই। নাম/প্রিয় রং/কোড জিজ্ঞেস করলে মান বানাবে না — সৎভাবে বলো মনে নেই।)");
+      "\n- ব্যবহারকারী এই চ্যাটে এর বিপরীত/নতুন কিছু বললে নতুনটাই সঠিক ধরে নেবে এবং সেটাই ব্যবহার করবে — পুরোনো মান দিয়ে আপত্তি করবে না, সংক্ষেপে নতুনটা নিশ্চিত করবে।" +
+      "\n- এই তথ্য শুধু ব্যবহারকারীকে নিয়ে প্রশ্ন হলেই ব্যবহার করবে; সাধারণ প্রশ্নে (যেমন \"একটি রঙের নাম বলো\") সংরক্ষিত প্রিয় রং জোর করে উত্তর বানাবে না।"
+     : "- (কিছু সংরক্ষিত নেই। নাম/প্রিয় রং/কোড জিজ্ঞেস করলে মান বানাবে না — সৎভাবে বলো: এই তথ্য আমার কাছে সংরক্ষিত নেই।)");
   if (typeof summary === "string" && summary.trim()) {
     prompt += "\n\nআগের আলোচনার সারাংশ (পুরোনো অংশ):\n" + summary.trim().slice(0, 2500);
   }
@@ -176,6 +184,9 @@ const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_TOTAL_CHARS = 60000;
 const PROVIDER_TIMEOUT_MS = 15000;
+const MAX_TOKENS = 2048;
+const CONTINUE_PROMPT = "তোমার আগের উত্তরটা মাঝপথে কেটে গেছে। ঠিক যেখানে থেমেছিলে সেখান থেকে বাকিটা চালিয়ে যাও — শুরু থেকে আবার লিখবে না, ভূমিকা/শিরোনাম আবার দেবে না, আগের অংশের পুনরাবৃত্তিও করবে না।";
+const LENGTH_SUFFIX = "\n\nচাইলে বাকিটা বলছি।";
 
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -266,27 +277,19 @@ export function normalizeMessages(body) {
   };
 }
 
-async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
+async function callProviderOnce(provider, messages, fetchImpl, systemPrompt) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), 45000);
   try {
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${provider.key}`,
-    };
-    if (provider.name === "openrouter") {
-      headers["HTTP-Referer"] = "https://baral-ai.vercel.app";
-      headers["X-Title"] = "Baral AI";
-    }
     const resp = await fetchImpl(provider.url, {
       method: "POST",
-      headers,
+      headers: providerHeaders(provider),
       signal: controller.signal,
       body: JSON.stringify({
         model: provider.model,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
         temperature: 0.7,
-        max_tokens: 1024,
+        max_tokens: MAX_TOKENS,
       }),
     });
     if (!resp.ok) {
@@ -294,12 +297,34 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
       throw new Error(`${provider.name} HTTP ${resp.status}`);
     }
     const data = await resp.json();
-    const reply = data?.choices?.[0]?.message?.content?.trim();
-    if (!reply) throw new Error(`${provider.name} empty reply`);
-    return reply;
+    const reply = data?.choices?.[0]?.message?.content || "";
+    if (!reply.trim()) throw new Error(`${provider.name} empty reply`);
+    return { reply, finishReason: data?.choices?.[0]?.finish_reason || "" };
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Non-streaming call with auto-continue on finish_reason="length" (P4):
+// never stop mid-word; after 2 continuations append the honest suffix.
+async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
+  let { reply, finishReason } = await callProviderOnce(provider, messages, fetchImpl, systemPrompt);
+  for (let i = 0; i < 2 && finishReason === "length"; i++) {
+    try {
+      const next = await callProviderOnce(provider, [
+        ...messages,
+        { role: "assistant", content: reply },
+        { role: "user", content: CONTINUE_PROMPT },
+      ], fetchImpl, systemPrompt);
+      reply += next.reply;
+      finishReason = next.finishReason;
+    } catch {
+      finishReason = "length";
+      break;
+    }
+  }
+  if (finishReason === "length") reply += LENGTH_SUFFIX;
+  return reply;
 }
 
 
@@ -336,7 +361,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
         model: provider.model,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
         temperature: 0.7,
-        max_tokens: 1024,
+        max_tokens: MAX_TOKENS,
         stream: true,
       }),
     });
@@ -349,10 +374,11 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
       const reply = data?.choices?.[0]?.message?.content?.trim();
       if (!reply) throw new Error(`${provider.name} empty reply`);
       emit(reply);
-      return emitted;
+      return { emitted, finishReason: data?.choices?.[0]?.finish_reason || "" };
     }
     const decoder = new TextDecoder();
     let buf = "";
+    let finishReason = "";
     const handleLine = (line) => {
       const t = line.trim();
       if (!t.startsWith("data:")) return;
@@ -360,6 +386,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
       if (!payload || payload === "[DONE]") return;
       try {
         const j = JSON.parse(payload);
+        if (j?.choices?.[0]?.finish_reason) finishReason = j.choices[0].finish_reason;
         const d = j?.choices?.[0]?.delta?.content ?? j?.choices?.[0]?.message?.content ?? "";
         if (typeof d === "string") emit(d);
       } catch { /* keep-alive / partial JSON line: ignore */ }
@@ -383,7 +410,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
     }
     if (buf.trim()) handleLine(buf);
     if (!emitted.trim()) throw new Error(`${provider.name} empty reply`);
-    return emitted;
+    return { emitted, finishReason };
   } catch (err) {
     if (emitted) err.partial = emitted;
     throw err;
@@ -404,7 +431,24 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
       continue;
     }
     try {
-      const reply = await callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta);
+      let { emitted: reply, finishReason } =
+        await callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta);
+      // Auto-continue on token limit (P4), same provider, streamed.
+      for (let i = 0; i < 2 && finishReason === "length"; i++) {
+        try {
+          const next = await callProviderStream(provider, [
+            ...messages,
+            { role: "assistant", content: reply },
+            { role: "user", content: CONTINUE_PROMPT },
+          ], fetchImpl, systemPrompt, onDelta);
+          reply += next.emitted;
+          finishReason = next.finishReason;
+        } catch {
+          finishReason = "length";
+          break;
+        }
+      }
+      if (finishReason === "length") { onDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
       return { reply, provider: provider.name, model: provider.model, attempts };
     } catch (err) {
       if (err.partial) {

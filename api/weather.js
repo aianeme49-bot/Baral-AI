@@ -1,9 +1,11 @@
 // Baral AI — live weather endpoint (Vercel serverless function)
-// Village-level via multi-stage location resolver:
-//   1. local/custom geo lookup (known villages/upazilas/districts)
-//   2. Open-Meteo geocoding (count=5, prefer country_code BD)
-//   3. upazila/district centroid fallback
-//   4. stored district / Dhaka default
+// Village-level via multi-stage location resolver. The question is
+// parsed into village / upazila / district separately, then:
+//   village (local upazila town, else exact geocoding)
+//   -> upazila named in the question (local list, else geocoding
+//      with several English spellings, countryCode=BD)
+//   -> district centre -> stored district / Dhaka default.
+// Given upazila/district info is used, never re-asked.
 // GET /api/weather?city=Dhaka
 // GET /api/weather?q=বানারীপাড়া, Barishal
 // GET /api/weather?village=X&upazila=Y&district=Z
@@ -75,23 +77,256 @@ const DISTRICTS = [
 ["শেরপুর","Sherpur",25.02,90.02],
 ];
 // [Bengali, English, lat, lon, districtBn, districtEn] — known upazilas.
+// Coverage: 435 local entries — ALL Barisal-division upazilas plus
+// major/common upazilas in every division (sadar upazilas resolve to
+// the district centre; a few entries are aliases/Dhaka localities).
+// Not a guaranteed-complete 495: an unlisted upazila name still goes
+// through geocoding with several English spellings (see
+// spellingVariants), and only then to the district centre.
 const UPAZILAS = [
-["বানারীপাড়া","Banaripara",22.79,90.19,"বরিশাল","Barishal"],
-["উজিরপুর","Wazirpur",22.82,90.27,"বরিশাল","Barishal"],
-["গৌরনদী","Gournadi",22.96,90.23,"বরিশাল","Barishal"],
-["আগৈলঝাড়া","Agailjhara",22.98,90.15,"বরিশাল","Barishal"],
-["বাকেরগঞ্জ","Bakerganj",22.55,90.33,"বরিশাল","Barishal"],
-["বাবুগঞ্জ","Babuganj",22.78,90.31,"বরিশাল","Barishal"],
-["মুলাদী","Muladi",22.92,90.42,"বরিশাল","Barishal"],
-["হিজলা","Hizla",22.98,90.56,"বরিশাল","Barishal"],
+// Barisal division — Barishal district
+["বানারীপাড়া","Banaripara",22.79,90.19,"বরিশাল","Barishal"],["উজিরপুর","Wazirpur",22.82,90.27,"বরিশাল","Barishal"],
+["গৌরনদী","Gournadi",22.96,90.23,"বরিশাল","Barishal"],["আগৈলঝাড়া","Agailjhara",22.98,90.15,"বরিশাল","Barishal"],
+["বাকেরগঞ্জ","Bakerganj",22.55,90.33,"বরিশাল","Barishal"],["বাবুগঞ্জ","Babuganj",22.78,90.31,"বরিশাল","Barishal"],
+["মুলাদী","Muladi",22.92,90.42,"বরিশাল","Barishal"],["হিজলা","Hizla",22.98,90.56,"বরিশাল","Barishal"],
 ["মেহেন্দীগঞ্জ","Mehendiganj",22.82,90.55,"বরিশাল","Barishal"],
-["সাভার","Savar",23.86,90.27,"ঢাকা","Dhaka"],
-["কেরানীগঞ্জ","Keraniganj",23.68,90.32,"ঢাকা","Dhaka"],
-["মোহাম্মদপুর","Mohammadpur",23.77,90.36,"ঢাকা","Dhaka"],
-["মিরপুর","Mirpur",23.8,90.37,"ঢাকা","Dhaka"],
-["উত্তরা","Uttara",23.87,90.4,"ঢাকা","Dhaka"],
-["গুলিস্তান","Gulistan",23.73,90.41,"ঢাকা","Dhaka"],
-["মোহাখালী","Mohakhali",23.78,90.4,"ঢাকা","Dhaka"],
+// Barguna
+["আমতলী","Amtali",22.13,90.22,"বরগুনা","Barguna"],["পাথরঘাটা","Patharghata",22.05,89.97,"বরগুনা","Barguna"],
+["বেতাগী","Betagi",22.28,90.17,"বরগুনা","Barguna"],["বামনা","Bamna",22.2,90.07,"বরগুনা","Barguna"],
+["তালতলী","Taltali",21.98,90.23,"বরগুনা","Barguna"],
+// Bhola
+["দৌলতখান","Daulatkhan",22.62,90.77,"ভোলা","Bhola"],["বোরহানউদ্দিন","Borhanuddin",22.48,90.75,"ভোলা","Bhola"],
+["তজুমদ্দিন","Tazumuddin",22.32,90.83,"ভোলা","Bhola"],["লালমোহন","Lalmohan",22.2,90.75,"ভোলা","Bhola"],
+["চরফ্যাশন","Char Fasson",22.05,90.75,"ভোলা","Bhola"],["মনপুরা","Manpura",22.2,91.05,"ভোলা","Bhola"],
+// Jhalokati
+["নলছিটি","Nalchity",22.63,90.27,"ঝালকাঠি","Jhalokati"],["রাজাপুর","Rajapur",22.57,90.13,"ঝালকাঠি","Jhalokati"],
+["কাঁঠালিয়া","Kathalia",22.42,90.08,"ঝালকাঠি","Jhalokati"],
+// Patuakhali
+["বাউফল","Bauphal",22.43,90.52,"পটুয়াখালী","Patuakhali"],["দশমিনা","Dashmina",22.42,90.58,"পটুয়াখালী","Patuakhali"],
+["গলাচিপা","Galachipa",22.13,90.42,"পটুয়াখালী","Patuakhali"],["কলাপাড়া","Kalapara",21.98,90.25,"পটুয়াখালী","Patuakhali"],
+["মির্জাগঞ্জ","Mirzaganj",22.28,90.25,"পটুয়াখালী","Patuakhali"],["দুমকি","Dumki",22.42,90.35,"পটুয়াখালী","Patuakhali"],
+["রাঙ্গাবালী","Rangabali",22.05,90.47,"পটুয়াখালী","Patuakhali"],
+// Pirojpur
+["ভাণ্ডারিয়া","Bhandaria",22.48,90.07,"পিরোজপুর","Pirojpur"],["কাউখালী","Kawkhali",22.55,90.03,"পিরোজপুর","Pirojpur"],
+["মঠবাড়িয়া","Mathbaria",22.28,89.97,"পিরোজপুর","Pirojpur"],["নাজিরপুর","Nazirpur",22.83,90.02,"পিরোজপুর","Pirojpur"],
+["নেছারাবাদ","Nesarabad",22.75,90.08,"পিরোজপুর","Pirojpur"],["স্বরূপকাঠি","Swarupkathi",22.75,90.08,"পিরোজপুর","Pirojpur"],
+["জিয়ানগর","Zianagar",22.68,89.95,"পিরোজপুর","Pirojpur"],["ইন্দুরকানি","Indurkani",22.68,89.95,"পিরোজপুর","Pirojpur"],
+// Dhaka division
+["সাভার","Savar",23.86,90.27,"ঢাকা","Dhaka"],["কেরানীগঞ্জ","Keraniganj",23.68,90.32,"ঢাকা","Dhaka"],
+["ধামরাই","Dhamrai",23.92,90.22,"ঢাকা","Dhaka"],["দোহার","Dohar",23.62,90.13,"ঢাকা","Dhaka"],
+["নবাবগঞ্জ","Nawabganj",23.67,90.17,"ঢাকা","Dhaka"],["মোহাম্মদপুর","Mohammadpur",23.77,90.36,"ঢাকা","Dhaka"],
+["মিরপুর","Mirpur",23.8,90.37,"ঢাকা","Dhaka"],["উত্তরা","Uttara",23.87,90.4,"ঢাকা","Dhaka"],
+["গুলিস্তান","Gulistan",23.73,90.41,"ঢাকা","Dhaka"],["মোহাখালী","Mohakhali",23.78,90.4,"ঢাকা","Dhaka"],
+["কালিয়াকৈর","Kaliakair",24.07,90.22,"গাজীপুর","Gazipur"],["কাপাসিয়া","Kapasia",24.1,90.57,"গাজীপুর","Gazipur"],
+["শ্রীপুর","Sreepur",24.2,90.48,"গাজীপুর","Gazipur"],["কালীগঞ্জ","Kaliganj",23.95,90.62,"গাজীপুর","Gazipur"],
+["আড়াইহাজার","Araihazar",23.78,90.65,"নারায়ণগঞ্জ","Narayanganj"],["বন্দর","Bandar",23.6,90.52,"নারায়ণগঞ্জ","Narayanganj"],
+["রূপগঞ্জ","Rupganj",23.78,90.53,"নারায়ণগঞ্জ","Narayanganj"],["সোনারগাঁ","Sonargaon",23.65,90.6,"নারায়ণগঞ্জ","Narayanganj"],
+["মির্জাপুর","Mirzapur",24.1,90.08,"টাঙ্গাইল","Tangail"],["ঘাটাইল","Ghatail",24.48,89.98,"টাঙ্গাইল","Tangail"],
+["কালিহাতী","Kalihati",24.37,89.98,"টাঙ্গাইল","Tangail"],["মধুপুর","Madhupur",24.62,90.03,"টাঙ্গাইল","Tangail"],
+["সখিপুর","Sakhipur",24.32,90.17,"টাঙ্গাইল","Tangail"],["গোপালপুর","Gopalpur",24.57,89.92,"টাঙ্গাইল","Tangail"],
+["ভূঞাপুর","Bhuapur",24.47,89.87,"টাঙ্গাইল","Tangail"],["দেলদুয়ার","Delduar",24.17,89.98,"টাঙ্গাইল","Tangail"],
+["ধনবাড়ী","Dhanbari",24.68,89.98,"টাঙ্গাইল","Tangail"],["নাগরপুর","Nagarpur",24.05,89.88,"টাঙ্গাইল","Tangail"],
+["বাসাইল","Basail",24.22,90.05,"টাঙ্গাইল","Tangail"],
+["ভৈরব","Bhairab",24.05,90.98,"কিশোরগঞ্জ","Kishoreganj"],["বাজিতপুর","Bajitpur",24.22,90.95,"কিশোরগঞ্জ","Kishoreganj"],
+["হোসেনপুর","Hossainpur",24.42,90.67,"কিশোরগঞ্জ","Kishoreganj"],["ইটনা","Itna",24.57,91.08,"কিশোরগঞ্জ","Kishoreganj"],
+["করিমগঞ্জ","Karimganj",24.47,90.83,"কিশোরগঞ্জ","Kishoreganj"],["কটিয়াদী","Katiadi",24.3,90.83,"কিশোরগঞ্জ","Kishoreganj"],
+["কুলিয়ারচর","Kuliarchar",24.17,90.88,"কিশোরগঞ্জ","Kishoreganj"],["মিঠামইন","Mithamain",24.45,91.05,"কিশোরগঞ্জ","Kishoreganj"],
+["নিকলী","Nikli",24.38,90.92,"কিশোরগঞ্জ","Kishoreganj"],["পাকুন্দিয়া","Pakundia",24.33,90.7,"কিশোরগঞ্জ","Kishoreganj"],
+["তাড়াইল","Tarail",24.5,90.88,"কিশোরগঞ্জ","Kishoreganj"],["অষ্টগ্রাম","Austagram",24.27,91.08,"কিশোরগঞ্জ","Kishoreganj"],
+["দৌলতপুর","Daulatpur",23.98,89.8,"মানিকগঞ্জ","Manikganj"],["ঘিওর","Ghior",23.83,89.87,"মানিকগঞ্জ","Manikganj"],
+["হরিরামপুর","Harirampur",23.67,90.02,"মানিকগঞ্জ","Manikganj"],["সাটুরিয়া","Saturia",23.97,90.02,"মানিকগঞ্জ","Manikganj"],
+["শিবালয়","Shivalaya",23.8,89.8,"মানিকগঞ্জ","Manikganj"],["সিংগাইর","Singair",23.82,90.15,"মানিকগঞ্জ","Manikganj"],
+["গজারিয়া","Gazaria",23.55,90.63,"মুন্সীগঞ্জ","Munshiganj"],["লৌহজং","Lohajang",23.43,90.42,"মুন্সীগঞ্জ","Munshiganj"],
+["সিরাজদিখান","Sirajdikhan",23.58,90.38,"মুন্সীগঞ্জ","Munshiganj"],["শ্রীনগর","Sreenagar",23.55,90.28,"মুন্সীগঞ্জ","Munshiganj"],
+["টঙ্গীবাড়ী","Tongibari",23.47,90.5,"মুন্সীগঞ্জ","Munshiganj"],
+["বেলাবো","Belabo",24.08,90.85,"নরসিংদী","Narsingdi"],["মনোহরদী","Monohardi",24.12,90.72,"নরসিংদী","Narsingdi"],
+["পলাশ","Palash",23.98,90.65,"নরসিংদী","Narsingdi"],["রায়পুরা","Raipura",24.02,90.87,"নরসিংদী","Narsingdi"],
+["শিবপুর","Shibpur",24.03,90.72,"নরসিংদী","Narsingdi"],
+["আলফাডাঙ্গা","Alfadanga",23.37,89.72,"ফরিদপুর","Faridpur"],["ভাঙ্গা","Bhanga",23.38,89.98,"ফরিদপুর","Faridpur"],
+["বোয়ালমারী","Boalmari",23.38,89.68,"ফরিদপুর","Faridpur"],["চরভদ্রাসন","Charbhadrasan",23.62,90.05,"ফরিদপুর","Faridpur"],
+["মধুখালী","Madhukhali",23.52,89.72,"ফরিদপুর","Faridpur"],["নগরকান্দা","Nagarkanda",23.48,89.9,"ফরিদপুর","Faridpur"],
+["সদরপুর","Sadarpur",23.47,90.03,"ফরিদপুর","Faridpur"],["সালথা","Saltha",23.47,89.85,"ফরিদপুর","Faridpur"],
+["কাশিয়ানী","Kashiani",23.22,89.88,"গোপালগঞ্জ","Gopalganj"],["কোটালীপাড়া","Kotalipara",22.97,90.02,"গোপালগঞ্জ","Gopalganj"],
+["মুকসুদপুর","Muksudpur",23.33,89.95,"গোপালগঞ্জ","Gopalganj"],["টুঙ্গিপাড়া","Tungipara",22.9,89.9,"গোপালগঞ্জ","Gopalganj"],
+["কালকিনি","Kalkini",23.08,90.22,"মাদারীপুর","Madaripur"],["রাজৈর","Rajoir",23.22,90.05,"মাদারীপুর","Madaripur"],
+["শিবচর","Shibchar",23.35,90.17,"মাদারীপুর","Madaripur"],["ডাসার","Dasar",23.05,90.12,"মাদারীপুর","Madaripur"],
+["বালিয়াকান্দি","Baliakandi",23.65,89.55,"রাজবাড়ী","Rajbari"],["গোয়ালন্দ","Goalanda",23.78,89.77,"রাজবাড়ী","Rajbari"],
+["কালুখালী","Kalukhali",23.72,89.62,"রাজবাড়ী","Rajbari"],["পাংশা","Pangsha",23.78,89.42,"রাজবাড়ী","Rajbari"],
+["ভেদরগঞ্জ","Bhedarganj",23.17,90.42,"শরীয়তপুর","Shariatpur"],["ডামুড্যা","Damudya",23.18,90.47,"শরীয়তপুর","Shariatpur"],
+["গোসাইরহাট","Gosairhat",23.03,90.42,"শরীয়তপুর","Shariatpur"],["নড়িয়া","Naria",23.32,90.42,"শরীয়তপুর","Shariatpur"],
+["জাজিরা","Zajira",23.37,90.37,"শরীয়তপুর","Shariatpur"],
+// Chattogram division
+["পটিয়া","Patiya",22.3,91.98,"চট্টগ্রাম","Chattogram"],["হাটহাজারী","Hathazari",22.5,91.8,"চট্টগ্রাম","Chattogram"],
+["সীতাকুণ্ড","Sitakunda",22.62,91.67,"চট্টগ্রাম","Chattogram"],["মীরসরাই","Mirsharai",22.77,91.57,"চট্টগ্রাম","Chattogram"],
+["রাউজান","Raozan",22.53,91.93,"চট্টগ্রাম","Chattogram"],["রাঙ্গুনিয়া","Rangunia",22.47,92.08,"চট্টগ্রাম","Chattogram"],
+["বোয়ালখালী","Boalkhali",22.37,91.93,"চট্টগ্রাম","Chattogram"],["আনোয়ারা","Anwara",22.22,91.9,"চট্টগ্রাম","Chattogram"],
+["বাঁশখালী","Banshkhali",22.05,91.93,"চট্টগ্রাম","Chattogram"],["সাতকানিয়া","Satkania",22.07,92.05,"চট্টগ্রাম","Chattogram"],
+["লোহাগাড়া","Lohagara",22.0,92.12,"চট্টগ্রাম","Chattogram"],["ফটিকছড়ি","Fatikchhari",22.68,91.78,"চট্টগ্রাম","Chattogram"],
+["সন্দ্বীপ","Sandwip",22.48,91.42,"চট্টগ্রাম","Chattogram"],["চন্দনাইশ","Chandanaish",22.22,92.05,"চট্টগ্রাম","Chattogram"],
+["কর্ণফুলী","Karnaphuli",22.28,91.85,"চট্টগ্রাম","Chattogram"],
+["টেকনাফ","Teknaf",20.87,92.3,"কক্সবাজার","Cox's Bazar"],["উখিয়া","Ukhiya",21.22,92.15,"কক্সবাজার","Cox's Bazar"],
+["রামু","Ramu",21.43,92.1,"কক্সবাজার","Cox's Bazar"],["চকরিয়া","Chakaria",21.77,92.07,"কক্সবাজার","Cox's Bazar"],
+["মহেশখালী","Maheshkhali",21.52,91.98,"কক্সবাজার","Cox's Bazar"],["কুতুবদিয়া","Kutubdia",21.82,91.85,"কক্সবাজার","Cox's Bazar"],
+["পেকুয়া","Pekua",21.82,92.12,"কক্সবাজার","Cox's Bazar"],["ঈদগাঁও","Eidgaon",21.55,92.05,"কক্সবাজার","Cox's Bazar"],
+["দাউদকান্দি","Daudkandi",23.53,90.72,"কুমিল্লা","Cumilla"],["মুরাদনগর","Muradnagar",23.63,90.93,"কুমিল্লা","Cumilla"],
+["ব্রাহ্মণপাড়া","Brahmanpara",23.65,91.08,"কুমিল্লা","Cumilla"],["বুড়িচং","Burichang",23.58,91.13,"কুমিল্লা","Cumilla"],
+["চান্দিনা","Chandina",23.5,91.0,"কুমিল্লা","Cumilla"],["দেবিদ্বার","Debidwar",23.63,91.02,"কুমিল্লা","Cumilla"],
+["হোমনা","Homna",23.68,90.8,"কুমিল্লা","Cumilla"],["লাকসাম","Laksam",23.25,91.12,"কুমিল্লা","Cumilla"],
+["নাঙ্গলকোট","Nangalkot",23.1,91.17,"কুমিল্লা","Cumilla"],["চৌদ্দগ্রাম","Chauddagram",23.22,91.32,"কুমিল্লা","Cumilla"],
+["বরুড়া","Barura",23.42,91.07,"কুমিল্লা","Cumilla"],["মেঘনা","Meghna",23.62,90.68,"কুমিল্লা","Cumilla"],
+["তিতাস","Titas",23.58,90.8,"কুমিল্লা","Cumilla"],
+["আখাউড়া","Akhaura",23.87,91.2,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],["আশুগঞ্জ","Ashuganj",24.03,91.0,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],
+["বাঞ্ছারামপুর","Bancharampur",23.77,90.87,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],["বিজয়নগর","Bijoynagar",24.02,91.28,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],
+["কসবা","Kasba",23.75,91.13,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],["নবীনগর","Nabinagar",23.88,90.97,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],
+["নাসিরনগর","Nasirnagar",24.2,91.2,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],["সরাইল","Sarail",24.08,91.12,"ব্রাহ্মণবাড়িয়া","Brahmanbaria"],
+["ফরিদগঞ্জ","Faridganj",23.12,90.73,"চাঁদপুর","Chandpur"],["হাইমচর","Haimchar",23.08,90.62,"চাঁদপুর","Chandpur"],
+["হাজীগঞ্জ","Hajiganj",23.25,90.85,"চাঁদপুর","Chandpur"],["কচুয়া","Kachua",23.35,90.88,"চাঁদপুর","Chandpur"],
+["মতলব দক্ষিণ","Matlab Dakshin",23.35,90.72,"চাঁদপুর","Chandpur"],["মতলব উত্তর","Matlab Uttar",23.47,90.68,"চাঁদপুর","Chandpur"],
+["শাহরাস্তি","Shahrasti",23.2,90.95,"চাঁদপুর","Chandpur"],
+["ছাগলনাইয়া","Chhagalnaiya",23.02,91.52,"ফেনী","Feni"],["দাগনভূঞা","Daganbhuiyan",22.93,91.27,"ফেনী","Feni"],
+["ফুলগাজী","Fulgazi",23.12,91.43,"ফেনী","Feni"],["পরশুরাম","Parshuram",23.2,91.43,"ফেনী","Feni"],
+["সোনাগাজী","Sonagazi",22.85,91.38,"ফেনী","Feni"],
+["দীঘিনালা","Dighinala",23.25,92.08,"খাগড়াছড়ি","Khagrachhari"],["মাটিরাঙ্গা","Matiranga",23.05,91.88,"খাগড়াছড়ি","Khagrachhari"],
+["রামগড়","Ramgarh",22.97,91.73,"খাগড়াছড়ি","Khagrachhari"],["মানিকছড়ি","Manikchhari",22.85,91.83,"খাগড়াছড়ি","Khagrachhari"],
+["পানছড়ি","Panchhari",23.28,92.0,"খাগড়াছড়ি","Khagrachhari"],["মহালছড়ি","Mahalchhari",22.95,92.02,"খাগড়াছড়ি","Khagrachhari"],
+["লক্ষ্মীছড়ি","Lakshmichhari",22.85,91.92,"খাগড়াছড়ি","Khagrachhari"],["গুইমারা","Guimara",22.93,91.82,"খাগড়াছড়ি","Khagrachhari"],
+["রায়পুর","Raipur",23.05,90.77,"লক্ষ্মীপুর","Lakshmipur"],["রামগঞ্জ","Ramganj",23.1,90.85,"লক্ষ্মীপুর","Lakshmipur"],
+["রামগতি","Ramgati",22.65,90.85,"লক্ষ্মীপুর","Lakshmipur"],["কমলনগর","Kamalnagar",22.8,90.75,"লক্ষ্মীপুর","Lakshmipur"],
+["বেগমগঞ্জ","Begumganj",22.92,91.13,"নোয়াখালী","Noakhali"],["চাটখিল","Chatkhil",23.05,91.02,"নোয়াখালী","Noakhali"],
+["কোম্পানীগঞ্জ","Companiganj",22.85,91.25,"নোয়াখালী","Noakhali"],["হাতিয়া","Hatiya",22.38,91.1,"নোয়াখালী","Noakhali"],
+["কবিরহাট","Kabirhat",22.87,91.23,"নোয়াখালী","Noakhali"],["সেনবাগ","Senbagh",22.95,91.22,"নোয়াখালী","Noakhali"],
+["সোনাইমুড়ী","Sonaimuri",23.02,91.12,"নোয়াখালী","Noakhali"],["সুবর্ণচর","Subarnachar",22.68,91.08,"নোয়াখালী","Noakhali"],
+["কাপ্তাই","Kaptai",22.5,92.22,"রাঙামাটি","Rangamati"],["বাঘাইছড়ি","Baghaichhari",23.15,92.32,"রাঙামাটি","Rangamati"],
+["বরকল","Barkal",22.95,92.35,"রাঙামাটি","Rangamati"],["বিলাইছড়ি","Belaichhari",22.48,92.35,"রাঙামাটি","Rangamati"],
+["জুরাছড়ি","Juraichhari",22.68,92.4,"রাঙামাটি","Rangamati"],["লংগদু","Langadu",23.03,92.2,"রাঙামাটি","Rangamati"],
+["নানিয়ারচর","Naniarchar",22.88,92.18,"রাঙামাটি","Rangamati"],["রাজস্থলী","Rajasthali",22.42,92.12,"রাঙামাটি","Rangamati"],
+["আলীকদম","Alikadam",21.6,92.4,"বান্দরবান","Bandarban"],["লামা","Lama",21.78,92.2,"বান্দরবান","Bandarban"],
+["নাইক্ষ্যংছড়ি","Naikhongchhari",21.43,92.28,"বান্দরবান","Bandarban"],["রোয়াংছড়ি","Rowangchhari",22.2,92.35,"বান্দরবান","Bandarban"],
+["রুমা","Ruma",22.05,92.42,"বান্দরবান","Bandarban"],["থানচি","Thanchi",21.8,92.43,"বান্দরবান","Bandarban"],
+// Rajshahi division
+["গোদাগাড়ী","Godagari",24.47,88.33,"রাজশাহী","Rajshahi"],["তানোর","Tanore",24.63,88.58,"রাজশাহী","Rajshahi"],
+["মোহনপুর","Mohanpur",24.57,88.67,"রাজশাহী","Rajshahi"],["বাঘা","Bagha",24.2,88.83,"রাজশাহী","Rajshahi"],
+["চারঘাট","Charghat",24.28,88.75,"রাজশাহী","Rajshahi"],["পুঠিয়া","Puthia",24.37,88.83,"রাজশাহী","Rajshahi"],
+["দুর্গাপুর","Durgapur",24.47,88.77,"রাজশাহী","Rajshahi"],["বাগমারা","Bagmara",24.58,88.82,"রাজশাহী","Rajshahi"],
+["পবা","Paba",24.43,88.62,"রাজশাহী","Rajshahi"],
+["শেরপুর","Sherpur",24.67,89.42,"বগুড়া","Bogura"],["ধুনট","Dhunat",24.68,89.58,"বগুড়া","Bogura"],
+["গাবতলী","Gabtali",24.88,89.45,"বগুড়া","Bogura"],["কাহালু","Kahalu",24.85,89.25,"বগুড়া","Bogura"],
+["নন্দীগ্রাম","Nandigram",24.75,89.27,"বগুড়া","Bogura"],["সারিয়াকান্দি","Sariakandi",24.9,89.58,"বগুড়া","Bogura"],
+["শিবগঞ্জ","Shibganj",24.93,89.32,"বগুড়া","Bogura"],["সোনাতলা","Sonatala",25.03,89.52,"বগুড়া","Bogura"],
+["দুপচাঁচিয়া","Dupchanchia",24.92,89.22,"বগুড়া","Bogura"],["আদমদীঘি","Adamdighi",24.83,89.08,"বগুড়া","Bogura"],
+["শাজাহানপুর","Shajahanpur",24.8,89.42,"বগুড়া","Bogura"],
+["আক্কেলপুর","Akkelpur",24.97,89.02,"জয়পুরহাট","Joypurhat"],["কালাই","Kalai",25.07,89.2,"জয়পুরহাট","Joypurhat"],
+["ক্ষেতলাল","Khetlal",25.02,89.15,"জয়পুরহাট","Joypurhat"],["পাঁচবিবি","Panchbibi",25.2,89.02,"জয়পুরহাট","Joypurhat"],
+["আত্রাই","Atrai",24.6,89.02,"নওগাঁ","Naogaon"],["বদলগাছী","Badalgachhi",25.02,88.97,"নওগাঁ","Naogaon"],
+["ধামইরহাট","Dhamoirhat",25.13,88.87,"নওগাঁ","Naogaon"],["মান্দা","Manda",24.78,88.72,"নওগাঁ","Naogaon"],
+["মহাদেবপুর","Mahadebpur",24.92,88.75,"নওগাঁ","Naogaon"],["নিয়ামতপুর","Niamatpur",24.85,88.55,"নওগাঁ","Naogaon"],
+["পত্নীতলা","Patnitala",25.03,88.77,"নওগাঁ","Naogaon"],["পোরশা","Porsha",25.12,88.47,"নওগাঁ","Naogaon"],
+["রাণীনগর","Raninagar",24.77,88.97,"নওগাঁ","Naogaon"],["সাপাহার","Sapahar",25.12,88.58,"নওগাঁ","Naogaon"],
+["বাগাতিপাড়া","Bagatipara",24.32,89.02,"নাটোর","Natore"],["বড়াইগ্রাম","Baraigram",24.32,89.12,"নাটোর","Natore"],
+["গুরুদাসপুর","Gurudaspur",24.37,89.25,"নাটোর","Natore"],["লালপুর","Lalpur",24.18,89.22,"নাটোর","Natore"],
+["নলডাঙ্গা","Naldanga",24.48,89.02,"নাটোর","Natore"],["সিংড়া","Singra",24.5,89.15,"নাটোর","Natore"],
+["ভোলাহাট","Bholahat",24.83,88.17,"চাঁপাইনবাবগঞ্জ","Chapainawabganj"],["গোমস্তাপুর","Gomastapur",24.75,88.28,"চাঁপাইনবাবগঞ্জ","Chapainawabganj"],
+["নাচোল","Nachole",24.73,88.43,"চাঁপাইনবাবগঞ্জ","Chapainawabganj"],["শিবগঞ্জ","Shibganj",24.68,88.17,"চাঁপাইনবাবগঞ্জ","Chapainawabganj"],
+["আটঘরিয়া","Atgharia",24.12,89.32,"পাবনা","Pabna"],["বেড়া","Bera",24.08,89.62,"পাবনা","Pabna"],
+["ভাঙ্গুড়া","Bhangura",24.22,89.37,"পাবনা","Pabna"],["চাটমোহর","Chatmohar",24.22,89.28,"পাবনা","Pabna"],
+["ঈশ্বরদী","Ishwardi",24.13,89.07,"পাবনা","Pabna"],["সাঁথিয়া","Santhia",24.07,89.47,"পাবনা","Pabna"],
+["সুজানগর","Sujanagar",23.98,89.47,"পাবনা","Pabna"],
+["বেলকুচি","Belkuchi",24.28,89.72,"সিরাজগঞ্জ","Sirajganj"],["চৌহালী","Chauhali",24.27,89.87,"সিরাজগঞ্জ","Sirajganj"],
+["কামারখন্দ","Kamarkhand",24.38,89.65,"সিরাজগঞ্জ","Sirajganj"],["কাজীপুর","Kazipur",24.63,89.72,"সিরাজগঞ্জ","Sirajganj"],
+["রায়গঞ্জ","Raiganj",24.48,89.52,"সিরাজগঞ্জ","Sirajganj"],["শাহজাদপুর","Shahjadpur",24.17,89.58,"সিরাজগঞ্জ","Sirajganj"],
+["তাড়াশ","Tarash",24.43,89.37,"সিরাজগঞ্জ","Sirajganj"],["উল্লাপাড়া","Ullahpara",24.32,89.52,"সিরাজগঞ্জ","Sirajganj"],
+// Khulna division
+["ডুমুরিয়া","Dumuria",22.82,89.42,"খুলনা","Khulna"],["বটিয়াঘাটা","Batiaghata",22.72,89.52,"খুলনা","Khulna"],
+["দাকোপ","Dacope",22.57,89.52,"খুলনা","Khulna"],["পাইকগাছা","Paikgachha",22.58,89.33,"খুলনা","Khulna"],
+["কয়রা","Koyra",22.35,89.3,"খুলনা","Khulna"],["ফুলতলা","Phultala",22.95,89.47,"খুলনা","Khulna"],
+["রূপসা","Rupsa",22.82,89.6,"খুলনা","Khulna"],["তেরখাদা","Terokhada",22.95,89.68,"খুলনা","Khulna"],
+["দিঘলিয়া","Dighalia",22.95,89.52,"খুলনা","Khulna"],
+["চিতলমারী","Chitalmari",22.83,89.85,"বাগেরহাট","Bagerhat"],["ফকিরহাট","Fakirhat",22.75,89.75,"বাগেরহাট","Bagerhat"],
+["কচুয়া","Kachua",22.68,89.92,"বাগেরহাট","Bagerhat"],["মোল্লাহাট","Mollahat",22.92,89.82,"বাগেরহাট","Bagerhat"],
+["মোংলা","Mongla",22.47,89.6,"বাগেরহাট","Bagerhat"],["মোরেলগঞ্জ","Morrelganj",22.47,89.85,"বাগেরহাট","Bagerhat"],
+["রামপাল","Rampal",22.65,89.67,"বাগেরহাট","Bagerhat"],["শরণখোলা","Sarankhola",22.32,89.83,"বাগেরহাট","Bagerhat"],
+["আলমডাঙ্গা","Alamdanga",23.75,88.92,"চুয়াডাঙ্গা","Chuadanga"],["দামুড়হুদা","Damurhuda",23.62,88.72,"চুয়াডাঙ্গা","Chuadanga"],
+["জীবননগর","Jibannagar",23.43,88.85,"চুয়াডাঙ্গা","Chuadanga"],
+["অভয়নগর","Abhaynagar",23.02,89.38,"যশোর","Jashore"],["বাঘারপাড়া","Bagherpara",23.23,89.35,"যশোর","Jashore"],
+["চৌগাছা","Chaugachha",23.25,89.03,"যশোর","Jashore"],["ঝিকরগাছা","Jhikargachha",23.1,89.1,"যশোর","Jashore"],
+["কেশবপুর","Keshabpur",22.9,89.22,"যশোর","Jashore"],["মনিরামপুর","Manirampur",23.02,89.23,"যশোর","Jashore"],
+["শার্শা","Sharsha",23.03,88.93,"যশোর","Jashore"],
+["হরিণাকুণ্ডু","Harinakunda",23.65,89.05,"ঝিনাইদহ","Jhenaidah"],["কালীগঞ্জ","Kaliganj",23.42,89.17,"ঝিনাইদহ","Jhenaidah"],
+["কোটচাঁদপুর","Kotchandpur",23.42,89.02,"ঝিনাইদহ","Jhenaidah"],["মহেশপুর","Maheshpur",23.35,88.95,"ঝিনাইদহ","Jhenaidah"],
+["শৈলকুপা","Shailkupa",23.68,89.25,"ঝিনাইদহ","Jhenaidah"],
+["ভেড়ামারা","Bheramara",24.02,89.02,"কুষ্টিয়া","Kushtia"],["দৌলতপুর","Daulatpur",24.02,88.92,"কুষ্টিয়া","Kushtia"],
+["খোকসা","Khoksa",23.8,89.28,"কুষ্টিয়া","Kushtia"],["কুমারখালী","Kumarkhali",23.85,89.23,"কুষ্টিয়া","Kushtia"],
+["মিরপুর","Mirpur",23.93,89.0,"কুষ্টিয়া","Kushtia"],
+["মহম্মদপুর","Mohammadpur",23.42,89.62,"মাগুরা","Magura"],["শালিখা","Shalikha",23.37,89.35,"মাগুরা","Magura"],
+["শ্রীপুর","Sreepur",23.58,89.48,"মাগুরা","Magura"],
+["গাংনী","Gangni",23.88,88.67,"মেহেরপুর","Meherpur"],["মুজিবনগর","Mujibnagar",23.65,88.6,"মেহেরপুর","Meherpur"],
+["কালিয়া","Kalia",23.02,89.63,"নড়াইল","Narail"],["লোহাগড়া","Lohagara",23.18,89.62,"নড়াইল","Narail"],
+["আশাশুনি","Assasuni",22.55,89.12,"সাতক্ষীরা","Satkhira"],["দেবহাটা","Debhata",22.62,88.98,"সাতক্ষীরা","Satkhira"],
+["কলারোয়া","Kalaroa",22.85,89.03,"সাতক্ষীরা","Satkhira"],["কালীগঞ্জ","Kaliganj",22.43,89.0,"সাতক্ষীরা","Satkhira"],
+["শ্যামনগর","Shyamnagar",22.33,89.1,"সাতক্ষীরা","Satkhira"],["তালা","Tala",22.77,89.28,"সাতক্ষীরা","Satkhira"],
+// Sylhet division
+["বিয়ানীবাজার","Beanibazar",24.82,92.15,"সিলেট","Sylhet"],["গোলাপগঞ্জ","Golapganj",24.87,92.02,"সিলেট","Sylhet"],
+["ফেঞ্চুগঞ্জ","Fenchuganj",24.72,91.92,"সিলেট","Sylhet"],["বালাগঞ্জ","Balaganj",24.65,91.85,"সিলেট","Sylhet"],
+["বিশ্বনাথ","Bishwanath",24.85,91.72,"সিলেট","Sylhet"],["কোম্পানীগঞ্জ","Companiganj",25.05,91.75,"সিলেট","Sylhet"],
+["গোয়াইনঘাট","Gowainghat",25.08,92.02,"সিলেট","Sylhet"],["জৈন্তাপুর","Jaintiapur",25.13,92.12,"সিলেট","Sylhet"],
+["কানাইঘাট","Kanaighat",24.98,92.25,"সিলেট","Sylhet"],["জকিগঞ্জ","Zakiganj",24.88,92.38,"সিলেট","Sylhet"],
+["ওসমানীনগর","Osmaninagar",24.65,91.95,"সিলেট","Sylhet"],
+["মাধবপুর","Madhabpur",24.1,91.37,"হবিগঞ্জ","Habiganj"],["চুনারুঘাট","Chunarughat",24.2,91.52,"হবিগঞ্জ","Habiganj"],
+["বাহুবল","Bahubal",24.32,91.55,"হবিগঞ্জ","Habiganj"],["নবীগঞ্জ","Nabiganj",24.57,91.52,"হবিগঞ্জ","Habiganj"],
+["আজমিরীগঞ্জ","Ajmiriganj",24.57,91.32,"হবিগঞ্জ","Habiganj"],["বানিয়াচং","Baniachong",24.52,91.37,"হবিগঞ্জ","Habiganj"],
+["লাখাই","Lakhai",24.35,91.32,"হবিগঞ্জ","Habiganj"],["শায়েস্তাগঞ্জ","Shayestaganj",24.28,91.47,"হবিগঞ্জ","Habiganj"],
+["শ্রীমঙ্গল","Sreemangal",24.3,91.73,"মৌলভীবাজার","Moulvibazar"],["কমলগঞ্জ","Kamalganj",24.32,91.83,"মৌলভীবাজার","Moulvibazar"],
+["কুলাউড়া","Kulaura",24.52,92.03,"মৌলভীবাজার","Moulvibazar"],["বড়লেখা","Barlekha",24.68,92.2,"মৌলভীবাজার","Moulvibazar"],
+["রাজনগর","Rajnagar",24.5,91.87,"মৌলভীবাজার","Moulvibazar"],["জুড়ী","Juri",24.62,92.12,"মৌলভীবাজার","Moulvibazar"],
+["ছাতক","Chhatak",25.03,91.7,"সুনামগঞ্জ","Sunamganj"],["জগন্নাথপুর","Jagannathpur",24.77,91.55,"সুনামগঞ্জ","Sunamganj"],
+["দিরাই","Derai",24.73,91.37,"সুনামগঞ্জ","Sunamganj"],["ধর্মপাশা","Dharmapasha",24.9,91.02,"সুনামগঞ্জ","Sunamganj"],
+["জামালগঞ্জ","Jamalganj",25.02,91.22,"সুনামগঞ্জ","Sunamganj"],["তাহিরপুর","Tahirpur",25.08,91.18,"সুনামগঞ্জ","Sunamganj"],
+["দোয়ারাবাজার","Dowarabazar",25.07,91.52,"সুনামগঞ্জ","Sunamganj"],["বিশ্বম্ভরপুর","Bishwamvarpur",25.08,91.32,"সুনামগঞ্জ","Sunamganj"],
+["শাল্লা","Sulla",24.82,91.28,"সুনামগঞ্জ","Sunamganj"],["শান্তিগঞ্জ","Shantiganj",24.97,91.38,"সুনামগঞ্জ","Sunamganj"],
+["মধ্যনগর","Madhyanagar",24.98,91.08,"সুনামগঞ্জ","Sunamganj"],
+// Rangpur division
+["মিঠাপুকুর","Mithapukur",25.58,89.28,"রংপুর","Rangpur"],["পীরগঞ্জ","Pirganj",25.42,89.32,"রংপুর","Rangpur"],
+["বদরগঞ্জ","Badarganj",25.67,89.02,"রংপুর","Rangpur"],["গঙ্গাচড়া","Gangachara",25.85,89.22,"রংপুর","Rangpur"],
+["কাউনিয়া","Kaunia",25.77,89.45,"রংপুর","Rangpur"],["পীরগাছা","Pirgachha",25.67,89.47,"রংপুর","Rangpur"],
+["তারাগঞ্জ","Taraganj",25.8,89.02,"রংপুর","Rangpur"],
+["বিরামপুর","Birampur",25.38,89.03,"দিনাজপুর","Dinajpur"],["বীরগঞ্জ","Birganj",25.85,88.65,"দিনাজপুর","Dinajpur"],
+["বোচাগঞ্জ","Bochaganj",25.8,88.52,"দিনাজপুর","Dinajpur"],["চিরিরবন্দর","Chirirbandar",25.68,88.77,"দিনাজপুর","Dinajpur"],
+["ফুলবাড়ী","Phulbari",25.52,88.92,"দিনাজপুর","Dinajpur"],["ঘোড়াঘাট","Ghoraghat",25.25,89.23,"দিনাজপুর","Dinajpur"],
+["হাকিমপুর","Hakimpur",25.28,89.03,"দিনাজপুর","Dinajpur"],["কাহারোল","Kaharole",25.78,88.57,"দিনাজপুর","Dinajpur"],
+["খানসামা","Khansama",25.88,88.75,"দিনাজপুর","Dinajpur"],["নবাবগঞ্জ","Nawabganj",25.47,89.02,"দিনাজপুর","Dinajpur"],
+["পার্বতীপুর","Parbatipur",25.65,88.92,"দিনাজপুর","Dinajpur"],["বিরল","Biral",25.63,88.55,"দিনাজপুর","Dinajpur"],
+["ফুলছড়ি","Phulchhari",25.32,89.65,"গাইবান্ধা","Gaibandha"],["গোবিন্দগঞ্জ","Gobindaganj",25.13,89.38,"গাইবান্ধা","Gaibandha"],
+["পলাশবাড়ী","Palashbari",25.28,89.38,"গাইবান্ধা","Gaibandha"],["সাদুল্লাপুর","Sadullapur",25.42,89.48,"গাইবান্ধা","Gaibandha"],
+["সাঘাটা","Saghata",25.12,89.57,"গাইবান্ধা","Gaibandha"],["সুন্দরগঞ্জ","Sundarganj",25.47,89.62,"গাইবান্ধা","Gaibandha"],
+["ভূরুঙ্গামারী","Bhurungamari",26.1,89.68,"কুড়িগ্রাম","Kurigram"],["চর রাজিবপুর","Char Rajibpur",25.45,89.72,"কুড়িগ্রাম","Kurigram"],
+["চিলমারী","Chilmari",25.57,89.7,"কুড়িগ্রাম","Kurigram"],["নাগেশ্বরী","Nageshwari",25.98,89.7,"কুড়িগ্রাম","Kurigram"],
+["ফুলবাড়ী","Phulbari",25.97,89.52,"কুড়িগ্রাম","Kurigram"],["রাজারহাট","Rajarhat",25.77,89.53,"কুড়িগ্রাম","Kurigram"],
+["রৌমারী","Rowmari",25.57,89.83,"কুড়িগ্রাম","Kurigram"],["উলিপুর","Ulipur",25.65,89.63,"কুড়িগ্রাম","Kurigram"],
+["আদিতমারী","Aditmari",26.08,89.35,"লালমনিরহাট","Lalmonirhat"],["হাতীবান্ধা","Hatibandha",26.12,89.12,"লালমনিরহাট","Lalmonirhat"],
+["কালীগঞ্জ","Kaliganj",25.98,89.42,"লালমনিরহাট","Lalmonirhat"],["পাটগ্রাম","Patgram",26.33,89.02,"লালমনিরহাট","Lalmonirhat"],
+["ডিমলা","Dimla",26.13,88.93,"নীলফামারী","Nilphamari"],["ডোমার","Domar",26.1,88.82,"নীলফামারী","Nilphamari"],
+["জলঢাকা","Jaldhaka",25.97,88.98,"নীলফামারী","Nilphamari"],["সৈয়দপুর","Saidpur",25.78,88.9,"নীলফামারী","Nilphamari"],
+["আটোয়ারী","Atwari",26.13,88.42,"পঞ্চগড়","Panchagarh"],["বোদা","Boda",26.2,88.57,"পঞ্চগড়","Panchagarh"],
+["দেবীগঞ্জ","Debiganj",26.12,88.75,"পঞ্চগড়","Panchagarh"],["তেঁতুলিয়া","Tetulia",26.52,88.47,"পঞ্চগড়","Panchagarh"],
+["বালিয়াডাঙ্গী","Baliadangi",26.22,88.35,"ঠাকুরগাঁও","Thakurgaon"],["হরিপুর","Haripur",25.88,88.13,"ঠাকুরগাঁও","Thakurgaon"],
+["পীরগঞ্জ","Pirganj",25.85,88.37,"ঠাকুরগাঁও","Thakurgaon"],["রাণীশংকৈল","Ranisankail",25.85,88.3,"ঠাকুরগাঁও","Thakurgaon"],
+// Mymensingh division
+["ত্রিশাল","Trishal",24.58,90.38,"ময়মনসিংহ","Mymensingh"],["ভালুকা","Bhaluka",24.42,90.38,"ময়মনসিংহ","Mymensingh"],
+["গফরগাঁও","Gaffargaon",24.42,90.55,"ময়মনসিংহ","Mymensingh"],["মুক্তাগাছা","Muktagachha",24.77,90.25,"ময়মনসিংহ","Mymensingh"],
+["ঈশ্বরগঞ্জ","Ishwarganj",24.68,90.6,"ময়মনসিংহ","Mymensingh"],["নান্দাইল","Nandail",24.55,90.68,"ময়মনসিংহ","Mymensingh"],
+["ফুলপুর","Phulpur",24.95,90.37,"ময়মনসিংহ","Mymensingh"],["গৌরীপুর","Gouripur",24.75,90.57,"ময়মনসিংহ","Mymensingh"],
+["হালুয়াঘাট","Haluaghat",25.12,90.35,"ময়মনসিংহ","Mymensingh"],["ধোবাউড়া","Dhobaura",25.07,90.52,"ময়মনসিংহ","Mymensingh"],
+["ফুলবাড়িয়া","Fulbaria",24.63,90.27,"ময়মনসিংহ","Mymensingh"],["তারাকান্দা","Tarakanda",24.82,90.42,"ময়মনসিংহ","Mymensingh"],
+["বকশীগঞ্জ","Bakshiganj",25.22,89.82,"জামালপুর","Jamalpur"],["দেওয়ানগঞ্জ","Dewanganj",25.15,89.77,"জামালপুর","Jamalpur"],
+["ইসলামপুর","Islampur",25.08,89.82,"জামালপুর","Jamalpur"],["মাদারগঞ্জ","Madarganj",24.9,89.73,"জামালপুর","Jamalpur"],
+["মেলান্দহ","Melandah",24.98,89.85,"জামালপুর","Jamalpur"],["সরিষাবাড়ী","Sarishabari",24.73,89.83,"জামালপুর","Jamalpur"],
+["দুর্গাপুর","Durgapur",25.12,90.68,"নেত্রকোণা","Netrokona"],["কলমাকান্দা","Kalmakanda",25.08,90.9,"নেত্রকোণা","Netrokona"],
+["কেন্দুয়া","Kendua",24.67,90.82,"নেত্রকোণা","Netrokona"],["মদন","Madan",24.72,90.92,"নেত্রকোণা","Netrokona"],
+["মোহনগঞ্জ","Mohanganj",24.87,90.98,"নেত্রকোণা","Netrokona"],["পূর্বধলা","Purbadhala",24.92,90.58,"নেত্রকোণা","Netrokona"],
+["আটপাড়া","Atpara",24.77,90.87,"নেত্রকোণা","Netrokona"],["বারহাট্টা","Barhatta",24.88,90.88,"নেত্রকোণা","Netrokona"],
+["খালিয়াজুরী","Khaliajuri",24.67,91.08,"নেত্রকোণা","Netrokona"],
+["ঝিনাইগাতী","Jhenaigati",25.18,90.17,"শেরপুর","Sherpur"],["নকলা","Nakla",24.98,90.18,"শেরপুর","Sherpur"],
+["নালিতাবাড়ী","Nalitabari",25.08,90.2,"শেরপুর","Sherpur"],["শ্রীবরদী","Sreebardi",25.2,90.07,"শেরপুর","Sherpur"],
 ];
 
 const CACHE_MS = 10 * 60 * 1000; // 5–10 min cache per place
@@ -124,27 +359,139 @@ function findDistrict(token) {
   const r = findLocal(DISTRICTS, token);
   return r ? { bn: r[0], en: r[1], lat: r[2], lon: r[3] } : null;
 }
-function findUpazila(token) {
-  const r = findLocal(UPAZILAS, token);
-  return r
-    ? { bn: r[0], en: r[1], lat: r[2], lon: r[3], districtBn: r[4], districtEn: r[5] }
-    : null;
+function findUpazila(token, districtHint) {
+  if (!token) return null;
+  const matches = UPAZILAS.filter((r) => nameMatches(token, r[0], r[1]));
+  if (!matches.length) return null;
+  let r = matches[0];
+  if (districtHint && matches.length > 1) {
+    const d = findDistrict(districtHint);
+    const m = matches.find((x) => d ? x[5] === d.en
+      : norm(x[5]) === norm(districtHint) || norm(x[4]) === norm(districtHint));
+    if (m) r = m;
+  }
+  return { bn: r[0], en: r[1], lat: r[2], lon: r[3], districtBn: r[4], districtEn: r[5] };
 }
 
 // Strip weather/question words from a full question, leaving place tokens.
 const STRIP_WORDS = new Set(
-  ("আজকে আজ আগামীকাল কাল এখন আবহাওয়া আবহাওয়া তাপমাত্রা কত ডিগ্রি বৃষ্টি হবে হচ্ছে পড়বে হতে পারে কি কেমন " +
-    "আমার আমাদের গ্রাম গ্রামে গ্রামের শহর শহরে জেলা উপজেলা ইউনিয়ন এলাকায় এলাকার " +
-    "weather temperature rain will it today tomorrow now how is the in at of village district upazila " +
-    "abhawa abohawa abhaoa tapmatra brishti hobe hocche porbe kemon ajke aj agamikal ekhon koto degree gram grame").split(" ")
+  ("আজকে আজ আগামীকাল কাল কালকে পরশু এখন এখনকার আজকের আগামীকালের আবহাওয়া আবহাওয়া তাপমাত্রা কত ডিগ্রি বৃষ্টি বৃষ্টির সম্ভাবনা হবে হচ্ছে পড়বে হতে পারে কি কী কেমন আর ও এবং জানতে চাই বলো বলুন দাও দিন সকালে বিকালে রাতে দুপুরে হয়েছে আছে নাকি " +
+    "আমার আমাদের শহর শহরে এলাকায় এলাকার " +
+    "weather temperature rain will it today tomorrow now how is the a an in at of please tell me what like chance probability forecast update " +
+    "abhawa abohawa abhaoa tapmatra brishti brishtir sombhabona hobe hocche porbe kemon ajke aj agamikal ekhon ekhonkar ajker agamikaler koto degree ar o ebong janate chai bolo bolun ki ache naki").split(" ")
 );
 function extractPlaceTokens(q) {
   return norm(q)
     .split(" ")
-    .filter((w) => w && !STRIP_WORDS.has(w));
+    .filter((w) => w && !STRIP_WORDS.has(w) && !markerKind(w));
+}
+
+// Bengali place markers, with suffixes: জেলার/জেলায়, উপজেলার/উপজেলায়,
+// গ্রামের/গ্রামে/গ্রামটি, ইউনিয়নের... A long suffix (গ্রামগঞ্জ) is a name.
+const MARKERS = {
+  district: ["জেলা", "district", "jela"],
+  upazila: ["উপজেলা", "upazila", "upojela"],
+  village: ["গ্রাম", "village", "gram"],
+  union: ["ইউনিয়ন", "union"],
+};
+function markerKind(token) {
+  const t = norm(token);
+  for (const kind in MARKERS)
+    for (const m of MARKERS[kind])
+      if (t === m || (t.startsWith(m) && t.length - m.length <= 2)) return kind;
+  return "";
+}
+const isBengali = (s) => /[\u0980-\u09FF]/.test(String(s || ""));
+
+// Parse a full question into village / upazila / district separately.
+// "বরিশাল জেলার বানারীপাড়া উপজেলার পূর্ব মালুহার গ্রামের আবহাওয়া"
+//   -> village পূর্ব মালুহার, upazila বানারীপাড়া, district বরিশাল
+// "পূর্ব মালুহার, বানারীপাড়া — তাপমাত্রা কত?" -> village + upazila
+// "বানারীপাড়ার আবহাওয়া" -> upazila only; "ঢাকার আবহাওয়া" -> district.
+export function parsePlaceQuestion(q) {
+  const tokens = norm(String(q || "").replace(/[,،—–-]/g, " ")).split(" ").filter(Boolean);
+  const out = { village: "", upazila: "", district: "", union: "", explicitVillage: false };
+  const consumed = new Set();
+  const meaningful = (i) =>
+    i >= 0 && i < tokens.length && !consumed.has(i) &&
+    !STRIP_WORDS.has(tokens[i]) && !markerKind(tokens[i]);
+  // Pass 1: explicit markers (X জেলার, X উপজেলার, X গ্রামের...).
+  for (let i = 0; i < tokens.length; i++) {
+    const kind = markerKind(tokens[i]);
+    if (!kind || i === 0) continue;
+    if (kind === "village" || kind === "union") {
+      const nameIdx = [];
+      for (let j = 0; j < i; j++) if (meaningful(j)) nameIdx.push(j);
+      if (nameIdx.length) {
+        out[kind] = nameIdx.map((j) => tokens[j]).join(" ");
+        if (kind === "village") out.explicitVillage = true;
+        nameIdx.forEach((j) => consumed.add(j));
+      }
+      consumed.add(i);
+      continue;
+    }
+    // district/upazila: name is the token before the marker (two tokens
+    // for "Char Fasson upazila" / "বরিশাল সদর উপজেলা").
+    let nameIdx = [];
+    if (meaningful(i - 1)) {
+      nameIdx = [i - 1];
+      if (meaningful(i - 2)) {
+        const combo = tokens[i - 2] + " " + tokens[i - 1];
+        if (tokens[i - 1] === "সদর" || tokens[i - 1] === "sadar" ||
+            findUpazila(combo) || findDistrict(combo))
+          nameIdx = [i - 2, i - 1];
+      }
+    }
+    if (nameIdx.length && !out[kind])
+      out[kind] = nameIdx.map((j) => tokens[j]).join(" ");
+    nameIdx.forEach((j) => consumed.add(j));
+    consumed.add(i);
+  }
+  // Pass 2: classify remaining tokens against known upazila/district
+  // names. A token matching both (শেরপুর = district + Bogura upazila)
+  // is held ambiguous until another district token disambiguates it.
+  const leftover = [];
+  let ambiguous = null;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!meaningful(i)) continue;
+    if (meaningful(i + 1)) {
+      const combo = tokens[i] + " " + tokens[i + 1];
+      const cu = findUpazila(combo, out.district);
+      const cd = findDistrict(combo);
+      if (cu && !out.upazila && !cd) {
+        out.upazila = cu.bn; consumed.add(i); consumed.add(i + 1); i++; continue;
+      }
+      if (cd && !out.district) {
+        out.district = cd.bn; consumed.add(i); consumed.add(i + 1); i++; continue;
+      }
+    }
+    const up = findUpazila(tokens[i], out.district);
+    const dist = findDistrict(tokens[i]);
+    if (up && dist && up.districtEn !== dist.en && !out.upazila && !out.district) {
+      ambiguous = { token: tokens[i], up, dist }; consumed.add(i); continue;
+    }
+    if (up && !out.upazila && (!dist || out.district)) {
+      out.upazila = up.bn; consumed.add(i); continue;
+    }
+    if (dist && !out.district) {
+      out.district = dist.bn; consumed.add(i); continue;
+    }
+    if ((up && out.upazila) || (dist && out.district)) { consumed.add(i); continue; }
+    leftover.push(tokens[i]);
+  }
+  if (ambiguous) {
+    const d = findDistrict(out.district);
+    if (d && ambiguous.up.districtEn === d.en) out.upazila = ambiguous.up.bn;
+    else if (!out.district) out.district = ambiguous.dist.bn;
+    else if (!out.upazila) out.upazila = ambiguous.up.bn;
+  }
+  if (!out.village && leftover.length) out.village = leftover.join(" ");
+  return out;
 }
 
 // Parse input (string = city, or params object) into resolver target.
+// Explicit village/upazila/district in the question always win over
+// hints (city/stored district) — given info is never re-asked.
 export function parseWeatherInput(input) {
   const p = typeof input === "string" ? { city: input } : input || {};
   const out = {
@@ -154,28 +501,25 @@ export function parseWeatherInput(input) {
     union: String(p.union || "").trim(),
     upazila: String(p.upazila || "").trim(),
     district: String(p.district || "").trim(),
+    explicitVillage: !!String(p.village || "").trim(),
   };
-  if (out.q && !out.village) {
-    // "বানারীপাড়া, Barishal" -> village + district hint;
-    // full question -> place tokens after stripping weather words,
-    // minus any known city/district token (that becomes the hint).
-    const parts = out.q.split(",").map((s) => s.trim()).filter(Boolean);
-    if (parts.length > 1 && extractPlaceTokens(parts[0]).length && !out.city) {
-      out.village = extractPlaceTokens(parts[0]).join(" ") || parts[0];
-      if (!out.district) out.district = parts.slice(1).join(", ");
-    } else {
-      const tokens = extractPlaceTokens(out.q).filter((t) => {
-        if (out.city && nameMatches(t, "", out.city)) return false;
-        const d = findDistrict(t);
-        if (d && (out.city || out.district)) {
-          if (!out.district) out.district = d.en;
-          return false;
-        }
-        return true;
-      });
-      if (tokens.length) out.village = tokens.join(" ");
-      if (out.village && out.city && !out.district && findDistrict(out.city))
-        out.district = out.city;
+  if (out.q) {
+    const parsed = parsePlaceQuestion(out.q);
+    if (parsed.village) { out.village = parsed.village; out.explicitVillage = parsed.explicitVillage; }
+    if (parsed.union && !out.union) out.union = parsed.union;
+    if (parsed.upazila) out.upazila = parsed.upazila;
+    if (parsed.district) out.district = parsed.district;
+  }
+  if (out.city) {
+    const cityDistrict = findDistrict(out.city);
+    if (!cityDistrict && !out.upazila && !out.district && !out.explicitVillage)
+      out.village = out.city; // known foreign city (London) named in question
+    if (!out.village && !out.upazila && !out.district) {
+      // Bare city question: district centre, or a bare place to geocode.
+      if (cityDistrict) out.district = cityDistrict.bn;
+      else if (!out.q) out.village = out.city;
+    } else if (cityDistrict && !out.district) {
+      out.district = cityDistrict.bn; // city named in question = hint
     }
   }
   return out;
@@ -193,33 +537,95 @@ async function fetchJson(url, fetchImpl) {
   }
 }
 
-async function geocode(name, fetchImpl) {
+// Bengali -> Latin transliteration for geocoding spelling variants
+// (বানারীপাড়া -> banaripara, পূর্ব মালুহার -> purbo/purba maluhar).
+const BN_CONS = { "ক":"k","খ":"kh","গ":"g","ঘ":"gh","ঙ":"ng","চ":"ch","ছ":"chh","জ":"j","ঝ":"jh","ঞ":"n","ট":"t","ঠ":"th","ড":"d","ঢ":"dh","ণ":"n","ত":"t","থ":"th","দ":"d","ধ":"dh","ন":"n","প":"p","ফ":"f","ব":"b","ভ":"bh","ম":"m","য":"j","র":"r","ল":"l","শ":"sh","ষ":"sh","স":"s","হ":"h","ড়":"r","ঢ়":"rh","য়":"y","ৎ":"t" };
+const BN_VOWEL = { "অ":"o","আ":"a","ই":"i","ঈ":"i","উ":"u","ঊ":"u","ঋ":"ri","এ":"e","ঐ":"oi","ও":"o","ঔ":"ou" };
+const BN_SIGN = { "া":"a","ি":"i","ী":"i","ু":"u","ূ":"u","ৃ":"ri","ে":"e","ৈ":"oi","ো":"o","ৌ":"ou","ং":"ng","ঃ":"h","ঁ":"" };
+export function transliterateBn(s, inherent = true) {
+  const chars = [...String(s || "")];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    let c = chars[i];
+    let next = chars[i + 1] || "";
+    if (next === "়") { // nukta: ড় / ঢ় / য় as separate codepoints
+      c = c === "ড" ? "ড়" : c === "ঢ" ? "ঢ়" : c === "য" ? "য়" : c;
+      i++; next = chars[i + 1] || "";
+    }
+    if (BN_CONS[c]) {
+      out += BN_CONS[c];
+      if (BN_SIGN[next] !== undefined) { out += BN_SIGN[next]; i++; }
+      else if (next === "্") { i++; }
+      else if (inherent && i < chars.length - 1 && next !== " ") out += "o";
+    } else if (BN_VOWEL[c]) out += BN_VOWEL[c];
+    else if (BN_SIGN[c] !== undefined) out += BN_SIGN[c];
+    else if (c !== "্" && c !== "়") out += c;
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+// Several spellings to try for one place name, best first.
+export function spellingVariants(name) {
+  const n = String(name || "").trim();
+  if (!n) return [];
+  const vars = [n];
+  if (isBengali(n)) {
+    const t = transliterateBn(n);
+    const t2 = transliterateBn(n, false); // inherent vowel dropped: testpur
+    if (t) {
+      vars.push(t, t2, t.replace(/o\b/g, "a"), t2.replace(/o\b/g, "a"),
+        t + "a", t2 + "a", t + " Upazila", t2 + " Upazila",
+        t.replace(/ph/g, "f"), t.replace(/bh/g, "v"));
+    }
+  } else {
+    vars.push(n + " Upazila");
+  }
+  return [...new Set(vars.map((v) => v.trim()).filter(Boolean))];
+}
+
+async function geocode(name, fetchImpl, countryCode) {
   const geo = await fetchJson(
     "https://geocoding-api.open-meteo.com/v1/search?name=" +
       encodeURIComponent(name) +
-      "&count=5&language=en&format=json",
+      "&count=5&language=en&format=json" +
+      (countryCode ? "&countryCode=" + countryCode : ""),
     fetchImpl
   );
   return (geo && geo.results) || [];
 }
 
-// Pick best geocoding result: prefer BD, then district/upazila hint match,
-// then exact name match. Returns {place, alternatives} for disambiguation.
-function pickGeocode(results, name, districtHint, upazilaHint) {
-  if (!results.length) return null;
+// A geocoding hit only counts if its name actually matches the asked
+// place (or its transliteration) — never show a fuzzy stranger.
+function geoExact(cand, result) {
+  const rn = norm(result && result.name);
+  if (!rn) return false;
+  const forms = [norm(cand), norm(transliterateBn(cand)),
+    norm(transliterateBn(cand, false)),
+    norm(transliterateBn(cand)).replace(/o\b/g, "a"),
+    norm(transliterateBn(cand, false)).replace(/o\b/g, "a")];
+  return forms.some((f) => f && (rn === f || rn.startsWith(f + " ") ||
+    f.startsWith(rn + " ") || rn === f.replace(/ upazila$/, "")));
+}
+
+// Pick best geocoding result: prefer BD, then district/upazila hint
+// match, then exact name match. Returns {place, alternatives}.
+function pickGeocode(results, name, districtHint, upazilaHint, requireExact) {
+  let pool = results || [];
+  if (requireExact) pool = pool.filter((r) => geoExact(name, r));
+  if (!pool.length) return null;
   const hintD = findDistrict(districtHint);
+  const hintU = findUpazila(upazilaHint, districtHint);
   const hintNames = [norm(districtHint), hintD && norm(hintD.en), hintD && norm(hintD.bn),
-    norm(upazilaHint)].filter(Boolean);
-  const scored = results.map((r, i) => {
+    norm(upazilaHint), hintU && norm(hintU.en), hintU && norm(hintU.bn)].filter(Boolean);
+  const scored = pool.map((r, i) => {
     let s = -i;
     if (r.country_code === "BD") s += 100;
     const admins = [r.admin1, r.admin2, r.admin3, r.admin4].map(norm);
     if (hintNames.some((h) => admins.some((a) => a && (a.includes(h) || h.includes(a))))) s += 50;
-    if (nameMatches(name, "", r.name) || norm(r.name) === norm(name)) s += 20;
+    if (geoExact(name, r)) s += 20;
     return { r, s };
   }).sort((a, b) => b.s - a.s);
   const best = scored[0].r;
-  const sameName = results.filter(
+  const sameName = pool.filter(
     (r) => norm(r.name) === norm(best.name) && r !== best
   );
   return {
@@ -231,111 +637,172 @@ function pickGeocode(results, name, districtHint, upazilaHint) {
   };
 }
 
-const HONEST_NOTE_BN = "এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী";
-
-// Multi-stage resolver. Returns resolved place or {notFound, name}.
-export async function resolvePlace(target, fetchImpl = fetch) {
-  const districtHint = target.district || "";
-  const upazilaHint = target.upazila || "";
-  const placeName = target.village || target.union || target.city || "";
-  const hintDistrict = findDistrict(districtHint);
-
-  if (!placeName && !upazilaHint && !districtHint) {
-    const d = findDistrict("Dhaka");
-    return { name: d.en, nameBn: d.bn, lat: d.lat, lon: d.lon,
-      district: d.en, districtBn: d.bn, upazila: "", country: "Bangladesh",
-      sourceLevel: "district_default" };
-  }
-
-  // Stage 1: local/custom lookup (village/upazila, then district).
-  const localUp = findUpazila(placeName) || findUpazila(upazilaHint);
-  if (localUp && (!hintDistrict || hintDistrict.en === localUp.districtEn)) {
-    return { name: localUp.en, nameBn: localUp.bn, lat: localUp.lat, lon: localUp.lon,
-      district: localUp.districtEn, districtBn: localUp.districtBn,
-      upazila: localUp.en, upazilaBn: localUp.bn, country: "Bangladesh",
-      sourceLevel: "exact_village" };
-  }
-  const localDist = findDistrict(placeName);
-  if (localDist && (!target.village || extractPlaceTokens(placeName).length === 1)) {
-    return { name: localDist.en, nameBn: localDist.bn, lat: localDist.lat, lon: localDist.lon,
-      district: localDist.en, districtBn: localDist.bn, upazila: "",
-      country: "Bangladesh", sourceLevel: "nearby_grid" };
-  }
-
-  // Stage 2: Open-Meteo geocoding, count=5, prefer BD + hint match.
-  // Try each place token too (full-question leftovers may hold the village).
-  const candidates = [];
-  if (placeName) candidates.push(placeName);
-  for (const t of extractPlaceTokens(placeName)) if (!candidates.includes(t)) candidates.push(t);
+// Geocode one place trying every spelling variant. BD places are
+// searched with countryCode=BD first. Returns {picked, geoError}.
+async function geocodePlace(name, districtHint, upazilaHint, fetchImpl, bdContext) {
   let geoError = false;
-  for (const cand of candidates) {
+  for (const variant of spellingVariants(name)) {
     let results = [];
     try {
-      results = await geocode(cand, fetchImpl);
+      results = await geocode(variant, fetchImpl, bdContext ? "BD" : "");
+      if (bdContext && !results.length)
+        results = await geocode(variant, fetchImpl, "");
     } catch (e) {
       geoError = true;
       break;
     }
-    const picked = pickGeocode(results, cand, districtHint, upazilaHint);
+    const picked = pickGeocode(results, variant, districtHint, upazilaHint, true) ||
+      pickGeocode(results, name, districtHint, upazilaHint, true);
+    if (picked) return { picked, geoError: false };
+  }
+  return { picked: null, geoError };
+}
+
+const HONEST_NOTE_BN = "এই গ্রাম ও আশপাশের গ্রিড পূর্বাভাস অনুযায়ী";
+
+// Resolve an upazila name to coordinates: local list first, then
+// geocoding with several English spellings (Banaripara,
+// Banaripara Upazila, transliterations), countryCode=BD.
+async function resolveUpazila(name, districtHint, fetchImpl) {
+  const local = findUpazila(name, districtHint);
+  if (local)
+    return { name: local.en, nameBn: local.bn, lat: local.lat, lon: local.lon,
+      district: local.districtEn, districtBn: local.districtBn,
+      upazila: local.en, upazilaBn: local.bn, country: "Bangladesh" };
+  const hintDistrict = findDistrict(districtHint) ||
+    (/(^|\s)(সদর|sadar)$/.test(norm(name))
+      ? findDistrict(norm(name).replace(/\s*(সদর|sadar)$/, "")) : null);
+  if (/(^|\s)(সদর|sadar)$/.test(norm(name)) && hintDistrict)
+    return { name: hintDistrict.en + " Sadar", nameBn: hintDistrict.bn + " সদর",
+      lat: hintDistrict.lat, lon: hintDistrict.lon,
+      district: hintDistrict.en, districtBn: hintDistrict.bn,
+      upazila: hintDistrict.en + " Sadar", upazilaBn: hintDistrict.bn + " সদর",
+      country: "Bangladesh" };
+  const { picked, geoError } = await geocodePlace(name, districtHint, "", fetchImpl, true);
+  if (picked) {
+    const r = picked.place;
+    const dist = findDistrict(r.admin2 || "");
+    return { name: r.name, nameBn: isBengali(name) ? name : "",
+      lat: r.latitude, lon: r.longitude,
+      district: r.admin2 || (hintDistrict ? hintDistrict.en : ""),
+      districtBn: dist ? dist.bn : (hintDistrict ? hintDistrict.bn : ""),
+      upazila: r.name, upazilaBn: isBengali(name) ? name : "",
+      division: r.admin1 || "", country: r.country || "",
+      timezone: r.timezone || "", alternatives: picked.alternatives };
+  }
+  return geoError ? { upstreamError: true } : null;
+}
+
+async function resolveDistrict(name, fetchImpl) {
+  const local = findDistrict(name);
+  if (local)
+    return { name: local.en, nameBn: local.bn, lat: local.lat, lon: local.lon,
+      district: local.en, districtBn: local.bn, upazila: "", upazilaBn: "",
+      country: "Bangladesh" };
+  const { picked, geoError } = await geocodePlace(name, "", "", fetchImpl, true);
+  if (picked) {
+    const r = picked.place;
+    return { name: r.name, nameBn: isBengali(name) ? name : "",
+      lat: r.latitude, lon: r.longitude,
+      district: r.admin2 || r.name, districtBn: "",
+      upazila: "", upazilaBn: "", division: r.admin1 || "",
+      country: r.country || "", timezone: r.timezone || "",
+      alternatives: picked.alternatives };
+  }
+  return geoError ? { upstreamError: true } : null;
+}
+
+// Multi-stage resolver. Fallback chain: village -> upazila -> district.
+// Returns resolved place or {notFound, name} / {upstreamError}.
+// A village that cannot be found falls back to the upazila named in
+// the question (never re-asked), then to the district centre, each
+// time with requestedPlace set so the card can warn honestly.
+export async function resolvePlace(target, fetchImpl = fetch) {
+  const village = target.village || target.union || "";
+  const upazilaName = target.upazila || "";
+  const districtName = target.district || "";
+
+  if (!village && !upazilaName && !districtName) {
+    const d = findDistrict("Dhaka");
+    return { name: d.en, nameBn: d.bn, lat: d.lat, lon: d.lon,
+      district: d.en, districtBn: d.bn, upazila: "", upazilaBn: "",
+      country: "Bangladesh", sourceLevel: "district_default" };
+  }
+
+  if (village) {
+    // The named place is itself a known upazila town (বানারীপাড়া গ্রামে
+    // / bare বানারীপাড়া) and no different upazila was given: direct.
+    const vUp = findUpazila(village, districtName);
+    const givenUp = upazilaName ? findUpazila(upazilaName, districtName) : null;
+    if (vUp && (!upazilaName || (givenUp && givenUp.en === vUp.en) ||
+        norm(upazilaName) === norm(vUp.bn) || norm(upazilaName) === norm(vUp.en))) {
+      const direct = await resolveUpazila(village, districtName, fetchImpl);
+      if (direct && !direct.upstreamError)
+        return { ...direct, sourceLevel: "exact_village" };
+    }
+    // Geocode the village itself (exact name match required).
+    const bdContext = target.explicitVillage || !!upazilaName || !!districtName;
+    const { picked, geoError } = await geocodePlace(
+      village, districtName, upazilaName, fetchImpl, bdContext);
     if (picked) {
       const r = picked.place;
-      const exact = norm(r.name) === norm(cand) || nameMatches(cand, "", r.name);
       const dist = findDistrict(r.admin2 || "");
-      return { name: r.name, nameBn: dist && norm(r.name) === norm(dist.en) ? dist.bn : "",
+      const hintDistrict = findDistrict(districtName);
+      return { name: r.name,
+        nameBn: isBengali(village) ? village :
+          (dist && norm(r.name) === norm(dist.en) ? dist.bn : ""),
         lat: r.latitude, lon: r.longitude,
         district: r.admin2 || (hintDistrict ? hintDistrict.en : ""),
         districtBn: dist ? dist.bn : (hintDistrict ? hintDistrict.bn : ""),
-        upazila: r.admin3 || "", division: r.admin1 || "",
-        country: r.country || "", timezone: r.timezone || "",
-        alternatives: picked.alternatives,
-        sourceLevel: exact && target.village ? "exact_village" : "nearby_grid" };
+        upazila: r.admin3 || (givenUp ? givenUp.en : ""),
+        upazilaBn: givenUp ? givenUp.bn : "",
+        division: r.admin1 || "", country: r.country || "",
+        timezone: r.timezone || "", alternatives: picked.alternatives,
+        sourceLevel: target.explicitVillage ? "exact_village" : "nearby_grid" };
     }
+    // Village not found -> upazila named in the question.
+    if (upazilaName) {
+      const up = await resolveUpazila(upazilaName, districtName, fetchImpl);
+      if (up && !up.upstreamError)
+        return { ...up, sourceLevel: "upazila_fallback",
+          requestedPlace: village, requestedKind: "village" };
+      if (up && up.upstreamError && !districtName) return { upstreamError: true };
+    }
+    // -> district centre, still with a warning.
+    if (districtName) {
+      const dist = await resolveDistrict(districtName, fetchImpl);
+      if (dist && !dist.upstreamError)
+        return { ...dist, upazila: givenUp ? givenUp.en : upazilaName,
+          upazilaBn: givenUp ? givenUp.bn : (isBengali(upazilaName) ? upazilaName : ""),
+          sourceLevel: "district_default",
+          requestedPlace: village, requestedKind: "village" };
+      if (dist && dist.upstreamError) return { upstreamError: true };
+    }
+    if (geoError && !upazilaName && !districtName) return { upstreamError: true };
+    // Nothing given to fall back to: honest ask (never silent Dhaka).
+    return { notFound: true, name: village, givenUpazila: upazilaName };
   }
 
-  // Stage 3: upazila/district centroid fallback (only with a real hint —
-  // never silently substitute Dhaka for an unknown village).
-  if (localUp) {
-    return { name: localUp.en, nameBn: localUp.bn, lat: localUp.lat, lon: localUp.lon,
-      district: localUp.districtEn, districtBn: localUp.districtBn,
-      upazila: localUp.en, upazilaBn: localUp.bn, country: "Bangladesh",
-      sourceLevel: "upazila_fallback", requestedPlace: placeName };
-  }
-  if (upazilaHint) {
-    try {
-      const picked = pickGeocode(await geocode(upazilaHint, fetchImpl), upazilaHint, districtHint, "");
-      if (picked) {
-        const r = picked.place;
-        return { name: r.name, nameBn: "", lat: r.latitude, lon: r.longitude,
-          district: r.admin2 || (hintDistrict ? hintDistrict.en : ""),
-          districtBn: hintDistrict ? hintDistrict.bn : "",
-          upazila: r.name, division: r.admin1 || "", country: r.country || "",
-          sourceLevel: "upazila_fallback", requestedPlace: placeName };
-      }
-    } catch (e) { geoError = true; }
-  }
-  if (hintDistrict) {
-    return { name: hintDistrict.en, nameBn: hintDistrict.bn,
-      lat: hintDistrict.lat, lon: hintDistrict.lon,
-      district: hintDistrict.en, districtBn: hintDistrict.bn, upazila: upazilaHint,
-      country: "Bangladesh", sourceLevel: "district_default",
-      requestedPlace: placeName };
-  }
-  if (districtHint && !hintDistrict) {
-    // District given but not in local list: geocode it as fallback centre.
-    try {
-      const picked = pickGeocode(await geocode(districtHint, fetchImpl), districtHint, "", "");
-      if (picked) {
-        const r = picked.place;
-        return { name: r.name, nameBn: "", lat: r.latitude, lon: r.longitude,
-          district: r.admin2 || r.name, districtBn: "", upazila: upazilaHint,
-          division: r.admin1 || "", country: r.country || "",
-          sourceLevel: "district_default", requestedPlace: placeName };
-      }
-    } catch (e) { geoError = true; }
+  if (upazilaName) {
+    const up = await resolveUpazila(upazilaName, districtName, fetchImpl);
+    if (up && !up.upstreamError)
+      return { ...up, sourceLevel: "exact_village" };
+    if (districtName) {
+      const dist = await resolveDistrict(districtName, fetchImpl);
+      if (dist && !dist.upstreamError)
+        return { ...dist, sourceLevel: "district_default",
+          requestedPlace: upazilaName, requestedKind: "upazila" };
+    }
+    if (up && up.upstreamError) return { upstreamError: true };
+    return { notFound: true, name: upazilaName, givenUpazila: upazilaName };
   }
 
-  if (geoError) return { upstreamError: true };
-  return { notFound: true, name: placeName || upazilaHint || districtHint };
+  // District/city only: direct card, no village note.
+  const dist = await resolveDistrict(districtName, fetchImpl);
+  if (dist && !dist.upstreamError)
+    return { ...dist, sourceLevel: "nearby_grid" };
+  if (dist && dist.upstreamError) return { upstreamError: true };
+  return { notFound: true, name: districtName };
 }
 
 // Returns { ok:true, ...weather } or { ok:false, status, code, error }.
@@ -411,9 +878,13 @@ export async function getWeather(input, fetchImpl = fetch) {
       division: place.division || "",
       country: place.country || "",
       requestedPlace: place.requestedPlace || "",
+      requestedKind: place.requestedKind || "",
     },
     alternatives: place.alternatives || [],
-    note: HONEST_NOTE_BN,
+    note: (place.sourceLevel === "exact_village" ||
+      place.sourceLevel === "upazila_fallback" ||
+      (place.sourceLevel === "district_default" && place.requestedPlace))
+      ? HONEST_NOTE_BN : "",
     timezone: fc.timezone || place.timezone || "",
     current: {
       temperature: cur.temperature_2m,

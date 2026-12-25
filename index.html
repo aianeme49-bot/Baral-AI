@@ -637,10 +637,41 @@ function helpMenu(lang,reg){
 const R=regForms(reg||"apni");
 if(lang==="en")return "What I can do in training mode (/t):\n• Bengali grammar: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — e.g. “সিংহাসন কোন সমাস?”\n• Sentence analysis: বিশ্লেষণ: <sentence>, then “প্রশ্ন বানাও”\n• Maths: 45-18, 20% of 500, 5^2, √81, পাঁচ যোগ তিন\n• Bangladesh GK & basic science\n• Poem/story: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, joke: “রসিকতা বলো”\n• Small translation: “ভালোবাসা মানে ইংরেজিতে কী”\n• Memory: “আমার প্রিয় রং নীল” — later ask “আমার প্রিয় রং কী?”\n• Modes: /t training only, /online big model, /online <question> one online answer";
 if(lang==="banglish")return "Training mode-e (/t) ami ja pari:\n• Bangla byakoron: sondhi, somas, karok, biporit/protishobdo, bagdhara — jemon “singhason kon somas”\n• Bakyo bishleshon: বিশ্লেষণ: <bakyo>, tarpor “proshno banao”\n• Gonit: 45-18, 500 er 20%, 5^2, √81, pach jog tin\n• Bangladesh sadharon gyan o moulik bigyan\n• Kobita/golpo: “brishti niye kobita banao”, “golpo shonao”, rosikota: “rosikota bolo”\n• Chhoto onubad: “bhalobasha mane English-e ki”\n• Mone rakha: “amar priyo rong nil” — pore jiggasa korun “amar priyo rong ki?”\n• Mode: /t shudhu training, /online boro model, /online <proshno> ekbar online uttor";
-return "কমান্ড তালিকা — ট্রেনিং মোডে (/t) আমি যা পারি:\n• বাংলা ব্যাকরণ: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — যেমন “সিংহাসন কোন সমাস?”\n• বাক্য বিশ্লেষণ: বিশ্লেষণ: <বাক্য>, তারপর “প্রশ্ন বানাও”\n• গণিত: ৪৫-১৮, ৫০০-এর ২০%, ৫^২, √৮১, পাঁচ যোগ তিন\n• বাংলাদেশ সাধারণ জ্ঞান ও মৌলিক বিজ্ঞান\n• কবিতা/গল্প: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, রসিকতা: “রসিকতা বলো”\n• ছোট অনুবাদ: “ভালোবাসা মানে ইংরেজিতে কী”\n• মনে রাখা: “আমার প্রিয় রং নীল” — পরে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+" “আমার প্রিয় রং কী?”\n• কুইজ: “কুইজ শুরু করো”, গণিত অনুশীলন: “অঙ্ক দাও”, মিস লগ: “মিস লগ দেখাও”\n• মোড: /t শুধু ট্রেনিং, /online বড় মডেল, /online <প্রশ্ন> একবার অনলাইন উত্তর";
+return "কমান্ড তালিকা — ট্রেনিং মোডে (/t) আমি যা পারি:\n• বাংলা ব্যাকরণ: সন্ধি, সমাস, কারক, বিপরীত/প্রতিশব্দ, বাগধারা — যেমন “সিংহাসন কোন সমাস?”\n• বাক্য বিশ্লেষণ: বিশ্লেষণ: <বাক্য>, তারপর “প্রশ্ন বানাও”\n• গণিত: ৪৫-১৮, ৫০০-এর ২০%, ৫^২, √৮১, পাঁচ যোগ তিন\n• বাংলাদেশ সাধারণ জ্ঞান ও মৌলিক বিজ্ঞান\n• কবিতা/গল্প: “বৃষ্টি নিয়ে কবিতা বানাও”, “গল্প শোনাও”, রসিকতা: “রসিকতা বলো”\n• ছোট অনুবাদ: “ভালোবাসা মানে ইংরেজিতে কী”\n• মনে রাখা: “আমার প্রিয় রং নীল” — পরে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+" “আমার প্রিয় রং কী?”\n• কুইজ: “কুইজ শুরু করো”, গণিত অনুশীলন: “অঙ্ক দাও”, মিস লগ: “মিস লগ দেখাও”\n• মোড: /t শুধু ট্রেনিং, /online বড় মডেল, /online <প্রশ্ন> একবার অনলাইন উত্তর, /forget সংরক্ষিত নাম/রং/কোড মুছে ফেলা";
 }
 // ---- memory slots ----
 function slots(){if(!learn.slots)learn.slots={};return learn.slots}
+function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
+// Newest statement always wins: overwrite slot + timestamp immediately (P1).
+function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
+function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.district="";learn.nameSkipped=true;saveLearn()}
+// Capture stated facts from ANY message (incl. online, combined sentences
+// like "আমার নাম শরিফ, প্রিয় রং সাদা, গোপন কোড ৬৬৬৬") so the newest
+// values overwrite stored ones before the API call is made (P1 root fix).
+function captureSlots(raw){
+try{
+const s=String(raw||"");const changed=[];
+const put=(key,val)=>{val=String(val||"").replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
+if(val&&!/^(কী|কি|কত)$/.test(val)){setSlot(key,val);changed.push(key)}};
+const toldName=parseNameStatement(s);
+if(toldName){learn.name=toldName;learn.nameSkipped=false;slotTimes().name=Date.now();saveLearn();changed.push("name")}
+let m=s.match(/(?:আমার\s+)?প্রিয় রং\s*(?:বদলে|এখন|হচ্ছে|হলো|হয়)*\s*([^\s,;।.!?]+)/);
+if(m)put("colour",m[1]);
+m=s.match(/(?:আমার\s+)?প্রিয় খাবার\s*(?:বদলে|এখন|হচ্ছে|হলো|হয়)*\s*([^\s,;।.!?]+)/);
+if(m)put("food",m[1]);
+m=s.match(/(?:গোপন\s+)?(?:কোড|code)\s*(?:বদলে|এখন|হচ্ছে|হলো|হয়|is)?\s*[:=]?\s*([০-৯0-9A-Za-z][০-৯0-9A-Za-z-]*)/i);
+if(m)put("code",m[1]);
+m=s.match(/আমার জেলা\s*(?:হচ্ছে|হলো|হয়)?\s*([^\s,;।.!?]+)/);
+if(m&&!/^(কী|কি)$/.test(m[1])){learn.district=m[1];slotTimes().district=Date.now();saveLearn();changed.push("district")}
+// Remaining slot types: match per comma/segment so combined sentences work.
+for(const seg of s.split(/[,;।]/)){
+const t=seg.trim();if(!t)continue;
+for(const[key,label,setBn,setBl]of SLOT_DEFS){
+if(key==="colour"||key==="food"||key==="code")continue;
+const mm=t.match(setBn)||t.match(setBl);
+if(mm)put(key,mm[1]);}}
+return changed;
+}catch(e){return[]}}
 const SLOT_DEFS=[
 ["colour","প্রিয় রং",/আমার প্রিয় রং(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo rong(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় রং (?:কী|কি)|amar priyo rong ki/],
 ["food","প্রিয় খাবার",/আমার প্রিয় খাবার(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo khabar(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় খাবার (?:কী|কি)|amar priyo khabar ki/],
@@ -661,11 +692,11 @@ if(v)return banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" "+labe
 return banglish?"Eta "+R.youBl+" amake ekhono bolen ni — bolle mone rekhe debo.":"এটা "+R.you+" আমাকে এখনো বলেননি — বললে মনে রেখে দেব।";
 }
 let m=raw.match(setBn)||raw.match(setBl);
-if(m&&clean(m[1])&&!/কী|কি$/.test(clean(m[1]))){slots()[key]=clean(m[1]);saveLearn();
+if(m&&clean(m[1])&&!/কী|কি$/.test(clean(m[1]))){setSlot(key,clean(m[1]));
 return banglish?"Mone rakhlam, "+R.yourBl+" "+label+" "+slots()[key]+".":"মনে রাখলাম, "+R.your+" "+label+" "+slots()[key]+"।";}
 }
 let m=raw.match(/মনে রেখো[:\s]+(.+)$/i)||raw.match(/mone rekho[:\s]+(.+)$/i);
-if(m){slots().note=clean(m[1]);saveLearn();return banglish?"Mone rakhlam: "+slots().note:"মনে রাখলাম: "+slots().note}
+if(m){setSlot("note",clean(m[1]));return banglish?"Mone rakhlam: "+slots().note:"মনে রাখলাম: "+slots().note}
 if(/কী মনে রেখেছ|কি মনে রেখেছ|ki mone rekhecho|আমার সম্পর্কে কী জানো|amar somporke ki jano/.test(n)){
 const s=slots(),parts=[];
 if(learn.name)parts.push("নাম "+learn.name);
@@ -1002,8 +1033,8 @@ m=raw.match(/(?:গোপন\s+)?কোড\s*[:=]?\s*([০-৯0-9][০-৯0-9\-]
 if(m)found.push(["code","কোড",m[1]]);
 if(found.length<2)return null;
 for(const[key,label,val]of found){
-if(key==="name"){learn.name=val;learn.nameSkipped=false}
-else slots()[key]=val;
+if(key==="name"){learn.name=val;learn.nameSkipped=false;slotTimes().name=Date.now()}
+else setSlot(key,val);
 }
 saveLearn();
 const parts=found.map(([k,label,val])=>(banglish?label+" "+val:R.your+" "+label+" "+val));
@@ -1341,9 +1372,10 @@ let m=s.match(/^\/t(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"training",rest:(m[1]||"").trim()};
 m=s.match(/^\/(?:api|online)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"online",rest:(m[1]||"").trim()};
+if(/^\/forget\s*$/i.test(s))return{mode:"forget",rest:""};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn};}
 </script>
 <script>
 (function(){
@@ -1465,14 +1497,8 @@ function newChat(){
 const c={id:Date.now()+"",title:"",msgs:[],trainingOnly:false};
 chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 }
-// Capture memory slots (colour/code/...) from any message, incl. online,
-// so they can be injected into every API call (P1).
-function captureSlots(raw){
-try{for(const[key,label,setBn,setBl]of SLOT_DEFS){
-const m=raw.match(setBn)||raw.match(setBl);
-if(m){const v=String(m[1]).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
-if(v&&!/কী|কি$/.test(v)){slots()[key]=v;saveLearn()}}}}
-catch(e){}}
+// captureSlots is defined with the brain (first script): newest stated
+// facts overwrite stored slots + timestamp before every API call (P1).
 async function askApi(c,onDelta){
 const all=c.msgs.filter(m=>!m.training);
 const msgs=all.slice(-30).map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
@@ -1480,7 +1506,10 @@ const msgs=all.slice(-30).map(m=>({role:m.role==="ai"?"assistant":"user",content
 let summary="";
 const older=all.slice(0,-30);
 if(older.length)summary=older.map(m=>(m.role==="ai"?"বড়াল AI: ":"ব্যবহারকারী: ")+String(m.content).replace(/\s+/g," ").slice(0,140)).join("\n").slice(-2400);
-const memory={name:learn.name||"",district:learn.district||"",...(learn.slots||{})};
+const memory={};const _times=learn.slotTimes||{};
+const _putMem=(k,v)=>{if(v)memory[k]={value:v,updatedAt:_times[k]?new Date(_times[k]).toISOString():""}};
+_putMem("name",learn.name);_putMem("district",learn.district);
+for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 // Streaming first (P4); any failure before the first token falls back
 // to one plain request, then to the offline brain in handle().
 try{
@@ -1529,6 +1558,10 @@ return null;
 async function handle(text){
 if(!current())newChat();
 const c=current(),cmd=parseModeCommand(text);
+if(cmd&&cmd.mode==="forget"){
+forgetProfile();updateProfile();
+bubble(text,"user");bubble("ঠিক আছে, সংরক্ষিত নাম, প্রিয় রং, কোডসহ সব ব্যক্তিগত তথ্য মুছে দিলাম।","ai","Baral AI T 1.0");return;
+}
 if(cmd&&cmd.mode==="online"&&!cmd.rest){
 c.trainingOnly=false;persist();setStatus();
 bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI T 1.0");return;

@@ -98,6 +98,18 @@ main{position:relative}
 .msg-actions button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:3px 10px;font-size:12.5px;line-height:1.5}
 .msg-actions button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
 #send.stop{background:linear-gradient(135deg,#f59e0b,#d97706);color:#2a1602}
+/* ---- document upload ---- */
+#attach{flex-shrink:0;width:42px;height:42px;border-radius:50%;border:1px solid rgba(45,212,191,.45);background:transparent;color:var(--teal);font-size:19px;line-height:1}
+#attach:hover{border-color:var(--teal)}
+#attach:disabled{opacity:.45}
+#attachBar{max-width:780px;margin:0 auto 8px;display:none}
+#attachBar.show{display:block}
+.attach-chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid rgba(45,212,191,.45);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.45;color:var(--text)}
+.attach-chip .an{font-weight:700;color:var(--teal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attach-chip .am{color:var(--muted);white-space:nowrap}
+.attach-chip button{margin-left:auto;flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:2px 9px;font-size:12.5px}
+.attach-chip button:hover{color:#fca5a5;border-color:#fca5a5}
+.attach-chip.err{border-color:rgba(248,113,113,.6);color:#fecaca}
 /* ---- live weather card (detailed chart in chat bubble) ---- */
 .msg.ai.wx{max-width:min(560px,94%);width:min(560px,94%)}
 .wx-card{white-space:normal;background:linear-gradient(160deg,rgba(45,212,191,.14),rgba(10,31,51,.65) 55%);border:1px solid rgba(45,212,191,.45);border-radius:16px;padding:14px 16px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
@@ -156,7 +168,10 @@ header{padding:10px 12px}
 </header>
 <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
 <div id="composerWrap">
+<div id="attachBar"></div>
 <form id="form">
+<button id="attach" type="button" aria-label="ডকুমেন্ট যোগ করুন" title="ডকুমেন্ট যোগ করুন (PDF, TXT, MD, DOCX)">📎</button>
+<input id="fileInput" type="file" accept=".pdf,.txt,.md,.markdown,.docx,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <textarea id="input" rows="1" placeholder="বড়াল AI-কে কিছু জিজ্ঞাসা করুন…" autocomplete="off"></textarea>
 <button id="send" type="submit" aria-label="পাঠাও">➤</button>
 </form>
@@ -689,7 +704,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.district="";learn.nameSkipped=true;saveLearn()}
+function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.district="";learn.notes=[];learn.topics={};learn.nameSkipped=true;saveLearn()}
 // Capture stated facts from ANY message (incl. online, combined sentences
 // like "আমার নাম শরিফ, প্রিয় রং সাদা, গোপন কোড ৬৬৬৬") so the newest
 // values overwrite stored ones before the API call is made (P1 root fix).
@@ -715,6 +730,28 @@ for(const[key,label,setBn,setBl]of SLOT_DEFS){
 if(key==="colour"||key==="food"||key==="code")continue;
 const mm=t.match(setBn)||t.match(setBl);
 if(mm)put(key,mm[1]);}}
+// Self-learning from ANY conversation (online too): preferences,
+// nickname, word meanings, explicit notes and corrections are kept
+// on this device and sent as memory on later online calls.
+m=s.match(/আমাকে\s+([^\s,;।.!?]+)\s+(?:বলে\s+)?ডাক(?:ো|বেন|িস)/);
+if(m)put("nickname",m[1]);
+m=s.match(/আমি\s+(.+?)\s+(?:পছন্দ করি|ভালোবাসি|ভালো লাগে)(?:[।.!?]|$)/);
+if(m&&m[1].length<=40)put("likes",m[1]);
+m=s.match(/আমি\s+(.+?)\s+(?:পছন্দ করি না|ভালো লাগে না|ঘৃণা করি)(?:[।.!?]|$)/);
+if(m&&m[1].length<=40)put("dislikes",m[1]);
+m=s.match(/আমার প্রিয়\s+([^\s,;।.!?]+)\s*(?:হচ্ছে|হলো|হয়)?\s*([^\s,;।.!?]+)/);
+if(m&&!/^(রং|খাবার)$/.test(m[1]))put("প্রিয় "+m[1],m[2]);
+m=s.match(/মনে রেখো[:\s]+(.+)$/i)||s.match(/mone rekho[:\s]+(.+)$/i);
+if(m)put("note",m[1].slice(0,120));
+m=s.match(/^([^\s,;।.!?]{2,30})\s+মানে\s+(.+)$/);
+if(m&&!/^(এটা|এটি|সেটা|কী|কি)$/.test(m[1])){learn.words[m[1]]=m[2].replace(/[।.!?]+$/,"").trim().slice(0,80);saveLearn();changed.push("word")}
+m=s.match(/(?:ভুল|ঠিক না)[,;:]?\s*(?:সঠিক(?:টা)?(?: হলো)?|আসলে)\s+(.+)$/);
+if(m){if(!Array.isArray(learn.notes))learn.notes=[];learn.notes.push(m[1].replace(/[।.!?]+$/,"").trim().slice(0,160));learn.notes=learn.notes.slice(-50);saveLearn();changed.push("correction")}
+const _reg=detectRegister(norm(s));if(_reg&&learn.register!==_reg){learn.register=_reg;saveLearn()}
+const _lang=detectLang(s);if(_lang&&learn.lang!==_lang){learn.lang=_lang;saveLearn()}
+if(!learn.topics)learn.topics={};
+for(const[topic,re]of[["কবিতা",/কবিতা|poem/],["ইলেকট্রনিক্স",/ইলেকট্রনিক্স|সার্কিট|ট্রানজিস্টর|ইনভার্টার/],["কোডিং",/কোড|প্রোগ্রাম|javascript|python|html/],["ব্যাকরণ",/ব্যাকরণ|সন্ধি|সমাস|কারক/],["আবহাওয়া",/আবহাওয়া|বৃষ্টি/],["গল্প",/গল্প/]])if(re.test(s.toLowerCase()))learn.topics[topic]=(learn.topics[topic]||0)+1;
+saveLearn();
 return changed;
 }catch(e){return[]}}
 const SLOT_DEFS=[
@@ -1326,6 +1363,128 @@ if(id==="health_general")return adaptReg(packPick(id,responses),reg);
 return adaptReg(packPick(id,responses),reg);
 }
 
+// ---- BD administrative structure (বিভাগ/জেলা/উপজেলা/ইউনিয়ন/গ্রাম) ----
+// Source: owner's chart (upload.pdf). Village/mouza has no single fixed
+// count — never fabricate one. Upazila/union counts are ranges.
+const ADMIN_DIVISIONS=[
+["ঢাকা","Dhaka",[["ঢাকা","Dhaka"],["ফরিদপুর","Faridpur"],["গাজীপুর","Gazipur"],["গোপালগঞ্জ","Gopalganj"],["কিশোরগঞ্জ","Kishoreganj"],["মাদারীপুর","Madaripur"],["মানিকগঞ্জ","Manikganj"],["মুন্সিগঞ্জ","Munshiganj"],["নারায়ণগঞ্জ","Narayanganj"],["নরসিংদী","Narsingdi"],["রাজবাড়ী","Rajbari"],["শরিয়তপুর","Shariatpur"],["টাঙ্গাইল","Tangail"]]],
+["চট্টগ্রাম","Chattogram",[["বান্দরবান","Bandarban"],["ব্রাহ্মণবাড়িয়া","Brahmanbaria"],["চাঁদপুর","Chandpur"],["চট্টগ্রাম","Chattogram"],["কুমিল্লা","Cumilla"],["কক্সবাজার","Cox's Bazar"],["ফেনী","Feni"],["খাগড়াছড়ি","Khagrachhari"],["লক্ষ্মীপুর","Lakshmipur"],["নোয়াখালী","Noakhali"],["রাঙামাটি","Rangamati"]]],
+["খুলনা","Khulna",[["বাগেরহাট","Bagerhat"],["চুয়াডাঙ্গা","Chuadanga"],["যশোর","Jashore"],["ঝিনাইদহ","Jhenaidah"],["খুলনা","Khulna"],["কুষ্টিয়া","Kushtia"],["মাগুরা","Magura"],["মেহেরপুর","Meherpur"],["নড়াইল","Narail"],["সাতক্ষীরা","Satkhira"]]],
+["রাজশাহী","Rajshahi",[["বগুড়া","Bogura"],["জয়পুরহাট","Joypurhat"],["নওগাঁ","Naogaon"],["নাটোর","Natore"],["চাঁপাইনবাবগঞ্জ","Chapainawabganj"],["পাবনা","Pabna"],["রাজশাহী","Rajshahi"],["সিরাজগঞ্জ","Sirajganj"]]],
+["রংপুর","Rangpur",[["দিনাজপুর","Dinajpur"],["গাইবান্ধা","Gaibandha"],["কুড়িগ্রাম","Kurigram"],["লালমনিরহাট","Lalmonirhat"],["নীলফামারী","Nilphamari"],["পঞ্চগড়","Panchagarh"],["রংপুর","Rangpur"],["ঠাকুরগাঁও","Thakurgaon"]]],
+["বরিশাল","Barishal",[["বরগুনা","Barguna"],["বরিশাল","Barishal"],["ভোলা","Bhola"],["ঝালকাঠি","Jhalokati"],["পটুয়াখালী","Patuakhali"],["পিরোজপুর","Pirojpur"]]],
+["ময়মনসিংহ","Mymensingh",[["জামালপুর","Jamalpur"],["ময়মনসিংহ","Mymensingh"],["নেত্রকোনা","Netrokona"],["শেরপুর","Sherpur"]]],
+["সিলেট","Sylhet",[["হবিগঞ্জ","Habiganj"],["মৌলভীবাজার","Moulvibazar"],["সুনামগঞ্জ","Sunamganj"],["সিলেট","Sylhet"]]]
+];
+const ADMIN_ALIASES={"barisal":"বরিশাল","chittagong":"চট্টগ্রাম","comilla":"কুমিল্লা","bogra":"বগুড়া","jessore":"যশোর","cox bazar":"কক্সবাজার","coxs bazar":"কক্সবাজার","netrokona":"নেত্রকোনা","netrakona":"নেত্রকোনা"};
+const BN_NUM=["০","১","২","৩","৪","৫","৬","৭","৮","৯","১০","১১","১২","১৩"];
+function adminNameIn(n,name){
+const esc=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+return new RegExp("(^|\\s)"+esc+"(র|এর|য়|য়ে|তে|থেকে|জেলা|বিভাগ|\\s|$)").test(" "+n+" ");
+}
+function adminFindDivision(n){
+for(const d of ADMIN_DIVISIONS){
+if(adminNameIn(n,d[0])||adminNameIn(n,d[1].toLowerCase()))return d;
+}
+for(const a in ADMIN_ALIASES){
+if(adminNameIn(n,a)){const bn=ADMIN_ALIASES[a];for(const d of ADMIN_DIVISIONS)if(d[0]===bn)return d;}
+}
+return null;
+}
+function adminFindDistrict(n){
+let best=null;
+for(const d of ADMIN_DIVISIONS)for(const dist of d[2]){
+if(adminNameIn(n,dist[0])||adminNameIn(n,dist[1].toLowerCase())){
+if(!best||dist[0].length>best[1][0].length)best=[d,dist];
+}
+}
+if(!best)for(const a in ADMIN_ALIASES){
+if(adminNameIn(n,a)){const bn=ADMIN_ALIASES[a];
+for(const d of ADMIN_DIVISIONS)for(const dist of d[2])if(dist[0]===bn)return[d,dist];}
+}
+return best;
+}
+function adminQA(t,n,lang,reg){
+if(/আবহাওয়া|বৃষ্টি|তাপমাত্রা|weather|brishti|temperature/.test(n))return null;
+const bl=lang==="banglish"||(lang==="en"&&/bibhag|jela|upazila|koyti|koyta|\bgram\b|porishod/.test(n)),en=lang==="en"&&!bl;
+const divWord=/বিভাগ|bibhag|division/.test(n);
+const distWord=/জেলা|jela|district/.test(n);
+const countWord=/কয়টি|কতগুলো|কত|কয়|koyti|koyta|koto|how many/.test(n);
+// full structure overview
+if(/প্রশাসনিক (কাঠামো|স্তর)|administrative structure|proshashonik kathamo|স্তরগুলো|কাঠামোটা/.test(n)){
+if(bl)return "Bangladesher proshashonik kathamo: 8ti bibhag, 64ti jela, pray 495-503ti upazila, pray 4,500-4,600ti union porishod. Sthor krom: bibhag -> jela -> upazila -> union -> gram. Gram/moujar sthayi ekok songkhya nei.";
+if(en)return "Bangladesh's administrative structure: 8 divisions, 64 districts, about 495-503 upazilas and about 4,500-4,600 union parishads. The order is division -> district -> upazila -> union -> village. Villages/mouzas have no single fixed count.";
+return "বাংলাদেশের প্রশাসনিক কাঠামো: ৮টি বিভাগ, ৬৪টি জেলা, প্রায় ৪৯৫–৫০৩টি উপজেলা, প্রায় ৪,৫০০–৪,৬০০টি ইউনিয়ন পরিষদ। স্তর ক্রম: বিভাগ → জেলা → উপজেলা → ইউনিয়ন → গ্রাম। গ্রাম/মৌজার স্থায়ী একক সংখ্যা নেই।";
+}
+// Dhaka city corporations
+if(/dncc|dscc|সিটি কর্পোরেশন|city corporation/.test(n)){
+if(bl)return "Dhaka nijei ekti jela, bhetore alada jela nei. Mohanagare 2ti city corporation ache: DNCC (Dhaka North) o DSCC (Dhaka South).";
+if(en)return "Dhaka is itself a district, with no separate inner district. The metropolis has 2 city corporations: DNCC (Dhaka North) and DSCC (Dhaka South).";
+return "ঢাকা নিজেই একটি জেলা, ভেতরে আলাদা জেলা নেই। মহানগরে ২টি সিটি কর্পোরেশন আছে: DNCC (ঢাকা উত্তর) ও DSCC (ঢাকা দক্ষিণ)।";
+}
+// division-wise district chart
+if(/বিভাগ অনুযায়ী|বিভাগভিত্তিক|সব বিভাগের জেলা|bibhag onujayi|division wise|division-wise/.test(n)){
+const lines=ADMIN_DIVISIONS.map(d=>bl||en?d[1]+" ("+d[2].length+"): "+d[2].map(x=>x[1]).join(", ")
+:d[0]+" বিভাগ ("+BN_NUM[d[2].length]+"টি): "+d[2].map(x=>x[0]).join(", "));
+return (bl?"Bibhag onujayi jelar talika (mot 64ti):\n":en?"Districts by division (64 in total):\n":"বিভাগ অনুযায়ী জেলার তালিকা (মোট ৬৪টি):\n")+lines.join("\n");
+}
+// specific division's districts (list or count)
+const div=adminFindDivision(n);
+if(div&&divWord&&distWord){
+const names=div[2].map(x=>bl||en?x[1]:x[0]).join(", ");
+if(bl)return div[1]+" bibhage "+div[2].length+"ti jela ache: "+names+".";
+if(en)return div[1]+" division has "+div[2].length+" districts: "+names+".";
+return div[0]+" বিভাগে "+BN_NUM[div[2].length]+"টি জেলা আছে: "+names+"।";
+}
+// district -> division lookup
+if(divWord&&/(কোন বিভাগ|কোন বিভাগে|বিভাগে পড়ে|বিভাগের অধীনে|বিভাগে অবস্থিত|kon bibhag|which division)/.test(n)){
+const hit=adminFindDistrict(n);
+if(hit){
+const[d,dist]=hit;
+if(bl)return dist[1]+" jela "+d[1]+" bibhager odhine.";
+if(en)return dist[1]+" district is under "+d[1]+" division.";
+return dist[0]+" জেলা "+d[0]+" বিভাগের অধীনে।";
+}
+}
+// upazila count (total, or honest per-district)
+if(/উপজেলা|upazila/.test(n)&&countWord){
+const hit=adminFindDistrict(n);
+if(hit&&distWord){
+const[d,dist]=hit;
+if(bl)return dist[1]+" jelay thik koyti upazila, sei hishab amar training-e nei, baniye bolbo na. Sara deshe upazila pray 495-503ti.";
+if(en)return "I don't have the exact upazila count for "+dist[1]+" district in my training, so I won't make one up. Nationwide there are about 495-503 upazilas.";
+return dist[0]+" জেলায় ঠিক কয়টি উপজেলা, সেই হিসাব আমার ট্রেনিংয়ে নেই, বানিয়ে বলব না। সারা দেশে উপজেলা প্রায় ৪৯৫–৫০৩টি।";
+}
+if(bl)return "Bangladeshe upazila pray 495-503ti; proshashonik halnagad onujayi songkhya ektu edik-odik hoy.";
+if(en)return "Bangladesh has about 495-503 upazilas; the exact number shifts slightly with administrative updates.";
+return "বাংলাদেশে উপজেলা প্রায় ৪৯৫–৫০৩টি; প্রশাসনিক হালনাগাদ অনুযায়ী সংখ্যায় সামান্য তারতম্য হয়।";
+}
+// union count
+if(/ইউনিয়ন|union/.test(n)&&countWord){
+if(bl)return "Bangladeshe union porishod pray 4,500-4,600ti; egulo gramancholer sthaniya sarkarer mul unit.";
+if(en)return "Bangladesh has about 4,500-4,600 union parishads, the main unit of rural local government.";
+return "বাংলাদেশে ইউনিয়ন পরিষদ প্রায় ৪,৫০০–৪,৬০০টি; এগুলো গ্রামীণ স্থানীয় সরকারের মূল ইউনিট।";
+}
+// village / mouza count — honest, no fabricated number
+if(/(গ্রাম|মৌজা|gram|mouza)/.test(n)&&countWord){
+if(bl)return "Gram ba moujar sthayi ekok songkhya nei — mouja o shumari (census) songya onujayi hishab alada hoy, tai banano songkhya debo na. Sthor krom holo: bibhag -> jela -> upazila -> union -> gram.";
+if(en)return "There is no single fixed count of villages or mouzas — the number differs by mouza and census definitions, so I won't invent one. The order is division -> district -> upazila -> union -> village.";
+return "গ্রাম বা মৌজার স্থায়ী একক সংখ্যা নেই — মৌজা ও শুমারির সংজ্ঞাভেদে হিসাব আলাদা হয়, তাই বানানো সংখ্যা দেব না। স্তর ক্রম হলো: বিভাগ → জেলা → উপজেলা → ইউনিয়ন → গ্রাম।";
+}
+// division count / names
+if(divWord&&(countWord||/নাম|তালিকা|কী কী|কোন কোন|গুলো|name|list/.test(n))){
+if(bl)return "Bangladeshe 8ti bibhag ache: Dhaka, Chattogram, Khulna, Rajshahi, Rangpur, Barishal, Mymensingh o Sylhet.";
+if(en)return "Bangladesh has 8 divisions: Dhaka, Chattogram, Khulna, Rajshahi, Rangpur, Barishal, Mymensingh and Sylhet.";
+return "বাংলাদেশে ৮টি বিভাগ আছে: ঢাকা, চট্টগ্রাম, খুলনা, রাজশাহী, রংপুর, বরিশাল, ময়মনসিংহ ও সিলেট।";
+}
+// total district count
+if(distWord&&countWord){
+if(bl)return "Bangladeshe mot 64ti jela ache, 8ti bibhager odhine.";
+if(en)return "Bangladesh has 64 districts in total, under 8 divisions.";
+return "বাংলাদেশে মোট ৬৪টি জেলা আছে, ৮টি বিভাগের অধীনে।";
+}
+return null;
+}
 function offlineBrainInner(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=detectDialect(t);
 const banglish=lang==="banglish",en=lang==="en";
@@ -1343,6 +1502,7 @@ const hq=healthQA(n,lang,reg);if(hq)return hq;
 const sr=selfRateQA(n,lang);if(sr)return sr;
 const ng=negationQA(n,lang,reg);if(ng)return ng;
 const dt=dateTimeQA(n,lang,reg);if(dt)return dt;
+const adm=adminQA(t,n,lang,reg);if(adm)return adm;
 if(detectWeather(t))return weatherOfflineLine(lang,reg,true);
 const pmc=packMemoryCombined(t,lang,reg);if(pmc)return pmc;
 const ms=memorySlots(t,n,lang,reg);if(ms)return ms;
@@ -1594,7 +1754,60 @@ if(m)return{mode:"online",rest:(m[1]||"").trim()};
 if(/^\/forget\s*$/i.test(s))return{mode:"forget",rest:""};
 return null;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine};}
+
+// ---- document upload helpers (pure; extraction I/O in UI script) ----
+const DOC_MAX_CHARS=30000;
+function supportedDocKind(name,type){
+const n=String(name||"").toLowerCase(),t=String(type||"").toLowerCase();
+if(n.endsWith(".pdf")||t==="application/pdf")return "pdf";
+if(n.endsWith(".docx")||t.includes("wordprocessingml"))return "docx";
+if(n.endsWith(".md")||n.endsWith(".markdown")||t==="text/markdown")return "md";
+if(n.endsWith(".txt")||t==="text/plain")return "txt";
+return "";
+}
+function formatFileSize(bytes){
+const b=Number(bytes)||0;
+if(b<1024)return b+" B";
+if(b<1024*1024)return (b/1024).toFixed(b<10240?1:0)+" KB";
+return (b/(1024*1024)).toFixed(1)+" MB";
+}
+function cleanDocText(text){
+return String(text||"").replace(/\u0000/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function truncateDocText(text,max){
+const t=cleanDocText(text),limit=max||DOC_MAX_CHARS;
+if(t.length<=limit)return{text:t,truncated:false,totalChars:t.length};
+let cut=t.slice(0,limit);
+const br=Math.max(cut.lastIndexOf("\n"),cut.lastIndexOf("।"),cut.lastIndexOf(". "));
+if(br>limit*0.7)cut=cut.slice(0,br+1);
+return{text:cut.trim(),truncated:true,totalChars:t.length};
+}
+function buildDocPrompt(question,doc){
+if(!doc||!doc.text)return question;
+return "ব্যবহারকারী একটি ডকুমেন্ট দিয়েছেন: "+doc.name+(doc.truncated?" (লম্বা বলে প্রথম অংশটুকু দেওয়া হলো)":"")+"\n--- ডকুমেন্টের লেখা শুরু ---\n"+doc.text+"\n--- ডকুমেন্টের লেখা শেষ ---\nউপরের ডকুমেন্টের ভিত্তিতেই উত্তর দাও; ডকুমেন্টে না থাকলে সৎভাবে বলো যে ডকুমেন্টে তা নেই, বানিয়ে বলো না।\nপ্রশ্ন: "+question;
+}
+function docxXmlToText(xml){
+return cleanDocText(String(xml||"")
+.replace(/<w:tab[^>]*\/>/g,"\t").replace(/<w:br[^>]*\/>/g,"\n")
+.replace(/<\/w:p>/g,"\n").replace(/<[^>]+>/g,"")
+.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'")
+.replace(/&#(\d+);/g,(m,c)=>String.fromCodePoint(Number(c))).replace(/&amp;/g,"&"));
+}
+function docTrainingAnswer(question,doc,lang,reg){
+const R=regForms(reg||"apni");
+if(!doc||!doc.text)return null;
+const text=cleanDocText(doc.text);
+const sentences=text.split(/(?<=[।.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>8);
+const q=norm(question);
+const stop=new Set(["কী","কি","কেন","কীভাবে","কেমন","আছে","হয়","এই","ডকুমেন্ট","ডকুমেন্টে","বলো","বলুন","জানতে","চাই","the","what","is","in","of","document","please","tell"]);
+const keys=q.split(" ").filter(w=>w.length>2&&!stop.has(w));
+const scored=sentences.map(sent=>{const n=norm(sent);let score=0;for(const k of keys)if(n.includes(k))score++;return{sent,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
+const head="📎 "+doc.name+" — ট্রেনিং মোডে ডকুমেন্ট থেকে সরাসরি মিলিয়ে উত্তর দিচ্ছি; পুরো বুঝে উত্তর পেতে /online মোডে জিজ্ঞেস "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+"।";
+if(scored.length)return head+"\n"+scored.map(x=>"• "+x.sent.slice(0,400)).join("\n");
+const first=sentences.slice(0,4).join(" ").slice(0,900);
+return head+"\nপ্রশ্নের সঙ্গে সরাসরি মিল পেলাম না। ডকুমেন্টের শুরুটা:\n"+first;
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS};}
 </script>
 <script>
 (function(){
@@ -1602,7 +1815,7 @@ if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 const chatEl=$("chat"),inner=$("chatInner"),input=$("input"),sendBtn=$("send"),statusEl=$("status"),statusText=$("statusText");
 let chats=store.get("baral-chats",[]),currentId=null;
-let busy=false,stopRequested=false,activeCtrl=null;
+let busy=false,stopRequested=false,activeCtrl=null,attachedDoc=null,attachBusy=false;
 function setBusy(on){busy=on;sendBtn.disabled=false;
 sendBtn.textContent=on?"■":"➤";sendBtn.classList.toggle("stop",on);
 sendBtn.setAttribute("aria-label",on?"থামাও":"পাঠাও")}
@@ -1723,7 +1936,7 @@ fb.textContent=icon+" ধন্যবাদ";setTimeout(()=>fb.textContent=icon,
 bar.appendChild(fb)});
 d.appendChild(bar);
 }
-function bubble(text,role,meta,actions,weather){
+function bubble(text,role,meta,actions,weather,docName){
 const d=document.createElement("div");
 d.className="msg "+(role==="user"?"user":"ai")+(weather?" wx":"");
 if(role==="ai"&&weather&&weather.data){
@@ -1732,6 +1945,7 @@ if(meta){const s=document.createElement("span");s.className="meta";s.textContent
 if(actions)addMsgActions(d,text);
 }else if(role==="ai"){setBubble(d,text,meta);if(actions)addMsgActions(d,text)}
 else{d.textContent=text;
+if(docName){const s=document.createElement("span");s.className="meta";s.textContent="📎 "+docName;d.appendChild(s)}
 if(meta){const s=document.createElement("span");s.className="meta";s.textContent=meta;d.appendChild(s)}}
 inner.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d;
 }
@@ -1744,7 +1958,7 @@ const chipBox=inner.querySelector(".chips");
 [["আঞ্চলিক ভাষায় গল্প","বরিশালের আঞ্চলিক ভাষায় একটা ছোট গল্প বলো"],["বাংলা ব্যাকরণ সাহায্য","বাংলা ব্যাকরণে সন্ধি কাকে বলে? উদাহরণসহ বুঝিয়ে বলো"],["ইলেকট্রনিক্স/কোডিং হেল্প","ইলেকট্রনিক্স বা কোডিং নিয়ে সাহায্য চাই"],["আজকের তারিখ","আজকের তারিখ কত?"]].forEach(([label,q])=>{
 const ch=document.createElement("button");ch.type="button";ch.className="chip";ch.textContent=label;
 ch.onclick=()=>handle(q);chipBox.appendChild(ch);});
-}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":("Baral AI 1.0"+(m.code?" "+m.code:""))):"",m.role==="ai",m.weather||null));
+}else c.msgs.forEach(m=>bubble(m.content,m.role,m.role==="ai"?(m.source==="training"||(!m.source&&m.training)?"Baral AI T 1.0":("Baral AI 1.0"+(m.code?" "+m.code:""))):"",m.role==="ai",m.weather||null,m.docName||""));
 renderRecent();setStatus();
 }
 function newChat(){
@@ -1762,9 +1976,9 @@ const all=c.msgs.filter(m=>!m.training);
 // models use them fully; the server trims + retries if a provider
 // rejects an oversized request). Cap total chars, oldest into summary.
 let hist=all.slice(-100);
-let histChars=hist.reduce((a,m)=>a+String(m.content).length,0);
-while(hist.length>1&&histChars>160000){histChars-=String(hist[0].content).length;hist.shift()}
-const msgs=hist.map(m=>({role:m.role==="ai"?"assistant":"user",content:m.content}));
+let histChars=hist.reduce((a,m)=>a+String(m.content).length+String(m.docText||"").length,0);
+while(hist.length>1&&histChars>160000){histChars-=String(hist[0].content).length+String(hist[0].docText||"").length;hist.shift()}
+const msgs=hist.map(m=>({role:m.role==="ai"?"assistant":"user",content:m.docText?buildDocPrompt(m.content,{name:m.docName||"ডকুমেন্ট",text:m.docText,truncated:m.docTruncated}):m.content}));
 // Older part -> extractive summary (12k budget): key-fact lines first
 // (name/colour/code/remember), then the most recent older turns.
 let summary="";
@@ -1780,6 +1994,8 @@ const memory={};const _times=learn.slotTimes||{};
 const _putMem=(k,v)=>{if(v)memory[k]={value:v,updatedAt:_times[k]?new Date(_times[k]).toISOString():""}};
 _putMem("name",learn.name);_putMem("district",learn.district);
 for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
+if(Array.isArray(learn.notes)&&learn.notes.length)_putMem("corrections",learn.notes.slice(-10).join("; "));
+if(learn.topics){const _top=Object.entries(learn.topics).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);if(_top.length)_putMem("interests",_top.join(", "))}
 // Streaming first (P4); any failure before the first token falls back
 // to one plain request, then to the offline brain in handle().
 try{
@@ -1827,7 +2043,7 @@ if(r.ok&&data.reply){if(onDelta)onDelta(data.reply);return{reply:data.reply,code
 }
 return null;
 }
-async function handle(text,regen){
+async function handle(text,regen,docArg){
 if(!current())newChat();
 const c=current(),cmd=parseModeCommand(text);
 if(cmd&&cmd.mode==="forget"){
@@ -1844,12 +2060,14 @@ bubble(text,"user");bubble("ঠিক আছে, এখন থেকে শু�
 }
 const trainingOnly=(cmd&&cmd.mode==="online"&&cmd.rest)?false:(c.trainingOnly||(cmd&&cmd.mode==="training"));
 const question=cmd&&cmd.rest?cmd.rest:text;
+const doc=docArg!==undefined?docArg:attachedDoc;
+if(doc&&docArg===undefined){attachedDoc=null;renderAttachBar()}
 const toldName=parseNameStatement(question);
 if(toldName)setVisitorName(toldName);
 captureSlots(question);
 const empty=$("empty");if(empty)empty.remove();
-if(!regen){bubble(text,"user");
-c.msgs.push({role:"user",content:question,training:!!trainingOnly});
+if(!regen){bubble(text,"user","",false,null,doc?doc.name:"");
+c.msgs.push({role:"user",content:question,training:!!trainingOnly,docName:doc?doc.name:undefined,docText:doc?doc.text:undefined,docTruncated:doc?!!doc.truncated:undefined});
 if(!c.title)c.title=question.slice(0,42);}
 persist();renderRecent();
 stopRequested=false;setBusy(true);
@@ -1858,7 +2076,8 @@ let reply=null,source="training",code="",weatherPayload=null;
 if(isCreator(question))reply=CREATOR;
 else if(isIdentity(question))reply=IDENTITY;
 else if(!trainingOnly&&isModelQuestion(question)){reply=MODEL_LINE;source="api"}
-else if(detectWeather(question)){
+else if(doc&&(trainingOnly||!navigator.onLine)){reply=docTrainingAnswer(question,doc,detectLang(question),detectRegister(norm(question))||learn.register||"apni");source="training"}
+else if(detectWeather(question)&&!doc){
 const w=detectWeather(question),wLang=detectLang(question);
 const wReg=detectRegister(norm(question))||learn.register||"apni";
 if(trainingOnly||!navigator.onLine){reply=weatherOfflineLine(wLang,wReg,trainingOnly);source="training"}
@@ -1903,13 +2122,120 @@ let i=c.msgs.length-1;
 while(i>=0&&c.msgs[i].role!=="user")i--;
 if(i<0)return;
 const q=c.msgs[i].content;
+const doc=c.msgs[i].docText?{name:c.msgs[i].docName||"ডকুমেন্ট",text:c.msgs[i].docText,truncated:c.msgs[i].docTruncated}:null;
 c.msgs=c.msgs.slice(0,i+1);persist();renderChat();
-handle(q,true);
+handle(q,true,doc);
 }
+
+// ---- document upload: PDF/TXT/MD/DOCX, text extracted in browser ----
+function renderAttachBar(msg,isErr){
+const bar=$("attachBar");bar.innerHTML="";
+if(!attachedDoc&&!msg){bar.classList.remove("show");setStatus();return}
+bar.classList.add("show");
+const chip=document.createElement("div");chip.className="attach-chip"+(isErr?" err":"");
+if(attachedDoc){
+const n=document.createElement("span");n.className="an";n.textContent="📎 "+attachedDoc.name;chip.appendChild(n);
+const m=document.createElement("span");m.className="am";
+m.textContent=formatFileSize(attachedDoc.size)+" · "+attachedDoc.text.length.toLocaleString("bn-BD")+" অক্ষর"+(attachedDoc.truncated?" (প্রথম অংশ)":"")+(attachedDoc.pages?" · "+attachedDoc.pages+" পৃষ্ঠা":"");
+chip.appendChild(m);
+const rm=document.createElement("button");rm.type="button";rm.textContent="✕ সরাও";
+rm.onclick=()=>{attachedDoc=null;renderAttachBar();input.focus()};
+chip.appendChild(rm);
+}else chip.textContent=msg;
+bar.appendChild(chip);
+}
+function loadPdfJs(){
+if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+return new Promise((resolve,reject)=>{
+const sc=document.createElement("script");
+sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve(window.pdfjsLib)}catch(e){reject(e)}};
+sc.onerror=()=>reject(new Error("pdfjs-load"));
+document.head.appendChild(sc);
+setTimeout(()=>reject(new Error("pdfjs-timeout")),20000);
+});
+}
+async function extractPdf(file){
+const pdfjs=await loadPdfJs();
+const data=new Uint8Array(await file.arrayBuffer());
+const pdf=await pdfjs.getDocument({data}).promise;
+const pages=Math.min(pdf.numPages,100);let out="";
+for(let i=1;i<=pages;i++){
+const page=await pdf.getPage(i);
+const tc=await page.getTextContent();
+out+=tc.items.map(it=>it.str).join(" ")+"\n";
+if(out.length>DOC_MAX_CHARS*2)break;
+}
+return{text:out,pages:pdf.numPages};
+}
+async function inflateRaw(bytes){
+if(typeof DecompressionStream==="undefined")throw new Error("no-decompression");
+const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function extractDocx(file){
+const buf=new Uint8Array(await file.arrayBuffer());
+const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+// find End Of Central Directory
+let eocd=-1;
+for(let i=buf.length-22;i>=Math.max(0,buf.length-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+if(eocd<0)throw new Error("docx-zip");
+const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);
+let entry=null;
+for(let i=0;i<count;i++){
+if(dv.getUint32(off,true)!==0x02014b50)break;
+const method=dv.getUint16(off+10,true),compSize=dv.getUint32(off+20,true);
+const nameLen=dv.getUint16(off+28,true),extraLen=dv.getUint16(off+30,true),commentLen=dv.getUint16(off+32,true);
+const localOff=dv.getUint32(off+42,true);
+const name=new TextDecoder().decode(buf.slice(off+46,off+46+nameLen));
+if(name==="word/document.xml")entry={method,compSize,localOff};
+off+=46+nameLen+extraLen+commentLen;
+}
+if(!entry)throw new Error("docx-no-document");
+const lo=entry.localOff;
+if(dv.getUint32(lo,true)!==0x04034b50)throw new Error("docx-local");
+const lNameLen=dv.getUint16(lo+26,true),lExtraLen=dv.getUint16(lo+28,true);
+const start=lo+30+lNameLen+lExtraLen;
+const comp=buf.slice(start,start+entry.compSize);
+const raw=entry.method===0?comp:await inflateRaw(comp);
+return{text:docxXmlToText(new TextDecoder().decode(raw))};
+}
+async function extractTextFile(file){
+const buf=await file.arrayBuffer();
+let text=new TextDecoder("utf-8").decode(buf);
+const bad=(text.match(/\uFFFD/g)||[]).length;
+if(bad>Math.max(10,text.length/100)){try{text=new TextDecoder("windows-1252").decode(buf)}catch(e){}}
+return{text};
+}
+$("attach").onclick=()=>{if(!attachBusy&&!busy)$("fileInput").click()};
+$("fileInput").addEventListener("change",async e=>{
+const file=e.target.files&&e.target.files[0];e.target.value="";
+if(!file)return;
+const kind=supportedDocKind(file.name,file.type);
+if(!kind){attachedDoc=null;renderAttachBar("এই ধরনের ফাইল এখনো সমর্থিত নয়। PDF, TXT, MD বা DOCX ফাইল দিন।",true);return}
+const maxBytes=kind==="pdf"?20*1024*1024:10*1024*1024;
+if(file.size>maxBytes){attachedDoc=null;renderAttachBar("ফাইলটা অনেক বড় ("+formatFileSize(file.size)+")। "+(kind==="pdf"?"২০":"১০")+" MB-এর মধ্যে ফাইল দিন।",true);return}
+attachBusy=true;$("attach").disabled=true;
+renderAttachBar("📎 "+file.name+" পড়ছি…");
+try{
+const got=kind==="pdf"?await extractPdf(file):kind==="docx"?await extractDocx(file):await extractTextFile(file);
+const cut=truncateDocText(got.text);
+if(!cut.text)throw new Error("empty-text");
+attachedDoc={name:file.name,size:file.size,kind,text:cut.text,truncated:cut.truncated,totalChars:cut.totalChars,pages:got.pages||0};
+renderAttachBar();
+input.placeholder="ডকুমেন্ট নিয়ে প্রশ্ন করুন…";
+input.focus();
+}catch(err){
+attachedDoc=null;
+renderAttachBar(kind==="pdf"?"PDF থেকে লেখা বের করা গেল না — স্ক্যান করা ছবির PDF হলে লেখা থাকে না, বা নেট থেকে পাঠক লোড হয়নি। অন্য ফাইল চেষ্টা করুন।":"ফাইলটা পড়া গেল না। PDF, TXT, MD বা DOCX ফাইল চেষ্টা করুন।",true);
+}finally{attachBusy=false;$("attach").disabled=false}
+});
 $("form").addEventListener("submit",e=>{
 e.preventDefault();
 if(busy){stopRequested=true;if(activeCtrl)activeCtrl.abort();return}
-const text=input.value.trim();if(!text)return;
+let text=input.value.trim();
+if(!text&&attachedDoc)text="এই ডকুমেন্টটা সংক্ষেপে বুঝিয়ে দাও।";
+if(!text)return;
 input.value="";input.style.height="auto";handle(text);
 });
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}});

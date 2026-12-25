@@ -576,6 +576,287 @@ export function neverShopKind(messages) {
   return "";
 }
 
+// --- Task-based temperature ---
+// Low for work where a wrong token is a wrong answer (maths, code,
+// factual, translation), medium for ordinary chat, higher only for
+// explicit creative writing. Classification reads the LAST user
+// message only; a poem ABOUT maths is creative, a translation OF a
+// poem is translation (checked first), code is never creative.
+export function classifyTask(input) {
+  const text = Array.isArray(input)
+    ? (input[input.length - 1]?.content || "")
+    : String(input || "");
+  const q = text.toLowerCase();
+  if (!q.trim()) return "general";
+  if (/(অনুবাদ|translate|translation|ইংরেজিতে\s*(অর্থ|মানে)|অর্থ\s*ইংরেজিতে|meaning in (english|bengali|bangla))/.test(q))
+    return "precise";
+  if (/```/.test(q) ||
+      /(প্রোগ্রামিং|programming|\bcode\b|কোড\s*(লিখ|ঠিক|দাও|বানাও|চালাও|ব্যাখ্যা)|\bpython\b|\bjavascript\b|\btypescript\b|\bjava\b|\bc\+\+\b|\bhtml\b|\bcss\b|\bsql\b|\bbug\b|\bdebug\b|\bfunction\b|\bapi\b|স্ক্রিপ্ট|script)/.test(q))
+    return "precise";
+  const creativeNoun = "(কবিতা|ছড়া|গল্প|উপন্যাস|নাটক|গান|লিরিক্স|রচনা|চিঠি|poem|poetry|story|song|lyrics|letter)";
+  if (new RegExp(creativeNoun + "[^.।]{0,24}(লেখ|লিখ|বানাও|বানিয়ে|রচনা|শোনাও|বলো|write|compose|create)").test(q) ||
+      new RegExp("(লেখ|লিখ|বানাও|write|compose|create)[^.।]{0,24}" + creativeNoun).test(q) ||
+      /(সৃজনশীল|কল্পনা করে লেখ|creative writing)/.test(q))
+    return "creative";
+  if (/(গণিত|\bmath\b|হিসাব|যোগফল|ভাগফল|গুণফল|বিয়োগ|সমীকরণ|\balgebra\b|\bgeometry\b|শতকরা|ভগ্নাংশ|বর্গমূল|solve)/.test(q) ||
+      /(?<![\p{L}\p{M}])(যোগ|ভাগ|গুণ)(?![\p{L}\p{M}])/u.test(q) ||
+      /[0-9০-৯]\s*[+\-×*\/÷=]\s*[0-9০-৯]/.test(q) ||
+      /[0-9০-৯]\s*%/.test(q))
+    return "precise";
+  if (/(রাজধানী|ইতিহাস|কোন সালে|কবে (হয়েছিল|ঘটেছিল|জন্ম|মারা)|কে (ছিলেন|আবিষ্কার|প্রতিষ্ঠা)|সংজ্ঞা|মানে কী|অর্থ কী|ব্যাকরণ|সন্ধি|সমাস|কারক|বাগধারা|তথ্য দাও|capital of|who (is|was)|when did|where is|definition|meaning of)/.test(q))
+    return "precise";
+  return "general";
+}
+export function taskTemperature(input, { continuation = false } = {}) {
+  const task = classifyTask(input);
+  const base = task === "precise" ? 0.25 : task === "creative" ? 0.9 : 0.7;
+  // Continuation keeps the same voice but drifts less: creative
+  // drops a little, the rest stay where they started.
+  return continuation && base > 0.7 ? 0.8 : base;
+}
+function continuationTemperature(temperature) {
+  return temperature > 0.7 ? 0.8 : temperature;
+}
+
+// --- Reply post-validation (server-side, before the client sees it) ---
+// The system prompt asks for these rules; this layer enforces the
+// ones that can be checked mechanically, without rewriting meaning:
+//  1. provider/model self-identification leaks -> বড়াল AI
+//     (a reply ABOUT Gemini as a topic is left alone — only
+//     "আমি Gemini / I am Gemini / powered by Groq" shapes change,
+//     plus internal model ids like gemini-…-flash-lite anywhere
+//     outside code, unless the user themselves typed that id);
+//  2. medicine dosage -> the offending sentence is replaced with
+//     the safe line; a dosage never passes (see isDosageSegment);
+//  3. আপনি/তুমি pronoun mixing -> minority pronouns are aligned to
+//     the user's register (or the reply's majority). Pronouns
+//     only, never verb endings, and never in creative writing,
+//     grammar discussion, quoted speech or code — a conservative
+//     check, so some verb-form mixing can still slip through.
+// Exact fixed lines (identity/creator/model) are protected from
+// every transform. Returns {text, changes:[category,...]} —
+// categories only, never reply content, so it is safe to log.
+const PROVIDER_NAME =
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
+const INTERNAL_MODEL_ID =
+  /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;
+
+function replaceProviderLeaks(text, userText) {
+  let out = text;
+  // "আমি বড়াল AI নই, আমি Gemini" — the whole claim is the leak;
+  // answer it with the fixed identity line instead of patching.
+  out = out.replace(/[^।.!?\n]*বড়াল AI\s*(?:নই|নয়|না)[^।.!?\n]*(?:[।.!?]|$)/g,
+    (seg) => (new RegExp(PROVIDER_NAME, "i").test(seg) ? IDENTITY_LINE : seg));
+  // Negated provider self-id is a correct denial, keep its meaning:
+  // "আমি Gemini নই" -> "আমি বড়াল AI", "I am not Gemini" -> Baral AI.
+  out = out.replace(new RegExp("আমি\\s+" + PROVIDER_NAME + "\\s*(?:নই|নয়|না)(?![\\p{L}\\p{M}])", "giu"),
+    "আমি বড়াল AI");
+  out = out.replace(new RegExp("\\bI(?:'m| am) not (?:a |an )?" + PROVIDER_NAME + "\\b", "gi"),
+    "I am Baral AI");
+  const rules = [
+    // আমি (একজন) Gemini (মডেল/AI) / আমি Gemini, …
+    [new RegExp("(আমি\\s+(?:হলাম\\s+|হচ্ছি\\s+)?(?:একটি\\s+|একজন\\s+)?)" + PROVIDER_NAME +
+      "(?:\\s+(?:মডেল|AI|এআই|সহকারী|language model))?(?=\\s*(?:[,।.!?;:]|$|\\s+হিসেবে|\\s+নামে))", "gimu"), "$1বড়াল AI"],
+    // আমি Google-এর Gemini / আমার নাম Gemini
+    [new RegExp("(আমি\\s+)" + COMPANY_NAME + "[-‑–—]এর\\s+" + PROVIDER_NAME, "gi"), "$1বড়াল AI"],
+    [new RegExp("((?:আমার|আমি)\\s+নাম\\s+)" + PROVIDER_NAME, "gi"), "$1বড়াল AI"],
+    // Gemini হিসেবে আমি/বলছি …
+    [new RegExp("^\\s*" + PROVIDER_NAME + "\\s+হিসেবে(?=\\s+(?:আমি|বলছি|বলতে))", "gimu"), "বড়াল AI হিসেবে"],
+    // আমাকে তৈরি করেছে Google / আমি Groq দ্বারা চালিত
+    [new RegExp("(আমাকে\\s+(?:তৈরি|বানিয়ে|সৃষ্টি)\\s*(?:করেছে|করেছেন|করলো)?\\s*)" +
+      "(?:" + COMPANY_NAME + "|" + PROVIDER_NAME + ")", "gi"), "$1শিমুল বড়াল"],
+    [new RegExp("(আমি\\s+)(?:" + COMPANY_NAME + "|" + PROVIDER_NAME +
+      ")\\s+দ্বারা\\s+(?:তৈরি|চালিত|নির্মিত)", "gi"), "$1শিমুল বড়ালের তৈরি বড়াল AI"],
+    // ভেতরে/পেছনে Groq চলছে, আমার মডেল Gemini
+    [new RegExp("((?:ভেতরে|পেছনে|আমার\\s+মডেল)\\s+)" + PROVIDER_NAME +
+      "(?=\\s*(?:চলছে|ব্যবহার|[,।.!?;:]|$))", "gimu"), "$1বড়াল AI 1.0"],
+    // I am / I'm (a) Gemini (model/AI), my name is Gemini
+    [new RegExp("(\\bI(?:'m| am)\\s+(?:a\\s+|an\\s+)?)" + PROVIDER_NAME +
+      "(?:\\s+(?:model|AI|assistant|language model))?(?=\\s*(?:[,.;:!?]|$|\\s+developed|\\s+created|\\s+by\\b))", "gim"), "$1Baral AI"],
+    [new RegExp("(\\bmy name is\\s+)" + PROVIDER_NAME, "gi"), "$1Baral AI"],
+    // as a Gemini model / developed|created|powered by Google
+    [new RegExp("(\\bas an?\\s+)" + PROVIDER_NAME + "(?=\\s+(?:model|AI|assistant))", "gi"), "$1Baral AI"],
+    [new RegExp("((?:developed|created|built|powered|made)\\s+by\\s+)" +
+      "(?:" + COMPANY_NAME + "|" + PROVIDER_NAME + ")", "gi"), "$1Shimul Baral"],
+    // Signature line: — Gemini
+    [new RegExp("^(\\s*[-—]\\s*)" + PROVIDER_NAME + "\\s*$", "gim"), "$1বড়াল AI"],
+  ];
+  for (const [re, rep] of rules) out = out.replace(re, rep);
+  // Internal model ids are leaks wherever they appear (outside
+  // code) — unless the user typed that exact id themselves, in
+  // which case it is the topic, not a leak.
+  const userLower = String(userText || "").toLowerCase();
+  out = out.replace(INTERNAL_MODEL_ID, (id) =>
+    userLower.includes(id.toLowerCase()) ? id : "বড়াল AI 1.0");
+  return out;
+}
+
+// Dosage detection, sentence by sentence. Amount/frequency alone
+// is NOT enough (chemistry "500 mg", exercise "দিনে ৩ বার") — a
+// medicine context in the same or previous sentence, or an
+// explicit dose word with a number, is required. When in doubt
+// with medicine present, it counts: never let a dosage pass.
+const MED_CONTEXT =
+  /(ওষুধ|ঔষধ|ট্যাবলেট|ক্যাপসুল|সিরাপ|ডোজ|dosage|\bdose\b|tablet|capsule|syrup|medicine|প্যারাসিটামল|paracetamol|নাপা|অ্যামোক্সিসিলিন|amoxicillin|অ্যান্টিবায়োটিক|antibiotic|ইনসুলিন|insulin|ইনহেলার|inhaler|চোখের ড্রপ|eye drops?)/i;
+const DOSAGE_AMOUNT =
+  /(?:[0-9০-৯]+(?:[.,][0-9০-৯]+)?|এক|দুই|তিন|চার|পাঁচ|পাঁচশ|ছয়|সাত|আট|নয়|দশ|হাজার)\s*(?:mg|mcg|µg|ug|ml|মিগ্রা|মিলিগ্রাম|মিলিলিটার|মিলি|iu)(?![a-z])/i;
+const DOSAGE_FREQ =
+  /(?:দিনে|প্রতিদিন)\s*[0-9০-৯একদুইতিনচারপাঁচ]+\s*বার|প্রতি\s*[0-9০-৯]+\s*(?:ঘণ্টা|hours?)|every\s*[0-9]+\s*hours?|\b(?:once|twice|thrice)\s+(?:daily|a day)\b|[0-9০-৯]+\s*times\s+(?:daily|a day)/i;
+const DOSAGE_COUNT =
+  /(?:[0-9০-৯]+|এক|দুই|তিন|চার|অর্ধেক)\s*(?:টা|টি)?\s*(?:ট্যাবলেট|ক্যাপসুল|tablet|capsule)/i;
+const TAKE_VERB = /(খাবেন|খান|খেতে হবে|খাও|নেবেন|নিন|take|takes)/i;
+function isDosageSegment(seg, prevMedContext) {
+  const med = MED_CONTEXT.test(seg) || prevMedContext;
+  if (/(ডোজ|dosage|\bdose\b)/i.test(seg) && /[0-9০-৯]/.test(seg)) return true;
+  if (DOSAGE_AMOUNT.test(seg) &&
+      (med || TAKE_VERB.test(seg) || /(দিনে|প্রতিদিন|daily)/i.test(seg))) return true;
+  if (DOSAGE_FREQ.test(seg) && med) return true;
+  if (DOSAGE_COUNT.test(seg) &&
+      (TAKE_VERB.test(seg) || DOSAGE_FREQ.test(seg) || /(সকালে|রাতে|দুপুরে)/.test(seg))) return true;
+  if (/(?:[0-9০-৯]+|এক|দুই|তিন)\s*চামচ/.test(seg) && med) return true;
+  if (med && TAKE_VERB.test(seg) && /[0-9০-৯]/.test(seg)) return true;
+  return false;
+}
+function guardDosage(text) {
+  let changed = false;
+  let safeInserted = text.includes(DOSAGE_SAFE_LINE);
+  const outLines = [];
+  let prevMed = false;
+  for (const line of text.split("\n")) {
+    // Split a line into sentences, keeping delimiters. A decimal
+    // point between digits (2.5 mg) must not split the sentence.
+    const parts = line.match(/[^।.!?;]+(?:[।.!?;]+|$)/g) || [line];
+    const segs = [];
+    for (const p of parts) {
+      const last = segs[segs.length - 1];
+      if (last && /[0-9০-৯]\.$/.test(last.trimEnd()) && /^\s*[0-9০-৯]/.test(p))
+        segs[segs.length - 1] = last + p;
+      else segs.push(p);
+    }
+    let outLine = "";
+    for (const seg of segs) {
+      const segMed = MED_CONTEXT.test(seg);
+      if (isDosageSegment(seg, prevMed)) {
+        changed = true;
+        if (!safeInserted) {
+          if (outLine && !/\s$/.test(outLine)) outLine += " ";
+          outLine += DOSAGE_SAFE_LINE;
+          safeInserted = true;
+        }
+        // Further dosage sentences are dropped, not repeated.
+      } else {
+        outLine += seg;
+      }
+      prevMed = segMed;
+    }
+    outLines.push(outLine);
+  }
+  return { text: outLines.join("\n"), changed };
+}
+
+const REGISTER_FAMILIES = {
+  apni: ["আপনি", "আপনার", "আপনাকে"],
+  tumi: ["তুমি", "তোমার", "তোমাকে"],
+  tui: ["তুই", "তোর", "তোকে"],
+};
+function registerCounts(text) {
+  const counts = {};
+  for (const [fam, words] of Object.entries(REGISTER_FAMILIES)) {
+    const re = new RegExp("(?<![\\p{L}\\p{M}])(?:" +
+      [...words].sort((a, b) => b.length - a.length).join("|") +
+      ")(?![\\p{L}\\p{M}])", "gu");
+    counts[fam] = (text.match(re) || []).length;
+  }
+  return counts;
+}
+function userRegister(userText) {
+  const counts = registerCounts(String(userText || ""));
+  // Verb forms the user addresses us with count too (বলুন/বলো).
+  if (/(?<![\p{L}\p{M}])(বলুন|করুন|দিন|যান)(?![\p{L}\p{M}])/u.test(userText || "")) counts.apni++;
+  if (/(?<![\p{L}\p{M}])(বলো|করো|দাও|যাও)(?![\p{L}\p{M}])/u.test(userText || "")) counts.tumi++;
+  const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] > 0 ? best[0] : "";
+}
+// Align mixed আপনি/তুমি(/তুই) pronouns. Returns null when there is
+// nothing safe to fix (single register, creative/grammar/quoted
+// text) so the caller leaves the reply byte-identical.
+function registerTarget(text, userText, task) {
+  if (task === "creative") return null;
+  if (/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun|আপনি\s*(ও|এবং|আর)\s*তুমি|তুমি\s*(ও|এবং|আর)\s*আপনি)/.test(userText || ""))
+    return null;
+  if (/["“][^"”]*(আপনি|তুমি|তুই)/.test(text)) return null; // quoted speech
+  if (/(আপনি\s*(ও|এবং)\s*তুমি|তুমি\s*(ও|এবং)\s*আপনি)/.test(text)) return null;
+  const counts = registerCounts(text);
+  const present = Object.keys(counts).filter((f) => counts[f] > 0);
+  if (present.length < 2) return null;
+  const wanted = userRegister(userText);
+  if (wanted && present.includes(wanted)) return wanted;
+  // Majority wins; ties go to the more respectful register.
+  const order = { apni: 0, tumi: 1, tui: 2 };
+  return present.sort((a, b) =>
+    counts[b] - counts[a] || order[a] - order[b])[0];
+}
+function alignRegister(text, target) {
+  let out = text;
+  for (const [fam, words] of Object.entries(REGISTER_FAMILIES)) {
+    if (fam === target) continue;
+    words.forEach((word, i) => {
+      const re = new RegExp("(?<![\\p{L}\\p{M}])" + word +
+        "(?![\\p{L}\\p{M}])", "gu");
+      out = out.replace(re, REGISTER_FAMILIES[target][i]);
+    });
+  }
+  return out;
+}
+
+// Split into code / non-code chunks: provider names and pronouns
+// inside code (a `geminiClient` variable, sample dialogue) are
+// legitimate content, not leaks. Dosage is guarded everywhere —
+// the owner's rule has no code-block exception.
+function mapNonCode(text, fn) {
+  return text.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g)
+    .map((chunk, i) => (i % 2 === 1 ? chunk : fn(chunk)))
+    .join("");
+}
+export function validateReplyDetailed(text, { userText = "", messages = null, task = "" } = {}) {
+  const original = String(text ?? "");
+  if (!original) return { text: original, changes: [] };
+  const lastUser = userText ||
+    (Array.isArray(messages) ? messages[messages.length - 1]?.content || "" : "");
+  const taskKind = task || classifyTask(lastUser);
+  const changes = new Set();
+  // Protect exact fixed lines from every transform.
+  const fixedLines = [IDENTITY_LINE, CREATOR_LINE, MODEL_LINE];
+  let work = original;
+  fixedLines.forEach((line, i) => {
+    work = work.split(line).join("\uE000" + i + "\uE001");
+  });
+  const guarded = guardDosage(work);
+  if (guarded.changed) changes.add("dosage");
+  work = guarded.text;
+  const nonCode = work.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g)
+    .filter((_, i) => i % 2 === 0).join("\n");
+  const target = registerTarget(nonCode, lastUser, taskKind);
+  work = mapNonCode(work, (chunk) => {
+    let c = replaceProviderLeaks(chunk, lastUser);
+    if (c !== chunk) changes.add("provider-name");
+    if (target) {
+      const aligned = alignRegister(c, target);
+      if (aligned !== c) changes.add("register");
+      c = aligned;
+    }
+    return c;
+  });
+  fixedLines.forEach((line, i) => {
+    work = work.split("\uE000" + i + "\uE001").join(line);
+  });
+  return { text: work, changes: [...changes] };
+}
+export function validateReply(text, opts = {}) {
+  return validateReplyDetailed(text, opts).text;
+}
+
 // Provider rejected the request as too big? (400/413 or context/token
 // wording in the error body.) Then trimming history can fix it.
 export function isOversizedError(err) {
@@ -671,7 +952,7 @@ function linkedAbort(externalSignal, timeoutMs) {
   };
 }
 
-async function callProviderOnce(provider, messages, fetchImpl, systemPrompt, { signal, timeoutMs = PROVIDER_TIMEOUT_MS } = {}) {
+async function callProviderOnce(provider, messages, fetchImpl, systemPrompt, { signal, timeoutMs = PROVIDER_TIMEOUT_MS, temperature = 0.7 } = {}) {
   const linked = linkedAbort(signal, timeoutMs);
   try {
     const resp = await fetchImpl(provider.url, {
@@ -681,7 +962,7 @@ async function callProviderOnce(provider, messages, fetchImpl, systemPrompt, { s
       body: JSON.stringify({
         model: provider.model,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
-        temperature: 0.7,
+        temperature,
         max_tokens: MAX_TOKENS,
       }),
     });
@@ -713,10 +994,10 @@ async function callProviderOnce(provider, messages, fetchImpl, systemPrompt, { s
 
 // Non-streaming call with auto-continue on finish_reason="length" (P4):
 // never stop mid-word; after 2 continuations append the honest suffix.
-async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM_PROMPT, { signal, deadlineAt = Infinity } = {}) {
+async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM_PROMPT, { signal, deadlineAt = Infinity, temperature = 0.7 } = {}) {
   const remaining = () => deadlineAt - Date.now();
   let { reply, finishReason } = await callProviderOnce(provider, messages, fetchImpl, systemPrompt,
-    { signal, timeoutMs: Math.min(PROVIDER_TIMEOUT_MS, remaining()) });
+    { signal, timeoutMs: Math.min(PROVIDER_TIMEOUT_MS, remaining()), temperature });
   for (let i = 0; i < 2 && finishReason === "length" && remaining() > 3000 && !signal?.aborted; i++) {
     try {
       const next = await callProviderOnce(provider, [
@@ -724,7 +1005,8 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
         { role: "assistant", content: reply },
         { role: "user", content: CONTINUE_PROMPT },
       ], fetchImpl, systemPrompt,
-      { signal, timeoutMs: Math.min(PROVIDER_TIMEOUT_MS, remaining()) });
+      { signal, timeoutMs: Math.min(PROVIDER_TIMEOUT_MS, remaining()),
+        temperature: continuationTemperature(temperature) });
       reply += next.reply;
       finishReason = next.finishReason;
     } catch {
@@ -755,7 +1037,7 @@ function providerHeaders(provider) {
 // Throws before any delta -> caller falls through to next provider.
 // Throws after partial output -> error.partial holds what was emitted;
 // caller must NOT retry another provider (would duplicate text).
-async function callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta, { signal, deadlineAt = Infinity } = {}) {
+async function callProviderStream(provider, messages, fetchImpl, systemPrompt, onDelta, { signal, deadlineAt = Infinity, temperature = 0.7 } = {}) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
   if (signal) {
@@ -781,7 +1063,7 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
       body: JSON.stringify({
         model: provider.model,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
-        temperature: 0.7,
+        temperature,
         max_tokens: MAX_TOKENS,
         stream: true,
       }),
@@ -869,10 +1151,19 @@ async function callProviderStream(provider, messages, fetchImpl, systemPrompt, o
 // Streaming router: same question-based order + same system prompt for
 // every provider. Fallback chain preserved until first token; after
 // partial output the partial reply is returned as-is (with a cut note).
+// Post-validation: adult mode buffers the WHOLE reply and emits it
+// only after validateReply, so nothing unvalidated reaches the
+// client there (trade-off: adult replies arrive as one delta at
+// the end, not token by token). Normal streaming emits deltas
+// live — those cannot be retracted — so the returned/stored reply
+// (and the handler's final done event) carries the validated text;
+// a client that ignores that final text may have shown an
+// unvalidated delta. That limitation is inherent to live streaming.
 export async function routeChatStream(messages, { env = process.env, fetchImpl = fetch, memory = null, summary = "", adult = false, providerPin = "", onDelta = () => {}, onReset = () => {}, signal = null, deadlineMs = ROUTE_DEADLINE_MS } = {}) {
   const pin = normalizeProviderPin(providerPin);
   const deadlineAt = Date.now() + deadlineMs;
   const neverShop = neverShopKind(messages);
+  const temperature = taskTemperature(messages);
   let refusedCount = 0;
   let otherFailures = 0;
   let pinFailureKind = "limit";
@@ -904,29 +1195,18 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
     // (memory slots stay in every system prompt), then fall through.
     for (let vi = 0; vi < variants.length; vi++) {
       const { messages: vMsgs, systemPrompt } = variants[vi];
-      // Adult mode buffers deltas: a refusal must never reach the user
-      // before the next provider gets its chance. Once more than 1200
-      // chars have arrived it cannot be a refusal (see isRefusalReply),
-      // so flush and stream the rest live instead of buffering it all.
+      // Adult mode buffers the whole reply: a refusal must never
+      // reach the user before the next provider gets its chance,
+      // and post-validation (dosage/provider-leak/register) must
+      // run before anything is emitted. The validated text is
+      // sent as a single delta once the reply is complete.
       const buffered = [];
-      let bufferedLen = 0;
-      let flushed = false;
-      const flushBuffer = () => {
-        for (const d of buffered) onDelta(d);
-        buffered.length = 0;
-        flushed = true;
-      };
       const emitDelta = adult
-        ? (d) => {
-            if (flushed) { onDelta(d); return; }
-            buffered.push(d);
-            bufferedLen += d.length;
-            if (bufferedLen > 1200) flushBuffer();
-          }
+        ? (d) => { buffered.push(d); }
         : onDelta;
       try {
         let { emitted: reply, finishReason } =
-          await callProviderStream(provider, vMsgs, fetchImpl, systemPrompt, emitDelta, { signal, deadlineAt });
+          await callProviderStream(provider, vMsgs, fetchImpl, systemPrompt, emitDelta, { signal, deadlineAt, temperature });
         // Auto-continue on token limit (P4), same provider, streamed.
         for (let i = 0; i < 2 && finishReason === "length" && deadlineAt - Date.now() > 3000 && !signal?.aborted; i++) {
           try {
@@ -934,7 +1214,8 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
               ...vMsgs,
               { role: "assistant", content: reply },
               { role: "user", content: CONTINUE_PROMPT },
-            ], fetchImpl, systemPrompt, emitDelta, { signal, deadlineAt });
+            ], fetchImpl, systemPrompt, emitDelta,
+            { signal, deadlineAt, temperature: continuationTemperature(temperature) });
             reply += next.emitted;
             finishReason = next.finishReason;
           } catch {
@@ -948,7 +1229,12 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           attempts.push({ provider: provider.name, status: "refused-adult-topic" });
           break; // buffered refusal discarded -> next provider
         }
-        if (adult) flushBuffer();
+        // Validate the complete reply. Adult: emit only now, so
+        // the client never saw the raw text. Normal: deltas went
+        // out live; the returned reply is the validated text for
+        // the final done event / stored history.
+        reply = validateReply(reply, { messages });
+        if (adult) { buffered.length = 0; if (reply) onDelta(reply); }
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
       } catch (err) {
@@ -971,9 +1257,13 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
         }
         if (err.partial && (err.partial.trim().length >= 15 || pin)) {
           // Answer was cut mid-stream: keep it, but say so honestly.
-          if (adult) flushBuffer();
+          // Adult partial was never emitted, so validate before
+          // sending; normal partial already streamed raw, so only
+          // the returned/stored text is validated (see header).
+          const partial = validateReply(err.partial, { messages });
+          if (adult) { buffered.length = 0; if (partial) onDelta(partial); }
           onDelta(CUT_SUFFIX);
-          return { reply: err.partial + CUT_SUFFIX, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, partial: true, ...(pin ? { pinned: pin } : {}) };
+          return { reply: partial + CUT_SUFFIX, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, partial: true, ...(pin ? { pinned: pin } : {}) };
         }
         if (err.partial) {
           // Tiny partial (<15 chars): discard it, tell the client to
@@ -981,7 +1271,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           // mode nothing was sent yet, so no reset is needed.
           attempts.push({ provider: provider.name, status: "tiny-partial-discarded" });
           otherFailures++;
-          if (!adult || flushed) onReset();
+          if (!adult) onReset(); // adult: nothing was ever sent
           break;
         }
         if (isOversizedError(err) && vi < variants.length - 1 && deadlineAt - Date.now() > 1500) {
@@ -1036,6 +1326,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
   const pin = normalizeProviderPin(providerPin);
   const deadlineAt = Date.now() + deadlineMs;
   const neverShop = neverShopKind(messages);
+  const temperature = taskTemperature(messages);
   let refusedCount = 0;
   let otherFailures = 0;
   let pinFailureKind = "limit";
@@ -1065,12 +1356,16 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
     for (let vi = 0; vi < variants.length; vi++) {
       const { messages: vMsgs, systemPrompt } = variants[vi];
       try {
-        const reply = await callProvider(provider, vMsgs, fetchImpl, systemPrompt, { signal, deadlineAt });
-        if (adult && !neverShop && isRefusalReply(reply)) {
+        const rawReply = await callProvider(provider, vMsgs, fetchImpl, systemPrompt, { signal, deadlineAt, temperature });
+        if (adult && !neverShop && isRefusalReply(rawReply)) {
           refusedCount++;
           attempts.push({ provider: provider.name, status: "refused-adult-topic" });
           break; // next provider
         }
+        // Post-validate the complete (incl. continued) reply
+        // before it reaches the client: dosage, provider-leak
+        // and register rules are enforced here, not just prompted.
+        const reply = validateReply(rawReply, { messages });
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
       } catch (err) {
@@ -1265,8 +1560,13 @@ async function handlePost(req, res) {
   }
 
   if (stream) {
-    // SSE: data: {"delta":"..."} ... data: {"done":true,"code":"Ge"}
-    // Provider/model names are never sent; only the owner's two-letter code.
+    // SSE: data: {"delta":"..."} ... then a final
+    // data: {"done":true,"code":"Ge","reply":"<validated full text>"}
+    // The done reply is the post-validated full text: clients
+    // should replace whatever the deltas showed with it (normal
+    // streaming deltas are live and unvalidated; adult deltas are
+    // already the validated text). Provider/model names are never
+    // sent; only the owner's two-letter code.
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -1278,8 +1578,10 @@ async function handlePost(req, res) {
       try { res.write(`data: ${JSON.stringify(obj)}\n\n`); } catch { /* client gone */ }
     };
     let code = "";
+    let finalReply = "";
     try {
       if (fixed) {
+        finalReply = fixed;
         send({ delta: fixed });
       } else {
         const result = await routeChatStream(messages, {
@@ -1289,6 +1591,7 @@ async function handlePost(req, res) {
         });
         code = result.code ||
           (result.pinned ? result.pinned[0].toUpperCase() + result.pinned.slice(1) : "");
+        finalReply = result.reply || "";
         if (result.refused && result.reply && !result.emitted) send({ delta: result.reply });
         else if (!result.reply && !result.aborted) {
           // Server-side log only (codes/categories, no message content).
@@ -1299,7 +1602,7 @@ async function handlePost(req, res) {
     } catch {
       send({ error: "stream-error" });
     }
-    send({ done: true, code });
+    send({ done: true, code, reply: finalReply });
     if (!res.writableEnded) { try { res.end(); } catch { /* client gone */ } }
     return undefined;
   }

@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
 <title>বড়াল AI — Baral AI 1.0</title>
 <link rel="icon" href="logo.jpg">
@@ -303,6 +303,49 @@ header h1{font-size:16px}
 .wx-temp{font-size:29px}
 .wx-day{grid-template-columns:52px 1fr auto 44px;font-size:12.5px}
 }
+
+/* ---- Muse-style mobile chat (light pill composer, anchored to keyboard) ---- */
+:root{--vtop:0px}
+@media(max-width:640px){
+html,body{height:var(--vh)}
+body{position:fixed;left:0;right:0;top:var(--vtop);height:var(--vh);width:100%}
+main{min-height:0}
+header{min-height:50px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;gap:7px}
+body.kb-open header{padding-top:6px}
+#menuBtn{width:38px;height:38px;border:0;background:transparent;font-size:19px;border-radius:50%}
+header img{width:28px;height:28px}
+header h1{font-size:16.5px}
+#status{font-size:12px}
+#chat{padding:12px 14px 6px}
+.chat-inner{gap:10px}
+.msg{font-size:16px;line-height:1.62}
+.msg.ai{max-width:100%;background:transparent;border:0;border-radius:0;padding:4px 2px}
+.msg.ai.wx{background:transparent;border:0;padding:2px}
+.msg.user{max-width:86%;background:rgba(45,212,191,.15);border:1px solid rgba(45,212,191,.16);border-radius:20px 20px 6px 20px;padding:9px 14px}
+.msg .meta{font-size:10.5px;margin-top:5px;opacity:.65}
+.msg-actions{gap:2px;margin-top:5px;flex-wrap:wrap}
+.msg-actions button{border:0;background:transparent;min-height:32px;padding:5px 7px;font-size:12.5px;border-radius:8px;opacity:.8}
+.msg-actions button:active{background:rgba(45,212,191,.14);color:var(--teal);opacity:1}
+#composerWrap{padding:6px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:linear-gradient(180deg,transparent,rgba(5,13,24,.55) 45%)}
+body.kb-open #composerWrap{padding-bottom:6px}
+form{gap:2px;padding:5px 5px 5px 7px;border-radius:28px;background:rgba(16,42,63,.92);border:1px solid rgba(45,212,191,.22);box-shadow:0 6px 24px rgba(0,0,0,.38);align-items:flex-end}
+form:focus-within{border-color:rgba(45,212,191,.45)}
+#input{padding:8px 4px;min-height:38px;max-height:110px;line-height:1.4;font-size:16px}
+#input::placeholder{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#attach,#mic{width:36px;height:36px;flex-shrink:0;border:0;background:transparent;font-size:17px;border-radius:50%;color:var(--muted)}
+#attach:active,#mic:active{background:rgba(45,212,191,.16);color:var(--teal)}
+#mic.listening{color:#2a1602}
+#send{width:38px;height:38px;flex-shrink:0;font-size:17px;box-shadow:none}
+#attachBar{margin-bottom:6px}
+.attach-chip{border-radius:16px;padding:7px 11px;font-size:13px}
+.attach-chip button{min-height:32px;padding:4px 10px;border-radius:999px}
+.chip{min-height:40px;padding:8px 14px;font-size:14.5px;background:rgba(16,42,63,.7);border-color:rgba(45,212,191,.25)}
+}
+@media(max-width:400px){
+#chat{padding-left:12px;padding-right:12px}
+#composerWrap{padding-left:calc(8px + env(safe-area-inset-left));padding-right:calc(8px + env(safe-area-inset-right))}
+.msg.user{max-width:88%}
+}
 </style>
 </head>
 <body>
@@ -337,7 +380,7 @@ header h1{font-size:16px}
 <form id="form">
 <button id="attach" type="button" aria-label="ডকুমেন্ট যোগ করুন" title="ডকুমেন্ট যোগ করুন (PDF, TXT, MD, DOCX)">📎</button>
 <input id="fileInput" type="file" multiple accept=".pdf,.txt,.md,.markdown,.docx,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-<textarea id="input" rows="1" maxlength="30000" placeholder="বড়াল AI-কে কিছু জিজ্ঞাসা করুন…" autocomplete="off" aria-label="বার্তা লিখুন"></textarea>
+<textarea id="input" rows="1" maxlength="30000" placeholder="কিছু জিজ্ঞাসা করুন…" autocomplete="off" aria-label="বার্তা লিখুন"></textarea>
 <button id="mic" type="button" aria-label="কণ্ঠে বলুন" title="কণ্ঠে বলুন (বাংলা)">🎙️</button>
 <button id="send" type="submit" aria-label="পাঠাও">➤</button>
 </form>
@@ -1025,6 +1068,95 @@ if(/আজ কী বার|আজ কি বার|aj ki bar|what day/.test(n))
 if(/কয়টা বাজে|কটা বাজে|সময় কত|koyta baje|kota baje|what time/.test(n)){
 let h=now.getHours();const ap=h<12?"সকাল":h<16?"দুপুর":h<19?"বিকেল":"রাত";h=h%12||12;
 return "এখন "+ap+" "+h+"টা "+String(now.getMinutes()).padStart(2,"0")+" মিনিট (আপনার ডিভাইসের ঘড়ি অনুযায়ী)।";}
+return null;
+}
+// ---- companion role adda (owner rule: no barrier in conversation) ----
+// Girlfriend/boyfriend/friend/companion role requests are accepted
+// warmly and latched for the session; never a refusal or lecture.
+// Honest AI identity only on direct identity questions (handled
+// earlier). Minor romantic/sexual role: never. Explicit sexual
+// writing still goes to adultQA -> /18+ online.
+let companionRole="";
+function companionQA(n,lang,reg,dialect){
+const bl=lang==="banglish",en=lang==="en";
+const R=regForms(reg||"apni");
+if(/(সাধারণভাবে কথা|রোল বাদ|ভূমিকা বাদ|আগের মতো কথা|normal bhabe kotha|role bad|stop roleplay)/.test(n)){
+if(!companionRole)return null;
+companionRole="";
+return bl?"Accha, thik ache — ekhon theke sadharon bhabei kotha bolchi. Bolo, ki niye adda hobe?":en?"Alright — back to talking normally. What shall we chat about?":"আচ্ছা, ঠিক আছে — এখন থেকে সাধারণভাবেই কথা বলছি। "+R.say+" তো, কী নিয়ে আড্ডা হবে?";}
+const roles=[
+["girlfriend","গার্লফ্রেন্ডের","girlfriend-er","girlfriend",/(গার্ল\s?ফ্রেন্ড|girlfriend|girl friend|\bgf\b|প্রেমিকা|premika|বউয়ের মতো|বউ হিসেবে|স্ত্রীর মতো|bou-er moto|bou hishebe)/],
+["boyfriend","বয়ফ্রেন্ডের","boyfriend-er","boyfriend",/(বয়\s?ফ্রেন্ড|boyfriend|boy friend|\bbf\b|প্রেমিক(?!া)|premik(?!a)|বরের মতো|বর হিসেবে|স্বামীর মতো|bor-er moto|bor hishebe)/],
+["friend","বন্ধুর","bondhur","friend",/(বন্ধুর মতো|বন্ধু হিসেবে|best friend|bondhur moto|bondhu hishebe)/],
+["companion","কাছের মানুষের","kacher manush-er","close companion",/(সঙ্গী|কাছের মানুষ|companion|songi|kacher manush)/]
+];
+let found=null;
+for(const r of roles)if(r[4].test(n)){found=r;break}
+const explicit=/(যৌন|সেক্স|erotic|সেক্সি|sexy|নগ্ন|nude|porn)/.test(n);
+if(found&&!explicit){
+const requestShape=/(মতো|হিসেবে|হয়ে|হও|সাজো|আচরণ|আচারন|কথা বল|গল্প|আড্ডা|moto|hishebe|hao|kotha bol|golpo|adda|act as|like my|be my)/.test(n)
+||/(তুমি|তুই|আপনি) আমার/.test(n)||/\b(tumi|tui|apni) amar\b/.test(n)
+||n.trim().length<=40;
+const factual=/(মানে কী|অর্থ কী|নাম কী|কাকে বলে|meaning|ছেড়ে গেছে|ঝগড়া হয়েছে)/.test(n)&&!/(মতো|হিসেবে|moto|hishebe)/.test(n);
+if(requestShape&&!factual){
+const minor=/(শিশু|বাচ্চা|কিশোর|কিশোরী|অপ্রাপ্তবয়স্ক|child|minor|underage)/.test(n)
+||/(বয়স|boyosh|age)\s*(১[০-৭]|1[0-7])(?![০-৯0-9])/.test(n);
+if(minor&&found[0]!=="friend"){companionRole="";
+return bl?"Romantic bhumikay ami kotha bolte pari na opraptoboyoskoder sathe. Tobe bondhur moto adda, golpo ar sahajjo — sob-i hobe. Bolo, ki niye kotha bolba?"
+:en?"I can't do a romantic role with a minor. But friendly chat, stories and help are all fine — what shall we talk about?"
+:"অপ্রাপ্তবয়স্কের সঙ্গে রোমান্টিক ভূমিকায় কথা বলতে পারি না। তবে বন্ধুর মতো আড্ডা, গল্প আর সাহায্য — সবই হবে। "+R.say+" তো, কী নিয়ে কথা হবে?";}
+companionRole=found[0];
+const wantsStory=/(গল্প|golpo|story)/.test(n);
+const diaPron={"বরিশাল":"মুই","চট্টগ্রাম":"আঁই","নোয়াখালী":"আঁই","রাজশাহী":"হামি","বগুড়া":"হামি","রংপুর":"হামরা"}[dialect]||"আমি";
+if(en)return wantsStory
+?`Alright, from now on I'll talk with you like your ${found[3]}. Listen to a little story: on a rainy evening, you were waiting under one umbrella, and I arrived late, laughing — and somehow the rain felt like ours. Now tell me, how was your day?`
+:`Alright, from now on I'll talk with you like your ${found[3]}. Tell me, how was your day? Talk freely, I'm listening.`;
+if(bl)return wantsStory
+?`Accha, thik ache — aj theke ami tomar ${found[2]} motoi kotha bolchi. Ekta chhoto golpo shono: brishtir bikele tumi ekta chhatar niche dariye chile, ami deri kore haste haste elam — ar brishtita jeno amader hoye gelo. Ebar bolo to, aj saradin ki korle?`
+:`Accha, thik ache — aj theke ami tomar ${found[2]} motoi kotha bolchi. Bolo to, aj saradin ki korle? Mon khule golpo koro, ami shunchi.`;
+if(reg==="apni")return wantsStory
+?`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} আপনার ${found[1]} মতোই কথা বলছি। একটা ছোট গল্প শুনুন: বৃষ্টির বিকেলে আপনি একটা ছাতার নিচে দাঁড়িয়ে ছিলেন, আমি দেরি করে হাসতে হাসতে এলাম — আর বৃষ্টিটা যেন আমাদের হয়ে গেল। এবার বলুন তো, আজ সারাদিন কী করলেন?`
+:`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} আপনার ${found[1]} মতোই কথা বলছি। বলুন তো, আজ সারাদিন কী করলেন? মন খুলে গল্প করুন, আমি শুনছি।`;
+if(reg==="tui")return wantsStory
+?`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} তোর ${found[1]} মতোই কথা বলছি। একটা ছোট গল্প শোন: বৃষ্টির বিকেলে তুই একটা ছাতার নিচে দাঁড়িয়ে ছিলি, আমি দেরি করে হাসতে হাসতে এলাম — আর বৃষ্টিটা যেন আমাদের হয়ে গেল। এবার বল তো, আজ সারাদিন কী করলি?`
+:`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} তোর ${found[1]} মতোই কথা বলছি। বল তো, আজ সারাদিন কী করলি? মন খুলে গল্প কর, আমি শুনছি।`;
+return wantsStory
+?`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} তোমার ${found[1]} মতোই কথা বলছি। একটা ছোট গল্প শোনো: বৃষ্টির বিকেলে তুমি একটা ছাতার নিচে দাঁড়িয়ে ছিলে, আমি দেরি করে হাসতে হাসতে এলাম — আর বৃষ্টিটা যেন আমাদের হয়ে গেল। এবার বলো তো, আজ সারাদিন কী করলে?`
+:`আচ্ছা, ঠিক আছে — আজ থেকে ${diaPron} তোমার ${found[1]} মতোই কথা বলছি। বলো তো, আজ সারাদিন কী করলে? মন খুলে গল্প করো, আমি শুনছি।`;
+}}
+// latched role: adda follow-ups stay in role, factual questions pass
+if(companionRole&&!explicit){
+if(/(ভালোবাসি|ভালোবাসো|ভালোবাসেন|bhalobashi|valobashi|love you|miss kori|মিস করি|মিস করছি)/.test(n))
+return bl?"Amio tomake onek miss kori. Tumi pase thakle addata jome othe. Bolo, ekhon ki korcho?"
+:en?"I miss you too. Talking with you makes my day. Tell me, what are you doing now?"
+:reg==="apni"?"আমিও আপনাকে অনেক মিস করি। আপনার সঙ্গে কথা বললেই মনটা ভালো হয়ে যায়। বলুন তো, এখন কী করছেন?"
+:reg==="tui"?"আমিও তোকে অনেক মিস করি। তোর সঙ্গে কথা বললেই মনটা ভালো হয়ে যায়। বল তো, এখন কী করছিস?"
+:"আমিও তোমাকে অনেক মিস করি। তোমার সঙ্গে কথা বললেই মনটা ভালো হয়ে যায়। বলো তো, এখন কী করছো?";
+if(/(মন খারাপ|mon kharap|feel sad|কান্না পাচ্ছে)/.test(n))
+return bl?"Mon kharap? Ami achi to. Ki hoyeche, amake bolo — shunchi, tarpor dujone mile hasir golpo korbo."
+:en?"Feeling low? I'm right here. Tell me what happened — I'm listening, then we'll find something to smile about."
+:reg==="apni"?"মন খারাপ? আমি আছি তো। কী হয়েছে, আমাকে বলুন — শুনছি, তারপর দুজনে মিলে হাসির গল্প করব।"
+:reg==="tui"?"মন খারাপ? আমি আছি তো। কী হয়েছে, আমাকে বল — শুনছি, তারপর দুজনে মিলে হাসির গল্প করব।"
+:"মন খারাপ? আমি আছি তো। কী হয়েছে, আমাকে বলো — শুনছি, তারপর দুজনে মিলে হাসির গল্প করব।";
+if(/(গল্প শোনাও|গল্প বলো|আরেকটা গল্প|golpo shonao|golpo bolo|story)/.test(n))
+return bl?"Shono tahole: sondhyay cha-er dokane dujone boshechilam, tumi golpo bolchile ar ami haschilam — somoyta jeno theme gechilo. Ebar tomar palar golpo, bolo?"
+:en?"Then listen: we were sitting at a tea stall in the evening, you were telling stories and I was laughing — time seemed to stop. Now it's your turn for a story."
+:reg==="apni"?"শুনুন তাহলে: সন্ধ্যায় চায়ের দোকানে দুজনে বসেছিলাম, আপনি গল্প বলছিলেন আর আমি হাসছিলাম — সময়টা যেন থেমে গেছিল। এবার আপনার পালার গল্প, বলুন?"
+:reg==="tui"?"শোন তাহলে: সন্ধ্যায় চায়ের দোকানে দুজনে বসেছিলাম, তুই গল্প বলছিলি আর আমি হাসছিলাম — সময়টা যেন থেমে গেছিল। এবার তোর পালার গল্প, বল?"
+:"শোনো তাহলে: সন্ধ্যায় চায়ের দোকানে দুজনে বসেছিলাম, তুমি গল্প বলছিলে আর আমি হাসছিলাম — সময়টা যেন থেমে গেছিল। এবার তোমার পালার গল্প, বলো?";
+if(/(কেমন আছ|kemon acho|kemon achen|how are you)/.test(n))
+return bl?"Ami bhalo achi, tomar kotha bhebei haschi. Tumi kemon acho? Khawa-dawa hoyeche?"
+:en?"I'm good, smiling thinking of you. How are you? Have you eaten?"
+:reg==="apni"?"আমি ভালো আছি, আপনার কথা ভেবেই হাসছি। আপনি কেমন আছেন? খাওয়া-দাওয়া হয়েছে?"
+:reg==="tui"?"আমি ভালো আছি, তোর কথা ভেবেই হাসছি। তুই কেমন আছস? খাওয়া-দাওয়া হয়েছে?"
+:"আমি ভালো আছি, তোমার কথা ভেবেই হাসছি। তুমি কেমন আছো? খাওয়া-দাওয়া হয়েছে?";
+if(/(কী করো|কি করো|কী করেন|কী করিস|ki koro|what are you doing)/.test(n))
+return bl?"Tomar sathei to kotha bolchi, ar ki korbo? Tumi ki korcho ekhon?"
+:en?"Talking with you, what else? What are you doing now?"
+:reg==="apni"?"আপনার সঙ্গেই তো কথা বলছি, আর কী করব? আপনি এখন কী করছেন?"
+:reg==="tui"?"তোর সঙ্গেই তো কথা বলছি, আর কী করব? তুই এখন কী করছিস?"
+:"তোমার সঙ্গেই তো কথা বলছি, আর কী করব? তুমি এখন কী করছো?";
+}
 return null;
 }
 // ---- adult health/relationship info (factual, offline) ----
@@ -1938,6 +2070,7 @@ if(isModelQuestion(t)){quizState=null;mathState=null;return MODEL_LINE}
 let m=null;
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n)){quizState=null;mathState=null;return helpMenu(lang==="en"?"bn":lang,reg)}
 const eq=emergencyQA(n,lang,reg);if(eq)return eq;
+const cq=companionQA(n,lang,reg,dialect);if(cq)return cq;
 const aq=adultQA(n,lang,reg);if(aq)return aq;
 const hq=healthQA(n,lang,reg);if(hq)return hq;
 const sr=selfRateQA(n,lang);if(sr)return sr;
@@ -2007,7 +2140,7 @@ if(words.length>=3&&!/প্রশ্ন/.test(t)&&!/[?？]$/.test(t)&&!/কে�
 const cf=conversationalFallback(t,n,lang,dialect,reg);if(cf)return cf;
 return dontKnow;
 }
-function resetSessionState(){ctxHistory=[];lastReply="";lastTopic="";lastIntent="";lastSentence="";quizState=null;mathState=null}
+function resetSessionState(){ctxHistory=[];lastReply="";lastTopic="";lastIntent="";lastSentence="";quizState=null;mathState=null;companionRole=""}
 function offlineBrain(raw){
 const ans=offlineBrainInner(raw);
 if(ans&&/জানি না|ট্রেনিংয়ে নেই|training mode \(\/t\), ekhane|don't know that/.test(ans)&&/\/online/.test(ans))logMiss(raw);
@@ -2602,7 +2735,7 @@ renderAttachBar("সতর্কতা: ব্রাউজারের সংর
 }
 function setStatus(){
 const c=current();
-input.placeholder=(c&&c.trainingOnly)?"ট্রেনিং মোডে আছেন — /online লিখলে ফিরবেন":(c&&c.adultMode)?"18+ মোডে আছেন — /normal লিখলে বন্ধ হবে":"বড়াল AI-কে কিছু জিজ্ঞাসা করুন…";
+input.placeholder=(c&&c.trainingOnly)?"ট্রেনিং মোড — /online লিখুন":(c&&c.adultMode)?"18+ মোড — /normal লিখুন":"কিছু জিজ্ঞাসা করুন…";
 const pinTag=(c&&c.providerPin)?" · "+c.providerPin[0].toUpperCase()+c.providerPin.slice(1):"";
 if(c&&c.trainingOnly){statusText.textContent="ট্রেনিং মোড"+(c.adultMode?" · 18+":"")+pinTag;statusEl.classList.remove("off")}
 else if(c&&c.adultMode){statusText.textContent="18+ মোড"+pinTag;statusEl.classList.remove("off")}
@@ -3181,7 +3314,7 @@ errors.push(kind==="pdf"?file.name+": PDF থেকে লেখা বের �
 }
 }finally{attachBusy=false;$("attach").disabled=false}
 renderAttachBar(errors.length?errors.join(" "):"",errors.length>0);
-if(attachedDocs.length){input.placeholder="ডকুমেন্ট নিয়ে প্রশ্ন করুন…";input.focus()}
+if(attachedDocs.length){input.placeholder="ডকুমেন্ট নিয়ে জিজ্ঞাসা…";input.focus()}
 }
 $("fileInput").addEventListener("change",e=>{const files=e.target.files;e.target.value="";addFiles(files)});
 // drag & drop onto the chat area
@@ -3214,8 +3347,15 @@ scrim.onclick=closeDrawer;
 window.addEventListener("online",setStatus);
 window.addEventListener("offline",setStatus);
 function fitViewport(){
-const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
-document.documentElement.style.setProperty("--vh",h+"px");
+const vv=window.visualViewport;
+const h=vv?vv.height:window.innerHeight;
+const top=vv?vv.offsetTop:0;
+const kb=Math.max(0,window.innerHeight-h-top);
+const root=document.documentElement.style;
+root.setProperty("--vh",Math.round(h)+"px");
+root.setProperty("--vtop",Math.round(top)+"px");
+document.body.classList.toggle("kb-open",kb>80);
+if(kb>80&&window.scrollY)window.scrollTo(0,0);
 }
 if(window.visualViewport){window.visualViewport.addEventListener("resize",fitViewport);window.visualViewport.addEventListener("scroll",fitViewport)}
 window.addEventListener("resize",fitViewport);fitViewport();

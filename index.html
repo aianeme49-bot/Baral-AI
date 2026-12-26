@@ -211,24 +211,44 @@ main{position:relative}
 .attach-chip .an{flex:1;min-width:0}
 .msg-actions{flex-wrap:wrap}
 .msg .edit-box{width:100%;background:var(--panel);border:1px solid #17455f;border-radius:10px;color:var(--text);font-size:15px;font-family:inherit;padding:9px 11px;outline:0;resize:vertical;min-height:64px}
-#privacyModal{position:fixed;inset:0;background:rgba(2,8,16,.72);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+#privacyModal{position:fixed;inset:0;background:rgba(2,8,16,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
 #privacyModal.show{display:flex}
-.privacy-card{width:min(520px,100%);max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.45);border-radius:20px;padding:22px;box-shadow:0 0 50px rgba(45,212,191,.25)}
-.privacy-card h3{font-size:20px;color:var(--teal);margin-bottom:6px}
-.privacy-card p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:12px}
-.privacy-toggle{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;font-size:14.5px;line-height:1.55;cursor:pointer}
-.privacy-toggle input{width:19px;height:19px;margin-top:2px;accent-color:var(--teal2);flex-shrink:0}
-.privacy-toggle small{display:block;color:var(--muted);font-size:12.5px}
-.mem-row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 11px;margin-bottom:6px;font-size:14px;line-height:1.5}
-.mem-row .mk{color:var(--teal);font-weight:700;flex-shrink:0}
-.mem-row .mv{flex:1;min-width:0;word-break:break-word}
-.mem-row button{flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:2px 9px;font-size:12.5px}
-.mem-row button:hover{color:#fca5a5;border-color:#fca5a5}
-.mem-empty{color:var(--muted);font-size:14px;padding:6px 2px 12px}
-.privacy-actions{display:flex;gap:10px;margin-top:16px}
-.privacy-actions button{flex:1;border-radius:14px;padding:12px;font-size:15px;font-weight:700}
-#privacyClose{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;border:0}
-#privacyForgetAll{background:transparent;color:#fca5a5;border:1px solid rgba(248,113,113,.5)}
+.privacy-card{width:min(440px,100%);max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,#0a1f33,#071627);border:1px solid rgba(45,212,191,.28);border-radius:22px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.privacy-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.privacy-head .picon{width:42px;height:42px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(45,212,191,.12);color:var(--teal)}
+.privacy-head .picon svg{width:20px;height:20px}
+.privacy-head h3{flex:1;font-size:19px;font-weight:600;color:var(--text);letter-spacing:.1px}
+#privacyCloseTop{width:36px;height:36px;flex-shrink:0;border-radius:50%;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#privacyCloseTop:hover{background:rgba(143,184,178,.12);color:var(--text)}
+#privacyCloseTop svg{width:17px;height:17px}
+.privacy-hero{text-align:center;padding:20px 16px;margin-bottom:14px;border-radius:16px;background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.16)}
+.privacy-hero svg{width:30px;height:30px;color:var(--teal);margin-bottom:10px}
+.privacy-hero p{font-size:15.5px;line-height:1.75;color:var(--text);margin:0}
+.privacy-toggle{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.privacy-toggle .pt-text{flex:1;min-width:0;font-size:14.5px;font-weight:500;line-height:1.55;color:var(--text)}
+.privacy-toggle input{appearance:none;-webkit-appearance:none;width:46px;height:27px;flex-shrink:0;border-radius:99px;background:rgba(143,184,178,.28);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.privacy-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#e6f4f1;transition:left .2s}
+.privacy-toggle input:checked{background:var(--teal2)}
+.privacy-toggle input:checked::after{left:22px}
+.mem-details{border-bottom:1px solid var(--line)}
+.mem-details summary{display:flex;align-items:center;gap:8px;padding:14px 4px;font-size:14.5px;font-weight:500;color:var(--text);cursor:pointer;list-style:none}
+.mem-details summary::-webkit-details-marker{display:none}
+.mem-details summary .mcount{color:var(--muted);font-size:13px;font-weight:400}
+.mem-details summary .chev{margin-left:auto;width:16px;height:16px;color:var(--muted);transition:transform .2s}
+.mem-details[open] summary .chev{transform:rotate(180deg)}
+#memList{padding:2px 0 12px}
+.mem-row{display:flex;align-items:center;gap:10px;padding:9px 4px;font-size:14px;line-height:1.55}
+.mem-row+.mem-row{border-top:1px solid rgba(143,184,178,.1)}
+.mem-row .mk{color:var(--muted);flex-shrink:0;min-width:74px}
+.mem-row .mv{flex:1;min-width:0;word-break:break-word;color:var(--text)}
+.mem-row button{flex-shrink:0;background:transparent;border:0;color:var(--muted);border-radius:8px;padding:5px 8px;font-size:12.5px;cursor:pointer}
+.mem-row button:hover{color:#fca5a5;background:rgba(248,113,113,.08)}
+.mem-empty{color:var(--muted);font-size:14px;padding:4px}
+.privacy-actions{display:flex;align-items:center;gap:10px;margin-top:18px}
+.privacy-actions button{border-radius:13px;padding:12px 16px;font-size:14.5px;font-weight:600;cursor:pointer}
+#privacyClose{flex:1;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;border:0}
+#privacyForgetAll{background:transparent;color:#fca5a5;border:0}
+#privacyForgetAll:hover{background:rgba(248,113,113,.08)}
 #dropOverlay{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,13,24,.82);border:3px dashed rgba(45,212,191,.7);border-radius:18px;color:var(--teal);font-size:20px;font-weight:700;text-align:center;padding:20px;pointer-events:none}
 #dropOverlay.show{display:flex}
 @media(max-width:820px){
@@ -315,7 +335,7 @@ form.has-text #mic{display:inline-flex}
 .name-card img{width:52px;height:52px;margin-bottom:10px}
 .name-actions button,.privacy-actions button{min-height:50px}
 .mem-row button{min-height:40px;padding:7px 12px}
-.privacy-toggle input{width:22px;height:22px}
+.mem-details summary{min-height:50px}
 #dropOverlay{font-size:17px;padding:16px}
 }
 @media(max-width:400px){
@@ -456,12 +476,22 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 </div>
 <div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
 <div class="privacy-card">
-<h3 id="privacyTitle">🔒 গোপনীয়তা ও মনে রাখা তথ্য</h3>
-<p>নিচের তথ্যগুলো শুধু এই ব্রাউজারেই সংরক্ষিত আছে। যেকোনোটা আলাদা করে মুছতে পারবেন।</p>
-<label class="privacy-toggle"><input type="checkbox" id="noSecretToggle"><span>কোড / গোপন তথ্য API-তে পাঠাবেন না<small>চালু থাকলে মনে-রাখা কোড, পাসওয়ার্ড বা গোপন তথ্য অনলাইন উত্তরের সঙ্গে পাঠানো হবে না। তবে চ্যাটে নিজে যা লিখবেন, তা উত্তরের জন্য যাবেই।</small></span></label>
+<div class="privacy-head">
+<span class="picon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+<h3 id="privacyTitle">গোপনীয়তা</h3>
+<button id="privacyCloseTop" type="button" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="privacy-hero">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+<p>আপনার মনে-রাখা তথ্য কোনো ক্লাউডে জমা হয় না, কোথাও যায় না — শুধু আপনার ফোনেই সংরক্ষিত।</p>
+</div>
+<label class="privacy-toggle"><span class="pt-text">গোপন তথ্য অনলাইনে পাঠাবেন না</span><input type="checkbox" id="noSecretToggle" aria-label="গোপন তথ্য অনলাইনে পাঠাবেন না"></label>
+<details class="mem-details">
+<summary>মনে রাখা তথ্য <span class="mcount" id="memCount"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div id="memList"></div>
+</details>
 <div class="privacy-actions">
-<button id="privacyForgetAll" type="button">সব মনে-রাখা মুছুন</button>
+<button id="privacyForgetAll" type="button">সব মুছুন</button>
 <button id="privacyClose" type="button">বন্ধ করুন</button>
 </div>
 </div>
@@ -3718,13 +3748,14 @@ for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words
 for(const t in (learn.topics||{}))add("আগ্রহ",t+" ("+learn.topics[t]+" বার)",()=>{delete learn.topics[t];saveLearn()});
 if(learn.lang)add("ভাষা পছন্দ",learn.lang,()=>{learn.lang="";saveLearn()});
 if(learn.register)add("সম্বোধন",learn.register==="apni"?"আপনি":learn.register==="tumi"?"তুমি":"তুই",()=>{learn.register="";learn.registerLock="";saveLearn()});
+const mc=$("memCount");if(mc)mc.textContent=rows.length?"("+rows.length+")":"";
 if(!rows.length){const e=document.createElement("div");e.className="mem-empty";
 e.textContent="এখনো কিছু মনে রাখা হয়নি।";box.appendChild(e);return}
 rows.forEach(r=>{
 const row=document.createElement("div");row.className="mem-row";
 const k=document.createElement("span");k.className="mk";k.textContent=r.label;row.appendChild(k);
 const v=document.createElement("span");v.className="mv";v.textContent=r.value;row.appendChild(v);
-const del=document.createElement("button");del.type="button";del.textContent="🗑 মুছো";
+const del=document.createElement("button");del.type="button";del.textContent="মুছো";del.setAttribute("aria-label",r.label+" মুছুন");
 del.onclick=()=>{r.del();renderMemList();updateStorageMeter()};
 row.appendChild(del);box.appendChild(row);
 });
@@ -3735,6 +3766,7 @@ renderMemList();$("privacyModal").classList.add("show");closeDrawer();
 }
 $("privacyBtn").onclick=openPrivacy;
 $("privacyClose").onclick=()=>$("privacyModal").classList.remove("show");
+$("privacyCloseTop").onclick=()=>$("privacyModal").classList.remove("show");
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))$("privacyModal").classList.remove("show")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("privacyModal").classList.remove("show")});
 $("noSecretToggle").addEventListener("change",e=>{privacy.noSecretToApi=!!e.target.checked;savePrivacy()});

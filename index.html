@@ -483,11 +483,148 @@ register:["apni","tumi","tui"].includes(learn.register)?learn.register:"",
 registerLock:["apni","tumi","tui"].includes(learn.registerLock)?learn.registerLock:"",
 slots:_plainObj(learn.slots),slotTimes:_plainObj(learn.slotTimes),topics:_plainObj(learn.topics),
 notes:Array.isArray(learn.notes)?learn.notes.filter(x=>typeof x==="string").slice(-50):[],
+addressTerm:_str(learn.addressTerm).slice(0,40),
+addressTerms:Array.isArray(learn.addressTerms)?learn.addressTerms.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,40)).slice(-6):[],
+relationshipRole:_str(learn.relationshipRole).slice(0,60),
+conversationMemory:Array.isArray(learn.conversationMemory)?learn.conversationMemory.filter(x=>x&&typeof x==="object").slice(-30).map(x=>({chatId:_str(x.chatId).slice(0,80),date:_str(x.date).slice(0,10),lastAt:Number(x.lastAt)||0,title:_str(x.title).slice(0,90),topics:Array.isArray(x.topics)?x.topics.filter(y=>typeof y==="string").slice(0,8).map(y=>y.slice(0,40)):[],summary:_str(x.summary).slice(0,500)})):[ ],
 nameSkipped:!!learn.nameSkipped,forgotAt:Number(learn.forgotAt)||0};
 for(const k in learn.slots)if(typeof learn.slots[k]!=="string")delete learn.slots[k];
 for(const k in learn.words)if(typeof learn.words[k]!=="string")delete learn.words[k];
 for(const k in learn.slotTimes)if(!Number.isFinite(Number(learn.slotTimes[k])))delete learn.slotTimes[k];
 function saveLearn(){store.set("baral-learn",learn)}
+// ---- persistent relationship/address + cross-chat conversation memory ----
+// Device-local (localStorage via learn): survives new chats and days on
+// this browser. It is NOT server/neural training; online it is sent as
+// memory so the model can use the same ডাক and recall prior topics.
+const ADDRESS_TERMS=["ভাবি","বৌদি","সাথী","দাদা","ভাইয়া","ভাই","আপু","আপা","দিদি","বোন","বন্ধু","সোনা","জান","প্রিয়","মামা","চাচা","কাকা","খালা","ফুপু","নানা","দাদু","ঠাকুমা","বাবা","মা","স্যার","ম্যাডাম","bhabi","boudi","sathi","dada","bhaiya","bhai","apu","apa","didi","bon","bondhu","sona","jan","priyo"];
+const RELATION_TERMS=["ভাবি","বৌদি","সাথী","বন্ধু","বোন","দিদি","আপু","ভাই","দাদা","প্রেমিকা","প্রেমিক","গার্লফ্রেন্ড","বয়ফ্রেন্ড","বউ","বর","স্ত্রী","স্বামী","সঙ্গী","কাছের মানুষ","bhabi","boudi","sathi","bondhu","bon","didi","apu","bhai","dada","premika","premik","girlfriend","boyfriend","bou","bor","songi"];
+function cleanAddressTerm(v){
+let t=String(v||"").replace(/[।.!?,;:“”"'()\[\]]/g," ").replace(/\s+/g," ").trim();
+t=t.replace(/^(আমাকে|আমার|তুমি|আপনি|তুই)\s+/,"").replace(/\s+(বলে|করে|হিসেবে)$/,"").trim();
+if(!t||t.length>40||/^(কী|কি|কেন|কখন|কোথায়|তুমি|আপনি|তুই|আমি|না|নয়)$/i.test(t))return "";
+// keep at most two words (e.g. "সোনা বোন", "প্রিয় সাথী")
+return t.split(/\s+/).slice(0,2).join(" ");
+}
+function setAddressTerm(term,role){
+const t=cleanAddressTerm(term);if(!t)return "";
+learn.addressTerm=t;
+if(!Array.isArray(learn.addressTerms))learn.addressTerms=[];
+if(!learn.addressTerms.includes(t))learn.addressTerms.push(t);
+learn.addressTerms=learn.addressTerms.slice(-6);
+if(role)learn.relationshipRole=String(role).slice(0,60);
+slotTimes().addressTerm=Date.now();if(role)slotTimes().relationshipRole=Date.now();
+saveLearn();return t;
+}
+function clearAddressTerm(term){
+const t=cleanAddressTerm(term);
+if(!t||learn.addressTerm===t){learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";}
+else learn.addressTerms=(learn.addressTerms||[]).filter(x=>x!==t);
+if(learn.slotTimes){delete learn.slotTimes.addressTerm;delete learn.slotTimes.relationshipRole}
+saveLearn();
+}
+// Returns {term,role,cleared} or null. Explicit instruction and
+// relationship statements only — a bare mention ("আমার ভাবি এসেছে")
+// must not become the user's own ডাক.
+function captureAddressTerm(raw){
+const s=String(raw||"").trim();if(!s)return null;
+const low=s.toLowerCase();
+// stop instruction: "আর ভাবি ডেকো না" / "ভাবি বলে ডাকবে না"
+let m=s.match(/(?:আর\s+)?([^\s,;।.!?]+(?:\s+[^\s,;।.!?]+)?)\s+(?:বলে\s+)?(?:ডেকো|ডাকো|ডাকবে|ডাকবেন|ডাকিস|বলো|বলবে)\s+না(?:[।.!?]|$)/)
+||low.match(/\b(?:ar\s+)?([a-z]+(?:\s+[a-z]+)?)\s+(?:bole\s+)?(?:deko|dako|dakbe|dakben|bolo)\s+na\b/);
+if(m&&ADDRESS_TERMS.some(x=>m[1].toLowerCase().includes(x))){clearAddressTerm(m[1]);return{cleared:true,term:cleanAddressTerm(m[1])}}
+if(/(?:ডাক|সম্বোধন).*(?:বন্ধ|বাদ|না)|(?:dak|sombodhon).*(?:bondho|bad|na)/i.test(s)&&/(আমাকে|amake)/i.test(s)){clearAddressTerm("");return{cleared:true,term:""}}
+// explicit: আমাকে ভাবি বলে ডাকো / আমাকে সাথী ডাকবেন / আমার ডাকনাম সোনা
+m=s.match(/আমাকে\s+(.+?)\s+(?:বলে\s+)?(?:ডাকো|ডাকবেন|ডাকিস|ডেকো|ডাকবে|সম্বোধন\s+(?:করো|করুন|কর))(?=$|[\s,;।.!?])/)
+||s.match(/আমার\s+(?:ডাকনাম|ডাকের নাম)\s*(?:হচ্ছে|হলো|হয়)?\s*(.+?)(?=$|[,;।.!?])/)
+||low.match(/\bamake\s+(.+?)\s+(?:bole\s+)?(?:dako|dakben|dakis|deko|dakbe)\b/)
+||low.match(/\bamar\s+(?:daknam|daker nam)\s*(?:hocche|holo|hoy)?\s*(.+?)(?=$|[,;.!?])/)
+||low.match(/\bcall me\s+(.+?)(?=$|[,;.!?])/);
+if(m){const t=setAddressTerm(m[1],ADDRESS_TERMS.find(x=>m[1].toLowerCase().includes(x))||"");if(t)return{term:t,role:learn.relationshipRole}}
+// remembered complaint: "কাল তুমি আমাকে ভাবি বৌদি সাথী ডেকেছিলে / ডাকলো"
+m=s.match(/(?:আমাকে|আমায়)\s+(.+?)\s+(?:বলে\s+)?(?:ডেকেছিলে|ডেকেছিল|ডাকতে|ডাকলো|ডাকলে|বলেছিলে|বলতে)(?=$|[\s,;।.!?])/);
+if(m){const found=ADDRESS_TERMS.filter(x=>m[1].includes(x));
+if(found.length){found.forEach(x=>setAddressTerm(x,x));return{term:learn.addressTerm,terms:found,role:learn.relationshipRole}}
+const t=setAddressTerm(m[1],"");if(t)return{term:t,role:""}}
+if(/(কাল|আগে|গতকাল).*(ডাক|ডেক|বলেছিল|বলতে)/.test(s)){
+const found=ADDRESS_TERMS.filter(x=>s.includes(x));
+if(found.length&&/(ভুলে|মনে নেই|ডাকলো|ডেকেছিল|ডাকতে)/.test(s)){found.forEach(x=>setAddressTerm(x,x));return{term:learn.addressTerm,terms:found,role:learn.relationshipRole}}}
+// relationship role: তুমি আমার ভাবি/সাথী/বন্ধু ; আমি তোমার ভাই
+m=s.match(/(?:তুমি|আপনি|তুই)\s+আমার\s+([^\s,;।.!?]+(?:\s+মানুষ)?)(?=$|[\s,;।.!?])/)
+||low.match(/\b(?:tumi|apni|tui)\s+amar\s+([a-z]+(?:\s+manush)?)\b/);
+if(m&&RELATION_TERMS.some(x=>m[1].toLowerCase().includes(x))){
+const role=RELATION_TERMS.find(x=>m[1].toLowerCase().includes(x));
+learn.relationshipRole=role;slotTimes().relationshipRole=Date.now();
+// If they name the AI ভাবি/বৌদি/সাথী etc., that affectionate address
+// is also how the pair talk — keep it as the ডাক unless one is set.
+if(!learn.addressTerm&&["ভাবি","বৌদি","সাথী","বন্ধু","বোন","দিদি","আপু","bhabi","boudi","sathi","bondhu"].includes(role))setAddressTerm(role,role);
+saveLearn();return{term:learn.addressTerm,role}}
+m=s.match(/আমি\s+(?:তোমার|আপনার|তোর)\s+([^\s,;।.!?]+)(?=$|[\s,;।.!?])/)
+||low.match(/\bami\s+(?:tomar|apnar|tor)\s+([a-z]+)\b/);
+if(m&&RELATION_TERMS.some(x=>m[1].toLowerCase().includes(x))){
+learn.relationshipRole="ব্যবহারকারী আমার "+m[1];slotTimes().relationshipRole=Date.now();saveLearn();
+return{term:learn.addressTerm,role:learn.relationshipRole}}
+return null;
+}
+const CONV_TOPIC_LEXICON=[["কবিতা",/কবিতা|kobita|poem/],["গল্প",/গল্প|golpo|story/],["আঞ্চলিক ভাষা",/আঞ্চলিক|উপভাষা|বরিশাল|চট্টগ্রাম|সিলেট|নোয়াখালী|ancholik|upobhasha/],["ব্যাকরণ",/ব্যাকরণ|সন্ধি|সমাস|কারক|byakoron/],["ইলেকট্রনিক্স",/ইলেকট্রনিক্স|সার্কিট|ট্রানজিস্টর|ইনভার্টার|electronics|circuit/],["কোডিং",/কোডিং|প্রোগ্রাম|javascript|python|html|coding/],["আবহাওয়া",/আবহাওয়া|বৃষ্টি|abohawa|brishti|weather/],["সবাই লেখক",/সবাই লেখক|sobai lekhok/],["বড়াল AI",/বড়াল|baral ai/],["ভালোবাসা/সম্পর্ক",/ভালোবাসা|প্রেম|সম্পর্ক|bhalobasha|prem/],["পরিবার",/(?:^|\s)(মা|মায়ের|বাবা|বাবার|ভাই|ভাইয়ের|বোন|বোনের|পরিবার)(?:\s|$|[,।])|poribar/],["পড়াশোনা",/পড়াশোনা|পরীক্ষা|স্কুল|কলেজ|porashona|porikkha/],["কাজ/চাকরি",/চাকরি|কাজ|পেশা|chakri|kaj/],["স্বাস্থ্য",/অসুস্থ|জ্বর|ব্যথা|ডাক্তার|osustho|jor/],["খাবার",/খাবার|ভাত|(?:^|\s)চা(?:\s|$|[,।])|khabar|bhat/],["ভ্রমণ",/ভ্রমণ|ঘুরতে|বেড়াতে|bhromon|ghurte/],["গান/সঙ্গীত",/গান|সঙ্গীত|gan|song/],["খেলা",/খেলা|ফুটবল|ক্রিকেট|khela|football|cricket/],["টাকা/বাজার",/টাকা|বাজার|দাম|taka|bazar/],["মন/অনুভূতি",/মন খারাপ|দুঃখ|কষ্ট|একাকী|mon kharap/]];
+function conversationTopics(text){
+const low=String(text||"").toLowerCase(),out=[];
+for(const[name,re]of CONV_TOPIC_LEXICON)if(re.test(low)&&!out.includes(name))out.push(name);
+return out.slice(0,8);
+}
+function _convDate(ts){const d=new Date(Number(ts)||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+// Extractive cross-chat memory from stored chats: one entry per chat
+// (latest day), topics + a short excerpt of what the USER raised.
+// Secret-like lines and anything at/before /forget are excluded when
+// opts say so; the current chat can be excluded for online recall.
+function buildConversationMemory(chats,opts){
+opts=opts||{};const forgotAt=Number(opts.forgotAt)||0;
+const out=[];
+for(const c of Array.isArray(chats)?chats:[]){
+if(!c||!Array.isArray(c.msgs)||!c.msgs.length)continue;
+if(opts.excludeChatId&&c.id===opts.excludeChatId)continue;
+const msgs=c.msgs.filter(m=>m&&typeof m.content==="string"&&m.content.trim()&&
+!(forgotAt&&(!Number(m.ts)||Number(m.ts)<=forgotAt))&&
+!(opts.noSecret&&typeof isSecretMemoryEntry==="function"&&isSecretMemoryEntry("",m.content))&&
+!/^\/(t|online|api|forget|18\+|normal|help|menu|misslog|all|ge|gm|gr|sa|mi|co|cf|or)\b/i.test(m.content.trim()));
+if(!msgs.length)continue;
+const userMsgs=msgs.filter(m=>m.role!=="ai");
+if(!userMsgs.length)continue;
+const lastAt=Math.max(...msgs.map(m=>Number(m.ts)||0),0);
+const topics=[];for(const m of userMsgs)for(const t of conversationTopics(m.content))if(!topics.includes(t))topics.push(t);
+const excerpts=userMsgs.map(m=>String(m.content).replace(/\s+/g," ").trim()).filter(x=>x.length>2).slice(-4);
+let summary=excerpts.join(" ; ").slice(0,420);
+if(topics.length)summary=("বিষয়: "+topics.slice(0,6).join(", ")+". "+summary).slice(0,500);
+out.push({chatId:String(c.id||"").slice(0,80),date:_convDate(lastAt||Date.now()),lastAt,title:String(c.title||excerpts[0]||"").replace(/\s+/g," ").slice(0,90),topics:topics.slice(0,8),summary});
+}
+out.sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+return out.slice(0,30);
+}
+function relativeDayLabel(dateStr,now){
+const today=_convDate(now||Date.now());
+const y=new Date(now||Date.now());y.setDate(y.getDate()-1);
+if(dateStr===today)return "আজ";
+if(dateStr===_convDate(y.getTime()))return "কাল";
+return dateStr||"আগে";
+}
+function conversationMemoryText(entries,opts){
+opts=opts||{};
+const list=(Array.isArray(entries)?entries:[]).filter(e=>e&&(e.summary||e.title)).slice(0,opts.limit||12);
+if(!list.length)return "";
+return list.map(e=>relativeDayLabel(e.date,opts.now)+" ("+(e.date||"")+") আমরা কথা বলেছিলাম: "+String(e.summary||e.title).replace(/\s+/g," ").slice(0,420)).join("\n").slice(0,opts.maxChars||3500);
+}
+function updateConversationMemoryFromChats(chats){
+learn.conversationMemory=buildConversationMemory(chats,{forgotAt:learn.forgotAt||0});
+saveLearn();return learn.conversationMemory;
+}
+function addressGreetingPrefix(lang){
+const t=learn.addressTerm;if(!t)return "";
+if(lang==="banglish"&&/[\u0980-\u09FF]/.test(t)){
+const bl={ভাবি:"Bhabi",বৌদি:"Boudi",সাথী:"Sathi",দাদা:"Dada",ভাই:"Bhai",আপু:"Apu",দিদি:"Didi",বোন:"Bon",বন্ধু:"Bondhu",সোনা:"Sona",জান:"Jan",প্রিয়:"Priyo"}[t];
+return bl?bl+", ":"";}
+if(lang==="en"&&/[\u0980-\u09FF]/.test(t))return "";
+return t+", ";
+}
+
 const bnDigits=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
 const norm=s=>bnDigits(String(s||"").toLowerCase()).replace(/[।,?!;:"'“”‘’`\-–—()\[\]]/g," ").replace(/\s+/g," ").trim();
 function detectLang(t){
@@ -1090,7 +1227,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.register="";learn.registerLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.nameSkipped=true;learn.forgotAt=Date.now();
+function forgetProfile(){learn.register="";learn.registerLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";learn.conversationMemory=[];learn.nameSkipped=true;learn.forgotAt=Date.now();
 try{localStorage.removeItem("baral-miss-log");localStorage.removeItem("baral-feedback")}catch(e){}
 if(typeof ctxHistory!=="undefined"){ctxHistory=[];lastReply="";lastTopic="";lastIntent=""}
 if(typeof quizState!=="undefined"){quizState=null;mathState=null}
@@ -1127,8 +1264,9 @@ if(mm)put(key,mm[1]);}}
 // Self-learning from ANY conversation (online too): preferences,
 // nickname, word meanings, explicit notes and corrections are kept
 // on this device and sent as memory on later online calls.
-m=s.match(/আমাকে\s+([^\s,;।.!?]+)\s+(?:বলে\s+)?ডাক(?:ো|বেন|িস)/);
-if(m)put("nickname",m[1]);
+const _addr=captureAddressTerm(s);
+if(_addr&&_addr.term){slots().nickname=_addr.term;slotTimes().nickname=Date.now();changed.push("addressTerm")}
+if(_addr&&_addr.cleared){delete slots().nickname;changed.push("addressTerm")}
 m=s.match(/আমি\s+([^,;।]+?)\s+(?:পছন্দ করি|ভালোবাসি|ভালো লাগে)(?:[।.!?]|$)/);
 if(m&&m[1].length<=40)put("likes",m[1]);
 m=s.match(/আমি\s+([^,;।]+?)\s+(?:পছন্দ করি না|ভালো লাগে না|ঘৃণা করি)(?:[।.!?]|$)/);
@@ -1148,7 +1286,7 @@ if(_explicitReg){learn.registerLock=_explicitReg;learn.register=_explicitReg;cha
 else if(!learn.registerLock){const _reg=detectRegister(norm(s));if(_reg)learn.register=_reg;}
 const _lang=detectLang(s);if(_lang)learn.lang=_lang;
 if(!learn.topics)learn.topics={};
-for(const[topic,re]of[["কবিতা",/কবিতা|poem/],["ইলেকট্রনিক্স",/ইলেকট্রনিক্স|সার্কিট|ট্রানজিস্টর|ইনভার্টার/],["কোডিং",/কোডিং|প্রোগ্রাম|javascript|python|html/],["ব্যাকরণ",/ব্যাকরণ|সন্ধি|সমাস|কারক/],["আবহাওয়া",/আবহাওয়া|বৃষ্টি/],["গল্প",/গল্প/]])if(re.test(s.toLowerCase()))learn.topics[topic]=(learn.topics[topic]||0)+1;
+for(const topic of conversationTopics(s))learn.topics[topic]=(learn.topics[topic]||0)+1;
 saveLearn();
 return changed;
 }catch(e){return[]}}
@@ -1164,6 +1302,23 @@ const SLOT_DEFS=[
 ];
 function memorySlots(raw,n,lang,reg){
 const R=regForms(reg||"apni"),banglish=lang==="banglish";
+// Address-term / relationship recall (persistent across chats/days)
+if(/(আমাকে|আমায়).*(কী|কি).*(ডাক|বল)|আমার ডাকনাম (কী|কি)|কাল.*(কী|কি).*(ডেক|ডাক)|amake ki (bole )?(dako|dakbe)|amar daknam ki|what do you call me/.test(n)){
+if(learn.addressTerm)return banglish?"Ami "+R.objBl+" "+learn.addressTerm+" bolei daki — eta mone rekhechi, bhulbo na.":"আমি "+R.obj+" "+learn.addressTerm+" বলেই ডাকি — এটা মনে রেখেছি, ভুলব না।";
+return banglish?"Ekhono kono bishesh dak thik hoy ni. "+R.youBl+" chaile bolun, ki bole dakbo — mone rekhe debo.":"এখনো কোনো বিশেষ ডাক ঠিক হয়নি। "+R.you+" চাইলে "+R.say+", কী বলে ডাকব — মনে রেখে দেব।";}
+if(/(তুমি|আপনি|তুই) আমার (কে|কী|কি)|আমাদের সম্পর্ক (কী|কি)|tumi amar ke|amader somporko ki/.test(n)){
+if(learn.relationshipRole)return banglish?"Amader somporko mone ache: "+learn.relationshipRole+".":"আমাদের সম্পর্ক মনে আছে: "+learn.relationshipRole+"।";
+if(learn.addressTerm)return banglish?"Ami "+R.objBl+" "+learn.addressTerm+" bolei daki, kacher manusher motoi kotha boli.":"আমি "+R.obj+" "+learn.addressTerm+" বলেই ডাকি, কাছের মানুষের মতোই কথা বলি।";
+return banglish?"Ekhono alada kono somporker nam thik hoy ni — "+R.youBl+" jemon chaiben, temoni kotha bolbo.":"এখনো আলাদা কোনো সম্পর্কের নাম ঠিক হয়নি — "+R.you+" যেমন চাইবেন, তেমনই কথা বলব।";}
+// Previous-discussion recall across chats
+if(/(আগে|কাল|গতকাল|আগের).*(কী|কি).*(কথা|আলোচনা|বিষয়)|কী নিয়ে কথা (বলেছিলাম|হয়েছিল|বলেছি)|আগের কথা মনে আছে|age ki niye kotha|kal ki niye kotha|what did we (talk|discuss)/.test(n)){
+let entries=learn.conversationMemory||[];
+if(/(কাল|গতকাল)/.test(n)){const older=entries.filter(e=>relativeDayLabel(e.date)!=="আজ");if(older.length)entries=older}
+if(entries.length){
+const recent=entries.slice(0,3);
+const lines=recent.map(e=>relativeDayLabel(e.date)+" আমরা"+(e.topics&&e.topics.length?" "+e.topics.slice(0,4).join(", ")+" নিয়ে":"")+" কথা বলেছিলাম"+(e.title?" — “"+e.title.slice(0,70)+"”":"")+"।");
+return (banglish?"Mone ache. ":"মনে আছে। ")+lines.join(" ");}
+return banglish?"Ager alochonar kichu ekhono amar mone joma hoy ni. Notun kore bolun, ebar mone rekhe debo.":"আগের আলোচনার কিছু এখনো আমার মনে জমা হয়নি। নতুন করে "+R.say+", এবার মনে রেখে দেব।";}
 const regionAsk=[["division","বিভাগ",/আমার বিভাগ (?:কী|কি)|amar bibhag ki/],["district","জেলা",/আমার জেলা (?:কী|কি)|amar jela ki/],["upazila","উপজেলা",/আমার উপজেলা (?:কী|কি)|amar upazila ki/]];
 for(const[key,label,re]of regionAsk)if(re.test(n)){const v=profileRegion()[key];return v?(banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" "+label+" "+v+".":R.your+" "+label+" "+v+"।"):(banglish?"Eta "+R.youBl+" amake ekhono bolen ni — bolle mone rekhe debo.":"এটা "+R.you+" আমাকে এখনো বলেননি — বললে মনে রেখে দেব।")}
 const clean=v=>String(v).replace(/[।.!?,;:]+$/,"").trim().slice(0,60);
@@ -1186,6 +1341,9 @@ if(m){setSlot("note",clean(m[1]));return banglish?"Mone rakhlam: "+slots().note:
 if(/কী মনে রেখেছ|কি মনে রেখেছ|ki mone rekhecho|আমার সম্পর্কে কী জানো|amar somporke ki jano/.test(n)){
 const s=slots(),parts=[];
 if(learn.name)parts.push("নাম "+learn.name);
+if(learn.addressTerm)parts.push("ডাক "+learn.addressTerm);
+if(learn.relationshipRole)parts.push("সম্পর্ক "+learn.relationshipRole);
+if(learn.conversationMemory&&learn.conversationMemory.length)parts.push("আগের আলোচনা "+learn.conversationMemory.length+"টি চ্যাটের সারাংশ");
 if(learn.division)parts.push("বিভাগ "+learn.division);if(learn.district)parts.push("জেলা "+learn.district);if(learn.upazila)parts.push("উপজেলা "+learn.upazila);
 for(const k in s)parts.push(k+" "+s[k]);
 if(!parts.length)return banglish?"Ekhono temon kichu mone rakhi ni. Nam, priyo rong, code — bolle mone rekhe debo.":"এখনো তেমন কিছু মনে রাখিনি। নাম, প্রিয় রং, কোড — বললে মনে রেখে দেব।";
@@ -2219,6 +2377,12 @@ return explicitReg==="apni"?"ঠিক আছে, এখন থেকে আপ�
 :explicitReg==="tui"?"ঠিক আছে, এখন থেকে তুই করেই বলব। বল, কী নিয়ে কথা বলবি?"+(greet?" আমি ভালো আছি, তুই কেমন আছিস?":"")
 :"ঠিক আছে, এখন থেকে তুমি করেই বলব। বলো, কী নিয়ে কথা বলবে?"+(greet?" আমি ভালো আছি, তুমি কেমন আছো?":"");}
 let m=null;
+const _addrNow=captureAddressTerm(t);
+if(_addrNow&&_addrNow.cleared&&t.length<=90)
+return banglish?"Thik ache, oi dakta ar bolbo na.":"ঠিক আছে, ওই ডাকটা আর বলব না।";
+if(_addrNow&&_addrNow.term&&/(ডাকো|ডাকবেন|ডাকিস|ডেকো|ডাকবে|ডাকনাম|dako|dakben|daknam|call me)/i.test(t)&&t.length<=120)
+return banglish?"Thik ache, ekhon theke "+R.objBl+" "+_addrNow.term+" bolei dakbo. Eta mone rekhe dilam — notun chat-eo bhulbo na. Bolo, ki niye kotha bolbe?"
+:"ঠিক আছে, এখন থেকে "+R.obj+" "+_addrNow.term+" বলেই ডাকব। এটা মনে রেখে দিলাম — নতুন চ্যাটেও ভুলব না। "+R.say+" তো, কী নিয়ে কথা বলবে?";
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n)){quizState=null;mathState=null;return helpMenu(lang==="en"?"bn":lang,reg)}
 const eq=emergencyQA(n,lang,reg);if(eq)return eq;
 const cq=companionQA(n,lang,reg,dialect);if(cq)return cq;
@@ -2301,7 +2465,13 @@ if(!/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun|
 ans=alignRegisterOffline(ans,learn.registerLock);}
 if(ans&&/জানি না|ট্রেনিংয়ে নেই|training mode \(\/t\), ekhane|don't know that/.test(ans)&&/\/online/.test(ans))logMiss(raw);
 const n=norm(String(raw||""));
-const out=formatWrap(ans,raw,n);
+let out=formatWrap(ans,raw,n);
+if(out&&learn.addressTerm&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
+/(কেমন আছ|হ্যালো|হাই|hello|hi|শুভ সকাল|শুভ রাত্রি|মন খারাপ|মিস করি|ভালোবাসি|কী করো|কি করো|kemon acho|mon kharap|miss kori)/.test(n)&&
+!out.startsWith(learn.addressTerm)){
+const _lang=detectLang(String(raw||""));
+const _pre=addressGreetingPrefix(_lang);
+if(_pre)out=_pre+out.charAt(0).toLowerCase()+out.slice(1);}
 if(out&&out!==IDENTITY&&out!==CREATOR){lastReply=out;ctxHistory.push({q:String(raw).trim().slice(0,80),a:out.slice(0,80)});if(ctxHistory.length>60)ctxHistory=ctxHistory.slice(-60)}
 return out;
 }
@@ -2780,7 +2950,7 @@ out.unshift(copy);byId.set(copy.id,copy);added++;
 }
 return{chats:out.slice(0,50),added,skipped};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict,captureAddressTerm,buildConversationMemory,conversationMemoryText,conversationTopics,updateConversationMemoryFromChats,relativeDayLabel};}
 </script>
 <script>
 (function(){
@@ -3140,15 +3310,24 @@ const factText=facts.length?"গুরুত্বপূর্ণ তথ্য:\
 summary=factText+trimLines(older.filter(m=>!(privacy.noSecretToApi&&isSecretMemoryEntry("",m.content))).map(line),12000-factText.length);
 }
 const memory={};const _times=learn.slotTimes||{};
-const _putMem=(k,v)=>{if(v&&!(privacy.noSecretToApi&&isSecretMemoryEntry(k,v))){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
+const _putMem=(k,v)=>{if(v&&!(privacy.noSecretToApi&&isSecretMemoryEntry(k,v))){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,k==="conversationMemory"?3200:300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
 _putMem("name",learn.name);_putMem("district",learn.district);
+_putMem("addressTerm",learn.addressTerm);_putMem("relationshipRole",learn.relationshipRole);
+if(learn.addressTerms&&learn.addressTerms.length>1)_putMem("addressTerms",learn.addressTerms.join(", "));
 _putMem("register",learn.registerLock||learn.register);_putMem("registerLock",learn.registerLock);
 const _region=profileRegion(),region=regionPayload();
 _putMem("division",_region.division);_putMem("upazila",_region.upazila);
 if(_region.dialect)_putMem("dialect",_region.dialect+" (ব্যবহারকারী অন্য উপভাষা বা ভাষায় লিখলে সেটাই অনুসরণ করুন)");
 for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 if(Array.isArray(learn.notes)&&learn.notes.length)_putMem("corrections",learn.notes.slice(-10).join("; "));
-if(learn.topics){const _top=Object.entries(learn.topics).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);if(_top.length)_putMem("interests",_top.join(", "))}
+if(learn.topics){const _top=Object.entries(learn.topics).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);if(_top.length)_putMem("interests",_top.join(", "))}
+// Cross-chat memory: previous chats (not this one) so a new chat/day
+// still recalls the ডাক, relationship and what was discussed.
+try{
+const _prev=buildConversationMemory(chats,{excludeChatId:c.id,forgotAt:learn.forgotAt||0,noSecret:!!privacy.noSecretToApi});
+const _prevText=conversationMemoryText(_prev,{limit:10,maxChars:3000});
+if(_prevText)_putMem("conversationMemory",_prevText);
+}catch(e){}
 // Streaming first (P4); any failure before the first token falls back
 // to one plain request, then to the offline brain in handle().
 let partialReply="",partialCode="";
@@ -3213,7 +3392,7 @@ if(!current())newChat();
 const c=current(),cmd=parseModeCommand(text);
 if(cmd&&cmd.mode==="forget"){
 forgetProfile();updateProfile();
-bubble(text,"user");bubble("ঠিক আছে, সংরক্ষিত নাম, প্রিয় রং, কোড, শেখা শব্দ আর মিস লগ মুছে দিলাম। চ্যাটের ইতিহাস আলাদা — সেটাও মুছতে চাইলে পাশের তালিকা থেকে চ্যাটটা মুছে দিন।","ai","Baral AI T 1.0");return;
+bubble(text,"user");bubble("ঠিক আছে, সংরক্ষিত নাম, ডাক/সম্পর্ক, আগের আলোচনার সারাংশ, প্রিয় রং, কোড, শেখা শব্দ আর মিস লগ মুছে দিলাম। চ্যাটের ইতিহাস আলাদা — সেটাও মুছতে চাইলে পাশের তালিকা থেকে চ্যাটটা মুছে দিন।","ai","Baral AI T 1.0");return;
 }
 if(cmd&&cmd.mode==="pin"&&!cmd.rest){
 c.providerPin=cmd.pin;c.trainingOnly=false;persist();setStatus();
@@ -3306,6 +3485,7 @@ if(!reply){reply=offlineBrain(question);source="training"}
 waiting.remove();
 if(currentId===c.id)bubble(reply,"ai",source==="api"?("Baral AI 1.0"+(code?" "+code:"")):"Baral AI T 1.0",true,weatherPayload,"",true,c.msgs.length,weatherChoicePayload);
 c.msgs.push({role:"ai",content:reply,training:!!trainingOnly,source,code,ts:Date.now(),weather:weatherPayload||undefined,weatherChoice:weatherChoicePayload||undefined});
+try{updateConversationMemoryFromChats(chats)}catch(e){}
 persist();renderRecent();setBusy(false);activeCtrl=null;if(currentId===c.id)input.focus();
 }
 
@@ -3520,7 +3700,7 @@ window.addEventListener("resize",fitViewport);fitViewport();
 // ---- chat search ----
 $("chatSearch").addEventListener("input",renderRecent);
 // ---- privacy panel: remembered items, delete individually ----
-const SLOT_LABELS={name:"নাম",division:"বিভাগ",district:"জেলা",upazila:"উপজেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই"};
+const SLOT_LABELS={name:"নাম",division:"বিভাগ",district:"জেলা",upazila:"উপজেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই",nickname:"ডাকনাম",likes:"পছন্দ",dislikes:"অপছন্দ"};
 function renderMemList(){
 const box=$("memList");box.innerHTML="";
 const rows=[];
@@ -3529,6 +3709,9 @@ add("নাম",learn.name,()=>{learn.name="";learn.nameSkipped=true;if(learn.sl
 add("বিভাগ",learn.division,()=>{learn.division="";learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.division;delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
 add("জেলা",learn.district,()=>{learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
 add("উপজেলা",learn.upazila,()=>{learn.upazila="";if(learn.slotTimes)delete learn.slotTimes.upazila;saveLearn();updateProfile()});
+add("ডাক / সম্বোধন",learn.addressTerm,()=>{learn.addressTerm="";learn.addressTerms=[];if(learn.slots)delete learn.slots.nickname;if(learn.slotTimes)delete learn.slotTimes.addressTerm;saveLearn()});
+add("সম্পর্ক",learn.relationshipRole,()=>{learn.relationshipRole="";if(learn.slotTimes)delete learn.slotTimes.relationshipRole;saveLearn()});
+if(learn.conversationMemory&&learn.conversationMemory.length)add("আগের আলোচনার স্মৃতি",learn.conversationMemory.length+"টি চ্যাট — সর্বশেষ: "+(learn.conversationMemory[0].title||learn.conversationMemory[0].summary||"").slice(0,80),()=>{learn.conversationMemory=[];learn.forgotAt=Date.now();saveLearn()});
 for(const k in (learn.slots||{}))add(SLOT_LABELS[k]||k,learn.slots[k],()=>{delete learn.slots[k];if(learn.slotTimes)delete learn.slotTimes[k];saveLearn()});
 (learn.notes||[]).forEach((n,i)=>add("সংশোধনী",n,()=>{learn.notes.splice(i,1);saveLearn()}));
 for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words[w],()=>{delete learn.words[w];saveLearn()});
@@ -3719,6 +3902,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
 window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 }
 if(chats.length){const lastId=store.get("baral-last-chat","");currentId=chats.some(c=>c.id===lastId)?lastId:chats[0].id}
+try{updateConversationMemoryFromChats(chats)}catch(e){}
 updateProfile();
 updateStorageMeter();
 renderChat();

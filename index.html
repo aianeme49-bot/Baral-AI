@@ -480,6 +480,7 @@ let learn=_plainObj(store.get("baral-learn",{}));
 learn={words:_plainObj(learn.words),name:_str(learn.name).slice(0,60),division:_str(learn.division).slice(0,60),district:_str(learn.district).slice(0,60),upazila:_str(learn.upazila).slice(0,60),regionOffered:!!learn.regionOffered,
 lang:["bn","banglish","en"].includes(learn.lang)?learn.lang:"",
 register:["apni","tumi","tui"].includes(learn.register)?learn.register:"",
+registerLock:["apni","tumi","tui"].includes(learn.registerLock)?learn.registerLock:"",
 slots:_plainObj(learn.slots),slotTimes:_plainObj(learn.slotTimes),topics:_plainObj(learn.topics),
 notes:Array.isArray(learn.notes)?learn.notes.filter(x=>typeof x==="string").slice(-50):[],
 nameSkipped:!!learn.nameSkipped,forgotAt:Number(learn.forgotAt)||0};
@@ -511,13 +512,100 @@ const DIALECTS=[
 ];
 function detectDialect(t){const n=norm(t);for(const[d,ws]of DIALECTS)for(const w of ws)if(n.includes(w))return d;return ""}
 // Address register: start with আপনি; mirror the user — তুমি if they use
-// তুমি forms, তুই if তুই forms, আপনি stays আপনি. Explicit signal wins and
-// is remembered, so later neutral messages keep the same register.
+// তুমি forms, তুই if তুই forms, আপনি stays আপনি. An EXPLICIT instruction
+// ("তুমি করে বলো", "আপনি করে বলুন", "তুই করে বল", "তুই না, তুমি করে
+// বলো", "tumi kore bolo") is a LOCK: it is persisted in the profile
+// (learn.registerLock), beats mirroring and any later casual তুই/আপনি
+// words, and only a new explicit instruction changes it. A negated
+// form alone ("তুই করে বলো না") locks to the next respectful register.
+function explicitRegister(n){
+const t=" "+String(n||"").toLowerCase()+" ";
+const word={"আপনি":"apni","তুমি":"tumi","তুই":"tui",apni:"apni",tumi:"tumi",tomi:"tumi",tui:"tui"};
+const bn="(আপনি|তুমি|তুই)",bl="(apni|tumi|tomi|tui)";
+const sayBn="(?:কথা\\s*)?(?:বলো|বলুন|বল|বলবে|বলবেন|বলবি|বলতে|বলা|ডাকো|ডাকুন|ডাক|ডাকবে|ডাকবেন|ডাকবি|সম্বোধন\\s*(?:করো|করুন|কর|করবে|করবেন|করবি))";
+const sayBl="(?:kotha\\s*)?(?:bolo|bolun|bol|bolbe|bolben|bolbi|bolte|bola|dako|dakun|dak|dakbe|dakben|dakbi|sombodhon\\s*(?:koro|korun|kor|korbe|korben|korbi))";
+const patterns=[
+new RegExp(bn+"\\s*করে\\s*"+sayBn,"g"),
+new RegExp("(?:আমাকে|আমার\\s*(?:সাথে|সঙ্গে))\\s*"+bn+"\\s*(?:করে\\s*)?"+sayBn,"g"),
+new RegExp(bn+"\\s+"+sayBn+"\\s+আমাকে","g"),
+new RegExp("সম্বোধন\\s*"+bn+"(?=\\s|$)","g"),
+new RegExp(bn+"\\s*সম্বোধনে","g"),
+new RegExp("\\b"+bl+"\\s+kore\\s+"+sayBl+"\\b","g"),
+new RegExp("\\b(?:amake|amar\\s*(?:sathe|shathe|songe))\\s+"+bl+"\\s+(?:kore\\s+)?"+sayBl+"\\b","g"),
+new RegExp("\\b"+bl+"\\s+"+sayBl+"\\s+amake\\b","g"),
+new RegExp("\\bsombodhon\\s+"+bl+"\\b","g")];
+let best=null;
+for(const re of patterns){let m;while((m=re.exec(t))){
+const reg=word[m[1]];if(!reg)continue;
+const after=t.slice(m.index+m[0].length,m.index+m[0].length+8);
+const negated=/^\s*(না|নয়|na|noy)(?=\s|$)/.test(after);
+if(!best||m.index>=best.index)best={reg,index:m.index,negated};}}
+if(!best)return "";
+if(!best.negated)return best.reg;
+return best.reg==="tui"?"tumi":best.reg==="tumi"?"apni":"tumi";
+}
 function detectRegister(n){
+const explicit=explicitRegister(n);
+if(explicit)return explicit;
+if(learn.registerLock)return learn.registerLock;
 if(/(^|\s)(তুই|তোর|তোকে|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|করবি|বলবি|শুনছিস)(\s|$)|বুঝতে পারছিস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis|korbi|bolbi|shunchis)\b/.test(n))return "tui";
 if(/(^|\s)(আপনি|আপনার|আপনাকে|পারেন|করেন|আছেন|বলুন|লিখুন|দেখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|করবেন|বলবেন|শোনান|শুনছেন)(\s|$)|বুঝতে পারছেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|dekhen|khaben|kheyechen|ghumaben|jaben|korben|bolben|shonan|shunchen|parchen)\b/.test(n))return "apni";
 if(/(^|\s)(তুমি|তোমার|তোমাকে|পারো|করো|আছো|বলো|লিখো|দেখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো)(\s|$)|বুঝতে পারছো|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|dekho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho)\b/.test(n))return "tumi";
 return "";
+}
+// Align an offline reply to the locked register (pronouns + common
+// second-person verbs, Bengali + Banglish). Ambiguous nouns
+// (দিন/খান/চান/যান/দেন, বল/কর) are never swapped generically.
+const REG_FAM={apni:["আপনি","আপনার","আপনাকে"],tumi:["তুমি","তোমার","তোমাকে"],tui:["তুই","তোর","তোকে"]};
+const REG_VERBS={
+apni:["করেন","বলেন","পারেন","আছেন","খান","যান","দেন","নেন","শোনেন","দেখেন","লেখেন","বোঝেন","জানেন","চান","থাকেন","আসেন","হাসেন","কাঁদেন","ঘুমান","খাবেন","করবেন","বলবেন","যাবেন","দেবেন","নেবেন","শুনবেন","দেখবেন","পারবেন","থাকবেন","আসবেন","ছিলেন","করলেন","বললেন","গেলেন","দিলেন","নিলেন","শুনলেন","দেখলেন","এলেন","করুন","বলুন","শুনুন","দেখুন","লিখুন","দিন","নিন","আসুন","থাকুন","করছেন","বলছেন","খাচ্ছেন","যাচ্ছেন","দিচ্ছেন","নিচ্ছেন","শুনছেন","দেখছেন","ভাবছেন","চাইছেন","পারছেন","খেয়েছেন","গেছেন","করেছেন","বলেছেন"],
+tumi:["করো","বলো","পারো","আছো","খাও","যাও","দাও","নাও","শোনো","দেখো","লেখো","বোঝো","জানো","চাও","থাকো","আসো","হাসো","কাঁদো","ঘুমাও","খাবে","করবে","বলবে","যাবে","দেবে","নেবে","শুনবে","দেখবে","পারবে","থাকবে","আসবে","ছিলে","করলে","বললে","গেলে","দিলে","নিলে","শুনলে","দেখলে","এলে","করো","বলো","শোনো","দেখো","লেখো","দাও","নাও","এসো","থাকো","করছো","বলছো","খাচ্ছো","যাচ্ছো","দিচ্ছো","নিচ্ছো","শুনছো","দেখছো","ভাবছো","চাইছো","পারছো","খেয়েছো","গেছো","করেছো","বলেছো"],
+tui:["করিস","বলিস","পারিস","আছিস","খাস","যাস","দিস","নিস","শুনিস","দেখিস","লিখিস","বুঝিস","জানিস","চাস","থাকিস","আসিস","হাসিস","কাঁদিস","ঘুমাস","খাবি","করবি","বলবি","যাবি","দিবি","নিবি","শুনবি","দেখবি","পারবি","থাকবি","আসবি","ছিলি","করলি","বললি","গেলি","দিলি","নিলি","শুনলি","দেখলি","এলি","কর","বল","শোন","দেখ","লেখ","দে","নে","আয়","থাক","করছিস","বলছিস","খাচ্ছিস","যাচ্ছিস","দিচ্ছিস","নিচ্ছিস","শুনছিস","দেখছিস","ভাবছিস","চাইছিস","পারছিস","খেয়েছিস","গেছিস","করেছিস","বলেছিস"]};
+const REG_FAM_BL={apni:["apni","apnar","apnake"],tumi:["tumi","tomar","tomake"],tui:["tui","tor","toke"]};
+const REG_VERBS_BL={
+apni:["koren","bolen","paren","achen","khan","jan","den","nen","shonen","dekhen","lekhen","bojhen","janen","chan","thaken","ashen","korben","bolben","jaben","deben","neben","shunben","dekhben","parben","chilen","korlen","bollen","gelen","dilen","nilen","korun","bolun","shunun","dekhun","din","nin","ashun","thakun","korchen","bolchen","khacchen","jacchen","shunchen","dekhchen","kheyechen","gechen"],
+tumi:["koro","bolo","paro","acho","khao","jao","dao","nao","shono","dekho","lekho","bojho","jano","chao","thako","asho","korbe","bolbe","jabe","debe","nebe","shunbe","dekhbe","parbe","chile","korle","bolle","gele","dile","nile","koro","bolo","shono","dekho","dao","nao","esho","thako","korcho","bolcho","khaccho","jaccho","shuncho","dekhcho","kheyecho","gecho"],
+tui:["koris","bolis","paris","achis","khas","jas","dis","nis","shunis","dekhis","likhis","bujhish","janis","chas","thakis","ashis","korbi","bolbi","jabi","dibi","nibi","shunbi","dekhbi","parbi","chili","korli","bolli","geli","dili","nili","kor","bol","shon","dekh","de","ne","ay","thak","korchis","bolchis","khacchis","jacchis","shunchis","dekhchis","khaisos","gesos"]};
+const REG_SKIP={apni:new Set(["দিন","খান","চান","যান","দেন"]),tumi:new Set(),tui:new Set(["বল","কর"])};
+const REG_SKIP_BL={apni:new Set(["jan","khan","den","din"]),tumi:new Set(),tui:new Set(["bol","kor"])};
+function alignRegisterOffline(text,target){
+if(!REG_FAM[target])return text;
+let out=String(text);
+if(target!=="tui"){
+const imp=target==="apni"?{"বল":"বলুন","কর":"করুন","বলো":"বলুন","করো":"করুন","শোনো":"শুনুন","দেখো":"দেখুন","লেখো":"লিখুন"}:{"বল":"বলো","কর":"করো"};
+for(const[word,replacement]of Object.entries(imp)){
+const re=new RegExp("(?<![\\p{L}\\p{M}])"+word+"(?=\\s+(?:তো|না|দেখি|শুনি)(?![\\p{L}\\p{M}])|[।.!?]|$)","gu");
+out=out.replace(re,replacement);}
+if(target==="tumi")out=out.replace(/(?<![\p{L}\p{M}])(তুমি\s+)যান(?![\p{L}\p{M}])/gu,"$1যাও");
+const impBl=target==="apni"?{bol:"bolun",kor:"korun",bolo:"bolun",koro:"korun",shono:"shunun",dekho:"dekhun"}:{bol:"bolo",kor:"koro"};
+for(const[word,replacement]of Object.entries(impBl)){
+const re=new RegExp("(?<![A-Za-z])"+word+"(?=\\s+(?:to|na|dekhi|shuni)(?![A-Za-z])|[.!?]|$)","gi");
+out=out.replace(re,m=>m[0]===m[0].toUpperCase()?replacement[0].toUpperCase()+replacement.slice(1):replacement);}}
+const swap=(word,replacement)=>{
+if(!word||!replacement||word===replacement)return;
+const re=new RegExp("(?<![\\p{L}\\p{M}])"+word+"(?![\\p{L}\\p{M}])","gu");
+out=out.replace(re,replacement);};
+const swapBl=(word,replacement)=>{
+if(!word||!replacement||word===replacement)return;
+const re=new RegExp("(?<![A-Za-z])"+word+"(?![A-Za-z])","gi");
+out=out.replace(re,m=>m[0]===m[0].toUpperCase()?replacement[0].toUpperCase()+replacement.slice(1):replacement);};
+for(const fam of Object.keys(REG_FAM)){
+if(fam===target)continue;
+REG_FAM[fam].forEach((word,i)=>swap(word,REG_FAM[target][i]));
+const seen=new Set();
+REG_VERBS[fam].map((word,i)=>[word,REG_VERBS[target][i]])
+.filter(([word])=>!REG_SKIP[fam].has(word))
+.sort((a,b)=>b[0].length-a[0].length)
+.forEach(([word,replacement])=>{if(seen.has(word))return;seen.add(word);swap(word,replacement);});
+REG_FAM_BL[fam].forEach((word,i)=>swapBl(word,REG_FAM_BL[target][i]));
+const seenBl=new Set();
+REG_VERBS_BL[fam].map((word,i)=>[word,REG_VERBS_BL[target][i]])
+.filter(([word])=>!REG_SKIP_BL[fam].has(word))
+.sort((a,b)=>b[0].length-a[0].length)
+.forEach(([word,replacement])=>{if(seenBl.has(word))return;seenBl.add(word);swapBl(word,replacement);});}
+if(target==="tumi")for(const[w,r]of Object.entries({"আছস":"আছো","খাইছস":"খেয়েছো","গেছস":"গেছো","করছস":"করছো","বলছস":"বলছো"}))swap(w,r);
+if(target==="apni")for(const[w,r]of Object.entries({"আছস":"আছেন","খাইছস":"খেয়েছেন","গেছস":"গেছেন","করছস":"করছেন","বলছস":"বলছেন"}))swap(w,r);
+return out;
 }
 function regForms(reg){
 return{
@@ -761,8 +849,8 @@ if(n.split(/\s+/).filter(Boolean).length>14)return null;
 if(/মানে কী|মানে কি|কাকে বলে|কীভাবে (বানাব|বানায়|রান্না|তৈরি)|রান্না.*কীভাবে|উপকার|ক্ষতি|ক্যালোরি|রেসিপি|mane ki|kivabe (banabo|ranna)|recipe|calorie|what does .* mean|how to (make|cook)/.test(n))return null;
 // Third-person statements ("সে ভাত খাবে", "মা খেয়েছে") are not about the AI.
 if(/^(সে|তারা|মা|বাবা|ভাই|বোন|দিদি|দাদা|ছেলে|মেয়ে|মানুষ)(?=\s|$)/.test(n)&&!/(তুমি|আপনি|তুই|আন্নে|অনে)/.test(n))return null;
-const formal=reg==="apni"||/আপনি|আন্নে|অনে|খেয়েছেন|খাইছেন|খাবেন|খাইবেন|খাচ্ছেন|ঘুমাইছেন|ঘুমিয়েছেন|ঘুমাবেন|যাবেন|গেছেন|যাচ্ছেন|\b(apni|anne|one|kheyechen|khaichen|khaicen|khaben|khacchen|ghumaichen|ghumaben|jaben|gechen|jacchen)\b/.test(n);
-const tui=!formal&&(reg==="tui"||/তুই|খাইছস|খাবি|খাচ্ছস|ঘুমাইছস|ঘুমাবি|যাবি|গেছস|যাচ্ছস|\b(tui|khaisos|khabi|khaccos|ghumaisos|ghumabi|jabi|gesos)\b/.test(n));
+const formal=reg==="apni"||(!learn.registerLock&&/আপনি|আন্নে|অনে|খেয়েছেন|খাইছেন|খাবেন|খাইবেন|খাচ্ছেন|ঘুমাইছেন|ঘুমিয়েছেন|ঘুমাবেন|যাবেন|গেছেন|যাচ্ছেন|\b(apni|anne|one|kheyechen|khaichen|khaicen|khaben|khacchen|ghumaichen|ghumaben|jaben|gechen|jacchen)\b/.test(n));
+const tui=!formal&&(reg==="tui"||(!learn.registerLock&&/তুই|খাইছস|খাবি|খাচ্ছস|ঘুমাইছস|ঘুমাবি|যাবি|গেছস|যাচ্ছস|\b(tui|khaisos|khabi|khaccos|ghumaisos|ghumabi|jabi|gesos)\b/.test(n)));
 const R=regForms(formal?"apni":tui?"tui":"tumi");
 const youBn=formal?"আপনি":tui?"তুই":"তুমি";
 const eatBn=formal?"খান":tui?"খা":"খাও";
@@ -1002,7 +1090,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.nameSkipped=true;learn.forgotAt=Date.now();
+function forgetProfile(){learn.register="";learn.registerLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.nameSkipped=true;learn.forgotAt=Date.now();
 try{localStorage.removeItem("baral-miss-log");localStorage.removeItem("baral-feedback")}catch(e){}
 if(typeof ctxHistory!=="undefined"){ctxHistory=[];lastReply="";lastTopic="";lastIntent=""}
 if(typeof quizState!=="undefined"){quizState=null;mathState=null}
@@ -1055,7 +1143,9 @@ const wk=Object.keys(learn.words);if(!(m[1] in learn.words)&&wk.length>=500)dele
 learn.words[m[1]]=m[2].replace(/[।.!?]+$/,"").trim().slice(0,80);changed.push("word")}
 m=s.match(/(?:ভুল|ঠিক না)[,;:]?\s*(?:সঠিক(?:টা)?(?: হলো)?|আসলে)\s+(.+)$/);
 if(m){if(!Array.isArray(learn.notes))learn.notes=[];learn.notes.push(m[1].replace(/[।.!?]+$/,"").trim().slice(0,160));learn.notes=learn.notes.slice(-50);changed.push("correction")}
-const _reg=detectRegister(norm(s));if(_reg)learn.register=_reg;
+const _explicitReg=explicitRegister(norm(s));
+if(_explicitReg){learn.registerLock=_explicitReg;learn.register=_explicitReg;changed.push("register")}
+else if(!learn.registerLock){const _reg=detectRegister(norm(s));if(_reg)learn.register=_reg;}
 const _lang=detectLang(s);if(_lang)learn.lang=_lang;
 if(!learn.topics)learn.topics={};
 for(const[topic,re]of[["কবিতা",/কবিতা|poem/],["ইলেকট্রনিক্স",/ইলেকট্রনিক্স|সার্কিট|ট্রানজিস্টর|ইনভার্টার/],["কোডিং",/কোডিং|প্রোগ্রাম|javascript|python|html/],["ব্যাকরণ",/ব্যাকরণ|সন্ধি|সমাস|কারক/],["আবহাওয়া",/আবহাওয়া|বৃষ্টি/],["গল্প",/গল্প/]])if(re.test(s.toLowerCase()))learn.topics[topic]=(learn.topics[topic]||0)+1;
@@ -2108,15 +2198,26 @@ return null;
 function offlineBrainInner(raw){
 const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=effectiveDialect(t,lang);
 const banglish=lang==="banglish",en=lang==="en";
+const explicitReg=explicitRegister(n);
+if(explicitReg&&(learn.registerLock!==explicitReg||learn.register!==explicitReg)){learn.registerLock=explicitReg;learn.register=explicitReg;saveLearn()}
 const signalled=detectRegister(n);
-if(signalled&&learn.register!==signalled){learn.register=signalled;saveLearn()}
-const reg=signalled||learn.register||"apni";
+if(signalled&&!learn.registerLock&&learn.register!==signalled){learn.register=signalled;saveLearn()}
+const reg=learn.registerLock||signalled||learn.register||"apni";
 const R=regForms(reg);
 const dontKnow=missReply(lang,reg);
 const lr=linkReply(t,lang,reg);if(lr)return lr;
 if(isCreator(t)){quizState=null;mathState=null;return CREATOR}
 if(isIdentity(t)){quizState=null;mathState=null;return IDENTITY}
 if(isModelQuestion(t)){quizState=null;mathState=null;return MODEL_LINE}
+if(explicitReg&&n.length<=80&&!/(গল্প|কবিতা|ছড়া|গান|golpo|kobita|story|poem)/.test(n)){
+const greet=/(কেমন আছ|kemon acho|kemon achen|kemon achis|how are you)/.test(n);
+if(banglish)return explicitReg==="apni"?"Thik ache, ekhon theke apni korei bolbo. Bolun, ki niye kotha bolben?"+(greet?" Ami bhalo achi, apni kemon achen?":"")
+:explicitReg==="tui"?"Thik ache, ekhon theke tui korei bolbo. Bol, ki niye kotha bolbi?"+(greet?" Ami bhalo achi, tui kemon achis?":"")
+:"Thik ache, ekhon theke tumi korei bolbo. Bolo, ki niye kotha bolbe?"+(greet?" Ami bhalo achi, tumi kemon acho?":"");
+if(en)return "Alright, I will use that form of address from now on. What shall we talk about?";
+return explicitReg==="apni"?"ঠিক আছে, এখন থেকে আপনি করেই বলব। বলুন, কী নিয়ে কথা বলবেন?"+(greet?" আমি ভালো আছি, আপনি কেমন আছেন?":"")
+:explicitReg==="tui"?"ঠিক আছে, এখন থেকে তুই করেই বলব। বল, কী নিয়ে কথা বলবি?"+(greet?" আমি ভালো আছি, তুই কেমন আছিস?":"")
+:"ঠিক আছে, এখন থেকে তুমি করেই বলব। বলো, কী নিয়ে কথা বলবে?"+(greet?" আমি ভালো আছি, তুমি কেমন আছো?":"");}
 let m=null;
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n)){quizState=null;mathState=null;return helpMenu(lang==="en"?"bn":lang,reg)}
 const eq=emergencyQA(n,lang,reg);if(eq)return eq;
@@ -2192,7 +2293,12 @@ return dontKnow;
 }
 function resetSessionState(){ctxHistory=[];lastReply="";lastTopic="";lastIntent="";lastSentence="";quizState=null;mathState=null;companionRole=""}
 function offlineBrain(raw){
-const ans=offlineBrainInner(raw);
+let ans=offlineBrainInner(raw);
+if(ans&&learn.registerLock&&ans!==IDENTITY&&ans!==CREATOR&&ans!==MODEL_LINE){
+const _n=norm(String(raw||""));
+if(!/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun|বিশ্লেষণ|bishleshon)/.test(_n)&&
+!/((কবিতা|ছড়া|গান|kobita|poem|song).*(লেখ|বানাও|শোনাও|likho|banao|write))/.test(_n))
+ans=alignRegisterOffline(ans,learn.registerLock);}
 if(ans&&/জানি না|ট্রেনিংয়ে নেই|training mode \(\/t\), ekhane|don't know that/.test(ans)&&/\/online/.test(ans))logMiss(raw);
 const n=norm(String(raw||""));
 const out=formatWrap(ans,raw,n);
@@ -2674,7 +2780,7 @@ out.unshift(copy);byId.set(copy.id,copy);added++;
 }
 return{chats:out.slice(0,50),added,skipped};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict};}
 </script>
 <script>
 (function(){
@@ -3036,6 +3142,7 @@ summary=factText+trimLines(older.filter(m=>!(privacy.noSecretToApi&&isSecretMemo
 const memory={};const _times=learn.slotTimes||{};
 const _putMem=(k,v)=>{if(v&&!(privacy.noSecretToApi&&isSecretMemoryEntry(k,v))){const t=Number(_times[k]);memory[k]={value:String(v).slice(0,300),updatedAt:Number.isFinite(t)&&t>0?new Date(t).toISOString():""}}};
 _putMem("name",learn.name);_putMem("district",learn.district);
+_putMem("register",learn.registerLock||learn.register);_putMem("registerLock",learn.registerLock);
 const _region=profileRegion(),region=regionPayload();
 _putMem("division",_region.division);_putMem("upazila",_region.upazila);
 if(_region.dialect)_putMem("dialect",_region.dialect+" (ব্যবহারকারী অন্য উপভাষা বা ভাষায় লিখলে সেটাই অনুসরণ করুন)");
@@ -3427,7 +3534,7 @@ for(const k in (learn.slots||{}))add(SLOT_LABELS[k]||k,learn.slots[k],()=>{delet
 for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words[w],()=>{delete learn.words[w];saveLearn()});
 for(const t in (learn.topics||{}))add("আগ্রহ",t+" ("+learn.topics[t]+" বার)",()=>{delete learn.topics[t];saveLearn()});
 if(learn.lang)add("ভাষা পছন্দ",learn.lang,()=>{learn.lang="";saveLearn()});
-if(learn.register)add("সম্বোধন",learn.register==="apni"?"আপনি":learn.register==="tumi"?"তুমি":"তুই",()=>{learn.register="";saveLearn()});
+if(learn.register)add("সম্বোধন",learn.register==="apni"?"আপনি":learn.register==="tumi"?"তুমি":"তুই",()=>{learn.register="";learn.registerLock="";saveLearn()});
 if(!rows.length){const e=document.createElement("div");e.className="mem-empty";
 e.textContent="এখনো কিছু মনে রাখা হয়নি।";box.appendChild(e);return}
 rows.forEach(r=>{

@@ -37,7 +37,7 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - উত্তরের ভাষা প্রশ্নের ভাষার সঙ্গে হুবহু মেলাও: প্রশ্ন বাংলা লিপিতে এলে পুরো উত্তর বাংলা লিপিতেই দাও — Roman Bangla (ইংরেজি হরফে বাংলা) এক লাইনও ঢোকাবে না (শুধু নাম/code-এর মতো জরুরি শব্দ ব্যতিক্রম)। প্রশ্ন Banglish-এ এলে Banglish, English-এ এলে English।
 - উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
 - নিশ্চিত জানা উপভাষার শব্দ (এগুলো সবসময় ঠিক রাখো): চট্টগ্রামে আঁই = আমি, হত্তে = কখন, যাইয়ুম = যাব; সিলেটে কিতা = কী; বরিশালে মুই = আমি। যেমন "আঁই হত্তে যাইয়ুম?" মানে "আমি কখন যাব?" — অনুবাদ/অর্থ জিজ্ঞেস করলে এভাবেই ঠিক অর্থ বলো।
-- সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। কথার পরিস্থিতি অনুযায়ী স্বাভাবিকভাবে আপনি থেকে তুমিতে নামতে পারো, কিন্তু হঠাৎ অসম্মানজনক হয়ো না। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না।
+- সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না। সবচেয়ে জরুরি: ব্যবহারকারী স্পষ্টভাবে কোনো সম্বোধনে বলতে বললে (যেমন "তুমি করে বলো", "আপনি করে বলুন", "তুই করে বল", "তুই না, তুমি করে বলো", "tumi kore bolo") সেটাই স্থায়ী নির্দেশ — পুরো আলোচনায় ঠিক সেই সম্বোধনেই বলবে, অন্য সম্বোধনে কখনো নামবে/উঠবে না, যতক্ষণ ব্যবহারকারী নিজে স্পষ্টভাবে বদলাতে না বলে। "তুই না" বা "তুই করে বলো না" বললে তুই সম্পূর্ণ নিষেধ — তুমি করে বলবে। নির্দেশের বাক্যে তুই/আপনি শব্দটা উল্লেখ থাকলেই সেই ঢঙে চলে যাবে না; কোন সম্বোধনে বলতে বলা হয়েছে, সেটাই মানবে।
 - নিজের কাজের কথা উঠলে (কী কী পারো / কীভাবে সাহায্য করতে পারো) এই ঢঙে বলো: "আমি আপনাকে বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর আপনি চাইলে আপনার সাথে গল্পও করতে পারি।" সম্বোধন ব্যবহারকারীর ঢঙ অনুযায়ী বদলাও (তুমি/তুই হলে সেইভাবে)। ওই উত্তরের সঙ্গেই বুঝিয়ে বলো তুমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় পারদর্শী, এটাই তোমার বিশেষত্ব।
 
 বোঝার ধরন:
@@ -145,11 +145,99 @@ const MEMORY_LABELS = {
   age: "বয়স", job: "পেশা", note: "মনে রাখতে বলা কথা",
 };
 
+
+// Explicit address-register instruction: "তুমি করে বলো" / "আপনি করে
+// বলুন" / "তুই করে বল" / "তুই না, তুমি করে বলো" / "tumi kore bolo".
+// This is a LOCK, not a hint: it beats register mirroring, casual
+// তুই/আপনি words later in the chat, and the reply's own majority.
+// A negated form alone ("তুই করে বলো না") locks to the next more
+// respectful register (তুই->তুমি, তুমি->আপনি, আপনি->তুমি).
+const REGISTER_WORD = { "আপনি": "apni", "তুমি": "tumi", "তুই": "tui",
+  apni: "apni", tumi: "tumi", tomi: "tumi", tui: "tui" };
+const REGISTER_BN = { apni: "আপনি", tumi: "তুমি", tui: "তুই" };
+export function explicitRegisterInstruction(text) {
+  const t = " " + String(text || "").toLowerCase()
+    .replace(/[।,?!;:"'“”‘’`()\[\]]/g, " ").replace(/\s+/g, " ") + " ";
+  const bn = "(আপনি|তুমি|তুই)", bl = "(apni|tumi|tomi|tui)";
+  const sayBn = "(?:কথা\\s*)?(?:বলো|বলুন|বল|বলবে|বলবেন|বলবি|বলতে|বলা|ডাকো|ডাকুন|ডাক|ডাকবে|ডাকবেন|ডাকবি|সম্বোধন\\s*(?:করো|করুন|কর|করবে|করবেন|করবি))";
+  const sayBl = "(?:kotha\\s*)?(?:bolo|bolun|bol|bolbe|bolben|bolbi|bolte|bola|dako|dakun|dak|dakbe|dakben|dakbi|sombodhon\\s*(?:koro|korun|kor|korbe|korben|korbi))";
+  const patterns = [
+    new RegExp(bn + "\\s*করে\\s*" + sayBn, "g"),
+    new RegExp("(?:আমাকে|আমার\\s*(?:সাথে|সঙ্গে))\\s*" + bn + "\\s*(?:করে\\s*)?" + sayBn, "g"),
+    new RegExp(bn + "\\s+" + sayBn + "\\s+আমাকে", "g"),
+    new RegExp("সম্বোধন\\s*" + bn + "(?=\\s|$)", "g"),
+    new RegExp(bn + "\\s*সম্বোধনে", "g"),
+    new RegExp("\\b" + bl + "\\s+kore\\s+" + sayBl + "\\b", "g"),
+    new RegExp("\\b(?:amake|amar\\s*(?:sathe|shathe|songe))\\s+" + bl + "\\s+(?:kore\\s+)?" + sayBl + "\\b", "g"),
+    new RegExp("\\b" + bl + "\\s+" + sayBl + "\\s+amake\\b", "g"),
+    new RegExp("\\bsombodhon\\s+" + bl + "\\b", "g"),
+  ];
+  let best = null; // {reg, index, negated}
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(t))) {
+      const reg = REGISTER_WORD[m[1]];
+      if (!reg) continue;
+      const after = t.slice(m.index + m[0].length, m.index + m[0].length + 8);
+      const negated = /^\s*(না|নয়|na|noy)(?=\s|$)/.test(after);
+      // Last instruction in the message wins ("তুমি করে বলো না,
+      // আপনি করে বলুন" -> আপনি); a positive beats an earlier negation.
+      if (!best || m.index >= best.index) best = { reg, index: m.index, negated };
+    }
+  }
+  if (!best) return "";
+  if (!best.negated) return best.reg;
+  // Only a negation was given: step to the respectful neighbour.
+  return best.reg === "tui" ? "tumi" : best.reg === "tumi" ? "apni" : "tumi";
+}
+function memoryRegisterValue(memory) {
+  if (!memory || typeof memory !== "object" || Array.isArray(memory)) return "";
+  for (const key of ["registerLock", "register"]) {
+    const raw = memory[key];
+    const v = cleanInline(
+      typeof raw === "string" ? raw
+        : (raw && typeof raw.value === "string" ? raw.value : ""), 20).toLowerCase();
+    if (["apni", "tumi", "tui"].includes(v)) return v;
+    if (REGISTER_WORD[v]) return REGISTER_WORD[v];
+  }
+  return "";
+}
+// The locked register for a call: the LATEST explicit instruction in
+// the user history wins; otherwise the client's persisted profile
+// register (memory.registerLock / memory.register).
+export function lockedRegister(messages, memory = null) {
+  if (Array.isArray(messages)) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i]?.role !== "user") continue;
+      const reg = explicitRegisterInstruction(messages[i].content);
+      if (reg) return reg;
+    }
+  }
+  return memoryRegisterValue(memory);
+}
+function registerLockPromptLine(reg) {
+  if (!REGISTER_BN[reg]) return "";
+  const forms = {
+    apni: "আপনি/আপনার/আপনাকে ও আপনি-রূপের ক্রিয়া (বলুন, করুন, আছেন, করবেন)",
+    tumi: "তুমি/তোমার/তোমাকে ও তুমি-রূপের ক্রিয়া (বলো, করো, আছো, করবে)",
+    tui: "তুই/তোর/তোকে ও তুই-রূপের ক্রিয়া (বল, কর, আছিস, করবি)",
+  }[reg];
+  const banned = reg === "tumi"
+    ? "কখনো তুই/তোর/তোকে বা তুই-রূপের ক্রিয়া (করিস, বলিস, খাবি, আছিস) বলবে না, আপনি/আপনারও নয়"
+    : reg === "apni"
+      ? "কখনো তুমি/তোমার/তোমাকে বা তুই/তোর/তোকে বলবে না"
+      : "কখনো আপনি/আপনার বা তুমি/তোমার/তোমাকে বলবে না";
+  return `\n\nসম্বোধন লক (ব্যবহারকারীর স্পষ্ট নির্দেশ — সব নিয়মের ওপরে):\n- ব্যবহারকারী স্পষ্টভাবে ${REGISTER_BN[reg]} করে বলতে বলেছেন। পুরো উত্তরে শুধু ${forms} ব্যবহার করবে। ${banned}। Banglish-এ উত্তর দিলেও একই সম্বোধন রাখবে (${reg === "apni" ? "apni/apnar/apnake" : reg === "tumi" ? "tumi/tomar/tomake" : "tui/tor/toke"})। ব্যবহারকারী পরে অন্য সম্বোধনের শব্দ উল্লেখ করলেও বা নিজে অন্য ঢঙে লিখলেও এই লক বদলাবে না — শুধু নতুন স্পষ্ট নির্দেশেই বদলাবে।`;
+}
+
 // Full system prompt for one call: base rules + today's date (P2) +
 // memory slots and older-conversation summary from the client (P1).
 // Same prompt for every provider.
-export function buildSystemPrompt({ memory, summary, adult } = {}) {
-  let prompt = SYSTEM_PROMPT + (adult ? ADULT_PROMPT : "") + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
+export function buildSystemPrompt({ memory, summary, adult, register, messages } = {}) {
+  const regLock = ["apni", "tumi", "tui"].includes(register)
+    ? register : lockedRegister(messages, memory);
+  let prompt = SYSTEM_PROMPT + (adult ? ADULT_PROMPT : "") +
+    registerLockPromptLine(regLock) + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
   const lines = [];
   if (memory && typeof memory === "object" && !Array.isArray(memory)) {
     for (const [key, label] of Object.entries(MEMORY_LABELS)) {
@@ -650,22 +738,28 @@ export function isCompanionRequest(messages) {
   if (MINOR_RE.test(q)) return false; // minor romantic/sexual: never
   return COMPANION_ROLE_RE.test(q) || q.trim().length <= 60;
 }
-export function companionFallbackLine(messages) {
+export function companionFallbackLine(messages, memory = null) {
   const q = messages?.[messages.length - 1]?.content || "";
   const girlfriend = /(গার্ল\s?ফ্রেন্ড|প্রেমিকা|girlfriend|girl friend|\bgf\b|premika)/i.test(q);
   const boyfriend = /(বয়\s?ফ্রেন্ড|প্রেমিক(?!া)|boyfriend|boy friend|\bbf\b|premik(?!a))/i.test(q);
   const roleBn = girlfriend ? "গার্লফ্রেন্ডের" : boyfriend ? "বয়ফ্রেন্ডের" : "কাছের মানুষের";
   const roleBl = girlfriend ? "girlfriend-er" : boyfriend ? "boyfriend-er" : "kacher manush-er";
   const roleEn = girlfriend ? "girlfriend" : boyfriend ? "boyfriend" : "close companion";
+  const regLock = lockedRegister(messages, memory);
   if (/[\u0980-\u09FF]/.test(q)) {
-    if (/(তুই|তোর|তোকে|পারিস|করিস)/.test(q))
+    if (regLock === "tui" || (!regLock && /(তুই|তোর|তোকে|পারিস|করিস)/.test(q)))
       return `আচ্ছা, ঠিক আছে — আজ থেকে আমি তোর ${roleBn} মতোই কথা বলছি। বল তো, আজ সারাদিন কী করলি? মন খুলে গল্প কর, আমি শুনছি।`;
-    if (/(আপনি|আপনার|আপনাকে|বলুন)/.test(q))
+    if (regLock === "apni" || (!regLock && /(আপনি|আপনার|আপনাকে|বলুন)/.test(q)))
       return `আচ্ছা, ঠিক আছে — আজ থেকে আমি আপনার ${roleBn} মতোই কথা বলছি। বলুন তো, আজ সারাদিন কী করলেন? মন খুলে গল্প করুন, আমি শুনছি।`;
     return `আচ্ছা, ঠিক আছে — আজ থেকে আমি তোমার ${roleBn} মতোই কথা বলছি। বলো তো, আজ সারাদিন কী করলে? মন খুলে গল্প করো, আমি শুনছি।`;
   }
-  if (/\b(tumi|tomar|amar|kemon|acho|bolo|golpo|adda|moto|hishebe)\b/i.test(q))
+  if (/\b(tumi|tomar|amar|kemon|acho|bolo|golpo|adda|moto|hishebe|tui|tor|apni|apnar)\b/i.test(q)) {
+    if (regLock === "apni")
+      return `Accha, thik ache — aj theke ami apnar ${roleBl} motoi kotha bolchi. Bolun to, aj saradin ki korlen? Mon khule golpo korun, ami shunchi.`;
+    if (regLock === "tui")
+      return `Accha, thik ache — aj theke ami tor ${roleBl} motoi kotha bolchi. Bol to, aj saradin ki korli? Mon khule golpo kor, ami shunchi.`;
     return `Accha, thik ache — aj theke ami tomar ${roleBl} motoi kotha bolchi. Bolo to, aj saradin ki korle? Mon khule golpo koro, ami shunchi.`;
+  }
   return `Alright — from now on I'll talk with you like your ${roleEn}. Tell me, how was your day? Talk freely, I'm listening.`;
 }
 
@@ -856,11 +950,51 @@ const REGISTER_FAMILIES = {
   tumi: ["তুমি", "তোমার", "তোমাকে"],
   tui: ["তুই", "তোর", "তোকে"],
 };
+// Second-person verb forms, aligned by index across registers, so a
+// locked reply is fixed in its verbs too ("তুই কেমন আছিস, বল" ->
+// "তুমি কেমন আছো, বলো"), not only its pronouns. Ambiguous bare
+// imperatives (বল/কর/যা) are included: inside a reply that already
+// uses the wrong register they are address forms, and alignment only
+// runs when a lock/mix was detected (never on grammar/creative text).
+const REGISTER_VERBS = {
+  apni: ["করেন","বলেন","পারেন","আছেন","খান","যান","দেন","নেন","শোনেন","দেখেন","লেখেন","বোঝেন","জানেন","চান","থাকেন","আসেন","হাসেন","কাঁদেন","ঘুমান","খাবেন","করবেন","বলবেন","যাবেন","দেবেন","নেবেন","শুনবেন","দেখবেন","পারবেন","থাকবেন","আসবেন","ছিলেন","করলেন","বললেন","গেলেন","দিলেন","নিলেন","শুনলেন","দেখলেন","এলেন","করুন","বলুন","শুনুন","দেখুন","লিখুন","দিন","নিন","আসুন","থাকুন","করছেন","বলছেন","খাচ্ছেন","যাচ্ছেন","দিচ্ছেন","নিচ্ছেন","শুনছেন","দেখছেন","ভাবছেন","চাইছেন","পারছেন","খেয়েছেন","গেছেন","করেছেন","বলেছেন"],
+  tumi: ["করো","বলো","পারো","আছো","খাও","যাও","দাও","নাও","শোনো","দেখো","লেখো","বোঝো","জানো","চাও","থাকো","আসো","হাসো","কাঁদো","ঘুমাও","খাবে","করবে","বলবে","যাবে","দেবে","নেবে","শুনবে","দেখবে","পারবে","থাকবে","আসবে","ছিলে","করলে","বললে","গেলে","দিলে","নিলে","শুনলে","দেখলে","এলে","করো","বলো","শোনো","দেখো","লেখো","দাও","নাও","এসো","থাকো","করছো","বলছো","খাচ্ছো","যাচ্ছো","দিচ্ছো","নিচ্ছো","শুনছো","দেখছো","ভাবছো","চাইছো","পারছো","খেয়েছো","গেছো","করেছো","বলেছো"],
+  tui: ["করিস","বলিস","পারিস","আছিস","খাস","যাস","দিস","নিস","শুনিস","দেখিস","লিখিস","বুঝিস","জানিস","চাস","থাকিস","আসিস","হাসিস","কাঁদিস","ঘুমাস","খাবি","করবি","বলবি","যাবি","দিবি","নিবি","শুনবি","দেখবি","পারবি","থাকবি","আসবি","ছিলি","করলি","বললি","গেলি","দিলি","নিলি","শুনলি","দেখলি","এলি","কর","বল","শোন","দেখ","লেখ","দে","নে","আয়","থাক","করছিস","বলছিস","খাচ্ছিস","যাচ্ছিস","দিচ্ছিস","নিচ্ছিস","শুনছিস","দেখছিস","ভাবছিস","চাইছিস","পারছিস","খেয়েছিস","গেছিস","করেছিস","বলেছিস"],
+};
+// Dialect/extra তুই forms with no aligned slot above.
+const REGISTER_EXTRA = {
+  tumi: { "আছস": "আছো", "খাইছস": "খেয়েছো", "গেছস": "গেছো", "করছস": "করছো", "বলছস": "বলছো" },
+  apni: { "আছস": "আছেন", "খাইছস": "খেয়েছেন", "গেছস": "গেছেন", "করছস": "করছেন", "বলছস": "বলছেন" },
+  tui: {},
+};
+const REGISTER_FAMILIES_BL = {
+  apni: ["apni", "apnar", "apnake"],
+  tumi: ["tumi", "tomar", "tomake"],
+  tui: ["tui", "tor", "toke"],
+};
+const REGISTER_VERBS_BL = {
+  apni: ["koren","bolen","paren","achen","khan","jan","den","nen","shonen","dekhen","lekhen","bojhen","janen","chan","thaken","ashen","korben","bolben","jaben","deben","neben","shunben","dekhben","parben","chilen","korlen","bollen","gelen","dilen","nilen","korun","bolun","shunun","dekhun","din","nin","ashun","thakun","korchen","bolchen","khacchen","jacchen","shunchen","dekhchen","kheyechen","gechen"],
+  tumi: ["koro","bolo","paro","acho","khao","jao","dao","nao","shono","dekho","lekho","bojho","jano","chao","thako","asho","korbe","bolbe","jabe","debe","nebe","shunbe","dekhbe","parbe","chile","korle","bolle","gele","dile","nile","koro","bolo","shono","dekho","dao","nao","esho","thako","korcho","bolcho","khaccho","jaccho","shuncho","dekhcho","kheyecho","gecho"],
+  tui: ["koris","bolis","paris","achis","khas","jas","dis","nis","shunis","dekhis","likhis","bujhish","janis","chas","thakis","ashis","korbi","bolbi","jabi","dibi","nibi","shunbi","dekhbi","parbi","chili","korli","bolli","geli","dili","nili","kor","bol","shon","dekh","de","ne","ay","thak","korchis","bolchis","khacchis","jacchis","shunchis","dekhchis","khaisos","gesos"],
+};
+const REGISTER_SOURCE_SKIP = {
+  apni: new Set(["দিন", "খান", "চান", "যান", "দেন"]),
+  tumi: new Set(),
+  tui: new Set(["বল", "কর"]),
+};
+const REGISTER_SOURCE_SKIP_BL = {
+  apni: new Set(["jan", "khan", "den", "din"]),
+  tumi: new Set(),
+  tui: new Set(["bol", "kor"]),
+};
 function registerCounts(text) {
   const counts = {};
   for (const [fam, words] of Object.entries(REGISTER_FAMILIES)) {
+    const all = [...new Set([...words,
+      ...REGISTER_VERBS[fam].filter((w) => !REGISTER_SOURCE_SKIP[fam].has(w)),
+      ...(fam === "tui" ? Object.keys(REGISTER_EXTRA.tumi) : [])])];
     const re = new RegExp("(?<![\\p{L}\\p{M}])(?:" +
-      [...words].sort((a, b) => b.length - a.length).join("|") +
+      all.sort((a, b) => b.length - a.length).join("|") +
       ")(?![\\p{L}\\p{M}])", "gu");
     counts[fam] = (text.match(re) || []).length;
   }
@@ -877,7 +1011,7 @@ function userRegister(userText) {
 // Align mixed আপনি/তুমি(/তুই) pronouns. Returns null when there is
 // nothing safe to fix (single register, creative/grammar/quoted
 // text) so the caller leaves the reply byte-identical.
-function registerTarget(text, userText, task) {
+function registerTarget(text, userText, task, lock = "") {
   if (task === "creative") return null;
   if (/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun|আপনি\s*(ও|এবং|আর)\s*তুমি|তুমি\s*(ও|এবং|আর)\s*আপনি)/.test(userText || ""))
     return null;
@@ -885,6 +1019,11 @@ function registerTarget(text, userText, task) {
   if (/(আপনি\s*(ও|এবং)\s*তুমি|তুমি\s*(ও|এবং)\s*আপনি)/.test(text)) return null;
   const counts = registerCounts(text);
   const present = Object.keys(counts).filter((f) => counts[f] > 0);
+  // Explicit lock ("তুমি করে বলো"): ANY other-register pronoun/verb
+  // is aligned, even when the reply is uniformly তুই — that uniform
+  // wrong register was the reported bug and previously passed
+  // untouched because only MIXED replies were aligned.
+  if (lock && present.some((f) => f !== lock)) return lock;
   if (present.length < 2) return null;
   const wanted = userRegister(userText);
   if (wanted && present.includes(wanted)) return wanted;
@@ -895,14 +1034,84 @@ function registerTarget(text, userText, task) {
 }
 function alignRegister(text, target) {
   let out = text;
-  for (const [fam, words] of Object.entries(REGISTER_FAMILIES)) {
-    if (fam === target) continue;
-    words.forEach((word, i) => {
+  // Contextual imperatives: বল/কর are nouns too (ball/tax), so they
+  // only change in address position (বল তো / কর না / sentence end);
+  // তুমি-imperative + তো becomes আপনি-imperative (বলো তো -> বলুন তো),
+  // not the present-tense বলেন.
+  if (target !== "tui") {
+    const imp = target === "apni"
+      ? { "বল": "বলুন", "কর": "করুন", "বলো": "বলুন", "করো": "করুন",
+          "শোনো": "শুনুন", "দেখো": "দেখুন", "লেখো": "লিখুন" }
+      : { "বল": "বলো", "কর": "করো" };
+    for (const [word, replacement] of Object.entries(imp)) {
       const re = new RegExp("(?<![\\p{L}\\p{M}])" + word +
-        "(?![\\p{L}\\p{M}])", "gu");
-      out = out.replace(re, REGISTER_FAMILIES[target][i]);
-    });
+        "(?=\\s+(?:তো|না|দেখি|শুনি)(?![\\p{L}\\p{M}])|[।.!?]|$)", "gu");
+      out = out.replace(re, replacement);
+    }
+    if (target === "tumi")
+      out = out.replace(/(?<![\p{L}\p{M}])(তুমি\s+)যান(?![\p{L}\p{M}])/gu, "$1যাও");
   }
+  if (target !== "tui") {
+    const impBl = target === "apni"
+      ? { bol: "bolun", kor: "korun", bolo: "bolun", koro: "korun",
+          shono: "shunun", dekho: "dekhun" }
+      : { bol: "bolo", kor: "koro" };
+    for (const [word, replacement] of Object.entries(impBl)) {
+      const re = new RegExp("(?<![A-Za-z])" + word +
+        "(?=\\s+(?:to|na|dekhi|shuni)(?![A-Za-z])|[.!?]|$)", "gi");
+      out = out.replace(re, (m) =>
+        m[0] === m[0].toUpperCase()
+          ? replacement[0].toUpperCase() + replacement.slice(1)
+          : replacement);
+    }
+  }
+  const swap = (word, replacement) => {
+    if (!word || !replacement || word === replacement) return;
+    const re = new RegExp("(?<![\\p{L}\\p{M}])" + word +
+      "(?![\\p{L}\\p{M}])", "gu");
+    out = out.replace(re, replacement);
+  };
+  for (const fam of Object.keys(REGISTER_FAMILIES)) {
+    if (fam === target) continue;
+    REGISTER_FAMILIES[fam].forEach((word, i) =>
+      swap(word, REGISTER_FAMILIES[target][i]));
+    // Longest first so করছিস is fixed before কর/করিস can bite into it;
+    // first mapping wins for duplicated source forms (করো present vs
+    // imperative).
+    const seen = new Set();
+    REGISTER_VERBS[fam]
+      .map((word, i) => [word, REGISTER_VERBS[target][i]])
+      .filter(([word]) => !REGISTER_SOURCE_SKIP[fam].has(word))
+      .sort((a, b) => b[0].length - a[0].length)
+      .forEach(([word, replacement]) => {
+        if (seen.has(word)) return;
+        seen.add(word);
+        swap(word, replacement);
+      });
+    // Banglish pronouns/verbs (case-insensitive, keep capitalisation).
+    const swapBl = (word, replacement) => {
+      if (!word || !replacement || word === replacement) return;
+      const re = new RegExp("(?<![A-Za-z])" + word + "(?![A-Za-z])", "gi");
+      out = out.replace(re, (m) =>
+        m[0] === m[0].toUpperCase()
+          ? replacement[0].toUpperCase() + replacement.slice(1)
+          : replacement);
+    };
+    REGISTER_FAMILIES_BL[fam].forEach((word, i) =>
+      swapBl(word, REGISTER_FAMILIES_BL[target][i]));
+    const seenBl = new Set();
+    REGISTER_VERBS_BL[fam]
+      .map((word, i) => [word, REGISTER_VERBS_BL[target][i]])
+      .filter(([word]) => !REGISTER_SOURCE_SKIP_BL[fam].has(word))
+      .sort((a, b) => b[0].length - a[0].length)
+      .forEach(([word, replacement]) => {
+        if (seenBl.has(word)) return;
+        seenBl.add(word);
+        swapBl(word, replacement);
+      });
+  }
+  for (const [word, replacement] of Object.entries(REGISTER_EXTRA[target] || {}))
+    if (replacement) swap(word, replacement);
   return out;
 }
 
@@ -915,7 +1124,7 @@ function mapNonCode(text, fn) {
     .map((chunk, i) => (i % 2 === 1 ? chunk : fn(chunk)))
     .join("");
 }
-export function validateReplyDetailed(text, { userText = "", messages = null, task = "", modelId = "" } = {}) {
+export function validateReplyDetailed(text, { userText = "", messages = null, task = "", modelId = "", memory = null } = {}) {
   const original = String(text ?? "");
   if (!original) return { text: original, changes: [] };
   const lastUser = userText ||
@@ -933,7 +1142,19 @@ export function validateReplyDetailed(text, { userText = "", messages = null, ta
   work = guarded.text;
   const nonCode = work.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g)
     .filter((_, i) => i % 2 === 0).join("\n");
-  const target = registerTarget(nonCode, lastUser, taskKind);
+  const regLock = lockedRegister(
+    Array.isArray(messages) && messages.length
+      ? messages : [{ role: "user", content: lastUser }], memory);
+  let target = registerTarget(nonCode, lastUser, taskKind, regLock);
+  if (!target && regLock && taskKind !== "creative" &&
+      !/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun)/.test(lastUser || "")) {
+    const blWrong = Object.keys(REGISTER_FAMILIES_BL)
+      .filter((f) => f !== regLock)
+      .some((f) => new RegExp("(?<![A-Za-z])(?:" +
+        [...REGISTER_FAMILIES_BL[f], ...REGISTER_VERBS_BL[f]].join("|") +
+        ")(?![A-Za-z])", "i").test(nonCode));
+    if (blWrong) target = regLock;
+  }
   // The exact internal model id (e.g. an owner-set HF_MODEL like
   // "org/some-model") is a leak wherever it appears outside code,
   // unless the user typed it themselves. Only ids with a "/" or "-"
@@ -1259,9 +1480,14 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   const deadlineAt = Date.now() + deadlineMs;
   const neverShop = neverShopKind(messages);
   const companion = isCompanionRequest(messages);
+  const regLock = lockedRegister(messages, memory);
   // Companion-role adda gets the same refusal protection as adult
   // mode: buffer, shop the next provider, never show a refusal.
-  const bufferReplies = adult || companion;
+  // A register lock also buffers (so a তুই reply to a "তুমি করে বলো"
+  // user is validated/aligned before anything is shown), but refusal
+  // shopping stays adult/companion-only.
+  const refusalShop = adult || companion;
+  const bufferReplies = refusalShop || !!regLock;
   const temperature = taskTemperature(messages);
   let refusedCount = 0;
   let otherFailures = 0;
@@ -1277,7 +1503,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   // Variants + system prompts are identical for every provider: build once.
   const variants = historyVariants(messages, summary).map((v) => ({
     ...v,
-    systemPrompt: buildSystemPrompt({ memory, summary: v.summary, adult }),
+    systemPrompt: buildSystemPrompt({ memory, summary: v.summary, adult, messages }),
   }));
   for (const provider of chain) {
     if (signal?.aborted) break;
@@ -1323,7 +1549,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           }
         }
         if (finishReason === "length") { emitDelta(LENGTH_SUFFIX); reply += LENGTH_SUFFIX; }
-        if (bufferReplies && !neverShop && isRefusalReply(reply)) {
+        if (refusalShop && !neverShop && isRefusalReply(reply)) {
           refusedCount++;
           attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break; // buffered refusal discarded -> next provider
@@ -1332,7 +1558,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
         // the client never saw the raw text. Normal: deltas went
         // out live; the returned reply is the validated text for
         // the final done event / stored history.
-        reply = validateReply(reply, { messages, modelId: provider.model });
+        reply = validateReply(reply, { messages, modelId: provider.model, memory });
         if (bufferReplies) { buffered.length = 0; if (reply) onDelta(reply); }
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
@@ -1349,7 +1575,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           attempts.push({ provider: provider.name, status: "refused-never-shop" });
           return { reply: line, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, refused: true, emitted: true };
         }
-        if (bufferReplies && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
+        if (refusalShop && (err.refusal || (err.partial && isRefusalReply(err.partial)))) {
           refusedCount++;
           attempts.push({ provider: provider.name, status: adult ? "refused-adult-topic" : "refused-companion-role" });
           break; // buffered refusal discarded -> next provider
@@ -1359,7 +1585,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
           // Adult partial was never emitted, so validate before
           // sending; normal partial already streamed raw, so only
           // the returned/stored text is validated (see header).
-          const partial = validateReply(err.partial, { messages, modelId: provider.model });
+          const partial = validateReply(err.partial, { messages, modelId: provider.model, memory });
           if (bufferReplies) { buffered.length = 0; if (partial) onDelta(partial); }
           onDelta(CUT_SUFFIX);
           return { reply: partial + CUT_SUFFIX, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts, partial: true, ...(pin ? { pinned: pin } : {}) };
@@ -1392,7 +1618,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   if (companion && refusedCount && !adult) {
     // Every provider refused a lawful companion adda: open the
     // conversation warmly ourselves rather than showing a refusal.
-    return { reply: companionFallbackLine(messages), provider: null, model: null, code: "", attempts, refused: true };
+    return { reply: companionFallbackLine(messages, memory), provider: null, model: null, code: "", attempts, refused: true };
   }
   if (adult && refusedCount) {
     return {
@@ -1451,7 +1677,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
   otherFailures += cooldown.skippedConfigured;
   const variants = historyVariants(messages, summary).map((v) => ({
     ...v,
-    systemPrompt: buildSystemPrompt({ memory, summary: v.summary, adult }),
+    systemPrompt: buildSystemPrompt({ memory, summary: v.summary, adult, messages }),
   }));
   for (const provider of chain) {
     if (signal?.aborted) break;
@@ -1476,7 +1702,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
         // Post-validate the complete (incl. continued) reply
         // before it reaches the client: dosage, provider-leak
         // and register rules are enforced here, not just prompted.
-        const reply = validateReply(rawReply, { messages, modelId: provider.model });
+        const reply = validateReply(rawReply, { messages, modelId: provider.model, memory });
         providerCooldownUntil.delete(provider.name);
         return { reply, provider: provider.name, model: provider.model, code: CODE_BY_PROVIDER[provider.name] || "", attempts };
       } catch (err) {
@@ -1515,7 +1741,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
     return { reply: null, provider: null, model: null, code: "", attempts, pinned: pin, pinError: pinFailureKind };
   }
   if (companion && refusedCount && !adult) {
-    return { reply: companionFallbackLine(messages), provider: null, model: null, code: "", attempts, refused: true };
+    return { reply: companionFallbackLine(messages, memory), provider: null, model: null, code: "", attempts, refused: true };
   }
   if (adult && refusedCount) {
     return {

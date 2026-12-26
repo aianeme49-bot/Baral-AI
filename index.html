@@ -224,12 +224,6 @@ main{position:relative}
 .privacy-hero{text-align:center;padding:20px 16px;margin-bottom:14px;border-radius:16px;background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.16)}
 .privacy-hero svg{width:30px;height:30px;color:var(--teal);margin-bottom:10px}
 .privacy-hero p{font-size:15.5px;line-height:1.75;color:var(--text);margin:0}
-.privacy-toggle{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.privacy-toggle .pt-text{flex:1;min-width:0;font-size:14.5px;font-weight:500;line-height:1.55;color:var(--text)}
-.privacy-toggle input{appearance:none;-webkit-appearance:none;width:46px;height:27px;flex-shrink:0;border-radius:99px;background:rgba(143,184,178,.28);position:relative;cursor:pointer;transition:background .2s;margin:0}
-.privacy-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#e6f4f1;transition:left .2s}
-.privacy-toggle input:checked{background:var(--teal2)}
-.privacy-toggle input:checked::after{left:22px}
 .privacy-transfer{display:flex;gap:8px;margin-top:14px}
 .privacy-transfer button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:11px 8px;font-size:14px;font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer}
 .privacy-transfer button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
@@ -468,7 +462,6 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
 <p>আপনার মনে-রাখা তথ্য কোনো ক্লাউডে জমা হয় না, কোথাও যায় না — শুধু আপনার ফোনেই সংরক্ষিত।</p>
 </div>
-<label class="privacy-toggle"><span class="pt-text">গোপন তথ্য অনলাইনে পাঠাবেন না</span><input type="checkbox" id="noSecretToggle" aria-label="গোপন তথ্য অনলাইনে পাঠাবেন না"></label>
 <div id="storageMeter" aria-live="polite"></div>
 <div class="privacy-transfer">
 <button id="exportBtn" type="button" title="সব চ্যাট JSON ফাইলে নামান">⬇ এক্সপোর্ট</button>
@@ -3476,9 +3469,10 @@ const $=id=>document.getElementById(id);
 const chatEl=$("chat"),inner=$("chatInner"),input=$("input"),sendBtn=$("send"),statusEl=$("status"),statusText=$("statusText");
 let chats=sanitizeChats(store.get("baral-chats",[])),currentId=null;
 let busy=false,stopRequested=false,activeCtrl=null,attachedDocs=[],attachBusy=false;
-let privacy=store.get("baral-privacy",{});if(!privacy||typeof privacy!=="object")privacy={};
-privacy={noSecretToApi:!!privacy.noSecretToApi};
-function savePrivacy(){store.set("baral-privacy",privacy)}
+// Secret protection is always on internally (no UI toggle): secret-like
+// remembered entries (codes/passwords) are never sent online, while the
+// memory needed for a personal reply (name, region, ডাক, topics) still is.
+const privacy={noSecretToApi:true};
 function combinedDoc(){
 if(!attachedDocs.length)return null;
 if(attachedDocs.length===1)return attachedDocs[0];
@@ -4219,7 +4213,6 @@ window.addEventListener("resize",fitViewport);fitViewport();
 $("chatSearch").addEventListener("input",renderRecent);
 // ---- privacy panel (remembered info stays internal; never listed in UI) ----
 function openPrivacy(){
-$("noSecretToggle").checked=!!privacy.noSecretToApi;
 updateStorageMeter();$("privacyModal").classList.add("show");closeDrawer();
 }
 function closePrivacy(){$("privacyModal").classList.remove("show")}
@@ -4228,7 +4221,6 @@ $("privacyClose").onclick=closePrivacy;
 $("privacyCloseTop").onclick=closePrivacy;
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePrivacy()});
-$("noSecretToggle").addEventListener("change",e=>{privacy.noSecretToApi=!!e.target.checked;savePrivacy()});
 $("privacyForgetAll").onclick=()=>{if(!confirm("মনে রাখা সব তথ্য মুছে ফেলবেন? চ্যাটের ইতিহাস থাকবে।"))return;
 forgetProfile();updateProfile();updateStorageMeter()};
 // ---- chat export / import ----

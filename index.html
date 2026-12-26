@@ -230,21 +230,6 @@ main{position:relative}
 .privacy-toggle input::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#e6f4f1;transition:left .2s}
 .privacy-toggle input:checked{background:var(--teal2)}
 .privacy-toggle input:checked::after{left:22px}
-.mem-details{border-bottom:1px solid var(--line)}
-.mem-details summary{display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer;list-style:none}
-.mem-details:not([open]) #memList{display:none}
-.mem-details summary::-webkit-details-marker{display:none}
-.mem-details summary .mcount{color:var(--muted);font-size:13px;font-weight:400}
-.mem-details summary .chev{margin-left:auto;width:16px;height:16px;color:var(--muted);transition:transform .2s}
-.mem-details[open] summary .chev{transform:rotate(180deg)}
-#memList{padding:2px 0 12px}
-.mem-row{display:flex;align-items:center;gap:10px;padding:9px 4px;font-size:14px;line-height:1.55}
-.mem-row+.mem-row{border-top:1px solid rgba(143,184,178,.1)}
-.mem-row .mk{color:var(--muted);flex-shrink:0;min-width:74px}
-.mem-row .mv{flex:1;min-width:0;word-break:break-word;color:var(--text)}
-.mem-row button{flex-shrink:0;background:transparent;border:0;color:var(--muted);border-radius:8px;padding:5px 8px;font-size:12.5px;cursor:pointer}
-.mem-row button:hover{color:#fca5a5;background:rgba(248,113,113,.08)}
-.mem-empty{color:var(--muted);font-size:14px;padding:4px}
 .privacy-transfer{display:flex;gap:8px;margin-top:14px}
 .privacy-transfer button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:11px 8px;font-size:14px;font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer}
 .privacy-transfer button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
@@ -338,8 +323,6 @@ form.has-text #mic{display:inline-flex}
 .name-card,.privacy-card{width:100%;max-height:calc(var(--vh,100dvh) - 24px);padding:20px 16px;border-radius:18px}
 .name-card img{width:52px;height:52px;margin-bottom:10px}
 .name-actions button,.privacy-actions button{min-height:50px}
-.mem-row button{min-height:40px;padding:7px 12px}
-.mem-details summary{min-height:50px}
 #dropOverlay{font-size:17px;padding:16px}
 }
 @media(max-width:400px){
@@ -429,7 +412,7 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 <div class="side-label">সাম্প্রতিক আলোচনা</div>
 <div id="recent"></div>
 <div class="side-tools">
-<button id="privacyBtn" type="button" title="মনে রাখা তথ্য ও গোপনীয়তা">🔒 গোপনীয়তা</button>
+<button id="privacyBtn" type="button" title="গোপনীয়তা">🔒 গোপনীয়তা</button>
 </div>
 <div class="profile" id="profileCard" title="প্রোফাইল বদলাতে চাপ দিন" role="button" tabindex="0" aria-label="প্রোফাইল বদলান"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span id="profileMeta">Baral AI 1.0</span></div></div>
 </aside>
@@ -486,10 +469,6 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 <p>আপনার মনে-রাখা তথ্য কোনো ক্লাউডে জমা হয় না, কোথাও যায় না — শুধু আপনার ফোনেই সংরক্ষিত।</p>
 </div>
 <label class="privacy-toggle"><span class="pt-text">গোপন তথ্য অনলাইনে পাঠাবেন না</span><input type="checkbox" id="noSecretToggle" aria-label="গোপন তথ্য অনলাইনে পাঠাবেন না"></label>
-<details class="mem-details" id="memDetails">
-<summary>মনে রাখা তথ্য <span class="mcount" id="memCount"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-<div id="memList"></div>
-</details>
 <div id="storageMeter" aria-live="polite"></div>
 <div class="privacy-transfer">
 <button id="exportBtn" type="button" title="সব চ্যাট JSON ফাইলে নামান">⬇ এক্সপোর্ট</button>
@@ -3735,44 +3714,12 @@ window.addEventListener("resize",fitViewport);fitViewport();
 
 // ---- chat search ----
 $("chatSearch").addEventListener("input",renderRecent);
-// ---- privacy panel: remembered items, delete individually ----
-const SLOT_LABELS={name:"নাম",division:"বিভাগ",district:"জেলা",upazila:"উপজেলা",colour:"প্রিয় রং",color:"প্রিয় রং",code:"কোড",note:"নোট",hobby:"শখ",age:"বয়স",profession:"পেশা",food:"প্রিয় খাবার",song:"প্রিয় গান",book:"প্রিয় বই",nickname:"ডাকনাম",likes:"পছন্দ",dislikes:"অপছন্দ"};
-function renderMemList(){
-const box=$("memList");box.innerHTML="";
-const rows=[];
-const add=(label,value,del)=>{if(value)rows.push({label,value:String(value),del})};
-add("নাম",learn.name,()=>{learn.name="";learn.nameSkipped=true;if(learn.slotTimes)delete learn.slotTimes.name;saveLearn();updateProfile()});
-add("বিভাগ",learn.division,()=>{learn.division="";learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.division;delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
-add("জেলা",learn.district,()=>{learn.district="";learn.upazila="";if(learn.slotTimes){delete learn.slotTimes.district;delete learn.slotTimes.upazila}saveLearn();updateProfile()});
-add("উপজেলা",learn.upazila,()=>{learn.upazila="";if(learn.slotTimes)delete learn.slotTimes.upazila;saveLearn();updateProfile()});
-add("ডাক / সম্বোধন",learn.addressTerm,()=>{learn.addressTerm="";learn.addressTerms=[];if(learn.slots)delete learn.slots.nickname;if(learn.slotTimes)delete learn.slotTimes.addressTerm;saveLearn()});
-add("সম্পর্ক",learn.relationshipRole,()=>{learn.relationshipRole="";if(learn.slotTimes)delete learn.slotTimes.relationshipRole;saveLearn()});
-if(learn.conversationMemory&&learn.conversationMemory.length)add("আগের আলোচনার স্মৃতি",learn.conversationMemory.length+"টি চ্যাট — সর্বশেষ: "+(learn.conversationMemory[0].title||learn.conversationMemory[0].summary||"").slice(0,80),()=>{learn.conversationMemory=[];learn.forgotAt=Date.now();saveLearn()});
-for(const k in (learn.slots||{}))add(SLOT_LABELS[k]||k,learn.slots[k],()=>{delete learn.slots[k];if(learn.slotTimes)delete learn.slotTimes[k];saveLearn()});
-(learn.notes||[]).forEach((n,i)=>add("সংশোধনী",n,()=>{learn.notes.splice(i,1);saveLearn()}));
-for(const w in (learn.words||{}))add("শেখা শব্দ: "+w,learn.words[w],()=>{delete learn.words[w];saveLearn()});
-for(const t in (learn.topics||{}))add("আগ্রহ",t+" ("+learn.topics[t]+" বার)",()=>{delete learn.topics[t];saveLearn()});
-if(learn.lang)add("ভাষা পছন্দ",learn.lang,()=>{learn.lang="";saveLearn()});
-if(learn.register)add("সম্বোধন",learn.register==="apni"?"আপনি":learn.register==="tumi"?"তুমি":"তুই",()=>{learn.register="";learn.registerLock="";saveLearn()});
-const mc=$("memCount");if(mc)mc.textContent=rows.length?"("+rows.length+")":"";
-if(!rows.length){const e=document.createElement("div");e.className="mem-empty";
-e.textContent="এখনো কিছু মনে রাখা হয়নি।";box.appendChild(e);return}
-rows.forEach(r=>{
-const row=document.createElement("div");row.className="mem-row";
-const k=document.createElement("span");k.className="mk";k.textContent=r.label;row.appendChild(k);
-const v=document.createElement("span");v.className="mv";v.textContent=r.value;row.appendChild(v);
-const del=document.createElement("button");del.type="button";del.textContent="মুছো";del.setAttribute("aria-label",r.label+" মুছুন");
-del.onclick=()=>{r.del();renderMemList();updateStorageMeter()};
-row.appendChild(del);box.appendChild(row);
-});
-}
-function collapseMemList(){const d=$("memDetails");if(d)d.removeAttribute("open")}
+// ---- privacy panel (remembered info stays internal; never listed in UI) ----
 function openPrivacy(){
-collapseMemList();
 $("noSecretToggle").checked=!!privacy.noSecretToApi;
-renderMemList();collapseMemList();updateStorageMeter();$("privacyModal").classList.add("show");closeDrawer();
+updateStorageMeter();$("privacyModal").classList.add("show");closeDrawer();
 }
-function closePrivacy(){collapseMemList();$("privacyModal").classList.remove("show")}
+function closePrivacy(){$("privacyModal").classList.remove("show")}
 $("privacyBtn").onclick=openPrivacy;
 $("privacyClose").onclick=closePrivacy;
 $("privacyCloseTop").onclick=closePrivacy;
@@ -3780,7 +3727,7 @@ $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))c
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePrivacy()});
 $("noSecretToggle").addEventListener("change",e=>{privacy.noSecretToApi=!!e.target.checked;savePrivacy()});
 $("privacyForgetAll").onclick=()=>{if(!confirm("মনে রাখা সব তথ্য মুছে ফেলবেন? চ্যাটের ইতিহাস থাকবে।"))return;
-forgetProfile();updateProfile();renderMemList();updateStorageMeter()};
+forgetProfile();updateProfile();updateStorageMeter()};
 // ---- chat export / import ----
 $("exportBtn").onclick=()=>{
 const data={app:"Baral AI",version:1,exportedAt:new Date().toISOString(),

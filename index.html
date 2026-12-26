@@ -650,7 +650,7 @@ const n=norm(t);
 // Banglish first, with the everyday/romantic/adda vocabulary people
 // actually type (tomr, vabci, vabteci, kotha, ak, bar bar...). These
 // must NEVER fall through to English: "tomr kotha vabci" is Banglish.
-if(/\b(tumi|tomi|tomar|tomr|tomake|tomak|amar|ami|kemon|acho|achen|ki|koro|korcho|korchi|korci|kori|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|bolba|bolbe|bolben|boli|bolchi|bolci|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|kotha|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|toke|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shunchi|shuncho|shunchen|bujhte|parcho|parchen|parchi|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|lagtese|lagtese|bhalo lagche|valo lagche|bore|boring lagche|birokto|birokti|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|bari|thako|bhalobasho|valobasho|bhalobashi|valobashi|sahajjo|porikkha|porashona|vabci|vabchi|vabteci|vabtesi|vabtechi|bhabci|bhabchi|bhabteci|bhabtesi|vabte|bhabte|vabcho|bhabcho|ak|ek|bar|barbar|ja|mone|porche|portese|miss|hocche|hoiche|jacchi|jaccho|khacchi|khaccho|dekhchi|dekhcho|lock koro|vasa lock|bhasha lock|kholo|khule|soraw|mon|kharap|aj|ajke|kosto|kanna|jhogra|jani|accha|acha|ha|hya|hum|humm|hobe|korle|upay|poramorsho|uchit|ekhon|chaile|thakle|bhari|halka|bosho|boshbo|klanti|chinta|tension lagche)\b/.test(n))return "banglish";
+if(/\b(tumi|tomi|tomar|tomr|tomake|tomak|amar|ami|kemon|acho|achen|ki|koro|korcho|korchi|korci|kori|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|bolba|bolbe|bolben|boli|bolchi|bolci|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|kotha|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|toke|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shunchi|shuncho|shunchen|bujhte|parcho|parchen|parchi|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|lagtese|lagtese|bhalo lagche|valo lagche|bore|boring lagche|birokto|birokti|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|boyos|bari|basha|thako|bou|jamai|biye|famely|famili|premika|premik|ace|ache|ase|bhalobasho|valobasho|bhalobashi|valobashi|sahajjo|porikkha|porashona|vabci|vabchi|vabteci|vabtesi|vabtechi|bhabci|bhabchi|bhabteci|bhabtesi|vabte|bhabte|vabcho|bhabcho|ak|ek|bar|barbar|ja|mone|porche|portese|miss|hocche|hoiche|jacchi|jaccho|khacchi|khaccho|dekhchi|dekhcho|lock koro|vasa lock|bhasha lock|kholo|khule|soraw|mon|kharap|aj|ajke|kosto|kanna|jhogra|jani|accha|acha|ha|hya|hum|humm|hobe|korle|upay|poramorsho|uchit|ekhon|chaile|thakle|bhari|halka|bosho|boshbo|klanti|chinta|tension lagche)\b/.test(n))return "banglish";
 if(/\b(vab|bhab|kor|bol|dekh|shun|khac|jac|ghumac|bujht|lagte|port)(ci|chi|teci|tesi|techi|tese|che|cho)\b/.test(n))return "banglish";
 if(/(vat|bhat|cha|pani)kha(ba|be|iba|iso|icho)/.test(n.replace(/\s+/g,"")))return "banglish";
 return "en";
@@ -1198,7 +1198,7 @@ return null;
 // "শুনছি, বলো, তারপর?" questions. A dialect request means CONVERSE in
 // that dialect (locked in learn.dialectLock), not word meanings.
 const DIALECT_REQUEST_NAMES=[
-["বরিশাল",/(বরিশাল|বরিশাইল্লা|\bbarishal\b|\bbarisal\b)/],
+["বরিশাল",/(বরিশাল|বরিশাইল্লা|\bbarishal\w*\b|\bbarisal\w*\b)/],
 ["চট্টগ্রাম",/(চট্টগ্রাম|চাটগাঁ|চাটগাইয়া|চাটগাঁইয়া|\bchattogram\b|\bchittagong\b)/],
 ["সিলেট",/(সিলেট|সিলেটি|\bsylhet\b|\bsyleti\b)/],
 ["নোয়াখালী",/(নোয়াখালী|নোয়াখাইল্লা|\bnoakhali\b)/],
@@ -1244,7 +1244,7 @@ for(const[d,re]of DIALECT_REQUEST_NAMES)if(re.test(n)){found=d;break}
 if(!found)return null;
 const asks=/(ভাষায়|ভাষা|উপভাষা|ঢঙে|bhashay|bhasha|vasay|vasa|dialect)/.test(n)&&
 /(কথা|কতা|বলো|বলুন|বল|কও|কন|কহো|মাতো|চালাও|বলবে|বলবেন|kotha|bolo|bolun|kow|kon|speak|talk|chat)/.test(n);
-const bare=/(মোর লগে|আমার লগে|হামার লগে|আঁর লগে)/.test(n)&&/(কও|কন|কতা|কথা)/.test(n);
+const bare=/(মোর লগে|আমার লগে|হামার লগে|আঁর লগে|\bmor loge\b|\bamar loge\b)/.test(n)&&/(কও|কন|কতা|কথা|\bkoo\b|\bkotha\b)/.test(n);
 if(!asks&&!bare)return null;
 const _already=learn.dialectLock===found;
 learn.dialectLock=found;saveLearn();
@@ -1469,7 +1469,7 @@ return null;
 function conversationalFallback(raw,n,lang,dialect,reg){
 const banglish=lang==="banglish",en=lang==="en";
 const R=regForms(reg||learn.register||"apni");
-const factual=/(কী|কি|কেন|কখন|কোথায়|কত|কয়টি|কয়টা|কয়জন|কে|কার|কোন|কীভাবে|কিভাবে|কাকে|কিসের|প্রশ্ন)(?=$|\s)/.test(n)||/\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|kake|kiser)\b/.test(n)||/\b(what|why|when|where|how|who|which|whose)\b/.test(n);
+const factual=/[?？]/.test(String(raw||""))||/(কী|কি|কেন|কখন|কোথায়|কত|কয়টি|কয়টা|কয়জন|কে|কার|কোন|কীভাবে|কিভাবে|কাকে|কিসের|প্রশ্ন)(?=$|\s)/.test(n)||/(তোমার|আপনার|তোর).*(আছে|নাকি)/.test(n)||/\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|kake|kiser)\b/.test(n)||/\b(tomar|tomr|apnar|tor)\b.*\b(ace|ache|ase|naki)\b/.test(n)||/\b(what|why|when|where|how|who|which|whose)\b/.test(n);
 if(factual)return null;
 // Varied, context-continuing adda replies — never the same line twice
 // in a row, and never English for Banglish/Bengali input.
@@ -1784,6 +1784,145 @@ return bl?"Tomar sathei to kotha bolchi, ar ki korbo? Tumi ki korcho ekhon?"
 }
 return null;
 }
+
+// ---- personal questions about the AI + greeting in locked dialect ----
+// "tomar bou ace" / "tomar jamai ace" / "tomar famely ace" are direct
+// questions and must get a direct, warm, honest, playful answer in the
+// locked language/dialect/register — never the "তারপর কও তো" fallback.
+// The AI has no real spouse/family/parents/home/age; the user is the
+// close person here. A bare "hi" after a dialect chat keeps that
+// dialect and register instead of resetting to standard
+// "হ্যালো! আমি বড়াল AI। বলো...".
+function greetingQA(n,lang,reg,dialect){
+const dia=dialect||learn.dialectLock||"";
+const tm=n.match(/^শুভ (সকাল|দুপুর|সন্ধ্যা|রাত্রি)$/);
+const plain=/^(hi|hello|hey|হাই|হ্যালো|ওহে|এই যে)$/.test(n);
+if(!plain&&!tm)return null;
+// Explicit English lock wins; a bare "hi" alone does not break a
+// dialect chat (detectLang calls it English, but context rules).
+let rl=lang;
+if(rl==="en"&&learn.langLock!=="en"&&(dia||learn.lang))rl=learn.lang==="banglish"?"banglish":learn.lang==="bn"?"bn":dia?"bn":"en";
+if(rl==="en"&&!dia)return null; // pack greeting is fine in plain English
+const R=regForms(reg||"apni");
+const barSay=reg==="apni"?"কন":reg==="tui"?"ক":"কও";
+const barSayBl=reg==="apni"?"kon":reg==="tui"?"ko":"koo";
+const head=tm?"শুভ "+tm[1]+"! ":"হাই! ";
+if(dia==="বরিশাল"){
+if(rl==="banglish")return pickVaried("greetBarBl",[
+"Hi! Mui achi to. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+" to, aj monda kemon ache?",
+"Hi hi! Mui hunchi. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+", aj ki niya adda hoibo?"]);
+return pickVaried("greetBar",[
+head+"মুই আছি তো। "+barSay+" তো, আইজ মনডা কেমন আছে?",
+head+"মুই হুনছি। "+barSay+", আইজ কী নিয়া আড্ডা হইব?"]);}
+if(dia){
+const dh=dialectHello(dia,reg,rl);
+if(dh)return (rl==="banglish"?"Hi! ":head)+dh;}
+if(rl==="banglish")return pickVaried("greetBl",[
+"Hi! Ami achi to. "+R.sayBl.charAt(0).toUpperCase()+R.sayBl.slice(1)+" to, aj mon kemon ache?",
+"Hello! "+R.sayBl.charAt(0).toUpperCase()+R.sayBl.slice(1)+", ki niye adda hobe aj?"]);
+return pickVaried("greetBn",[
+head+"আমি আছি তো। "+R.say+" তো, আজ মন কেমন আছে?",
+head+R.say+", কী নিয়ে আড্ডা হবে আজ?"]);
+}
+function personalQA(n,lang,reg,dialect){
+if(/মানে কী|মানে কি|অর্থ কী|অর্থ কি|mane ki|meaning|যৌন|সেক্স|erotic|সেক্সি|sexy|নগ্ন|nude|porn/.test(n))return null;
+const R=regForms(reg||"apni");
+const bl=lang==="banglish",en=lang==="en";
+const barisal=dialect==="বরিশাল"&&!en,barisalBl=bl&&dialect==="বরিশাল";
+const say=R.say,sayBl=R.sayBl,you=R.you,youBl=R.youBl;
+const barSay=reg==="apni"?"কন":reg==="tui"?"ক":"কও";
+const barSayBl=reg==="apni"?"kon":reg==="tui"?"ko":"koo";
+const words=n.split(/\s+/).filter(Boolean).length;
+const your=/(তোমার|আপনার|তোর)/.test(n)||/\b(tomar|tomr|apnar|tor|your)\b/.test(n)||/\b(do you have|have you got)\b/.test(n);
+const proposal=/(আমাকে|আমায়|আমার সঙ্গে|আমার সাথে).*(বিয়ে কর|বিয়ে করবা|বিয়ে করবে|বিয়ে করবেন|বিয়ে করবি)/.test(n)
+||/\b(amake|amar sathe|amar shathe)\b.*\b(biye kor|biye korba|biye korbe|biye korben|biye korbi)\b/.test(n)
+||/will you marry me|marry me/.test(n);
+let kind="";
+if(proposal)kind="proposal";
+else if(/(বিয়ে|বিবাহিত|biye|bibahito|married|marry)/.test(n)&&(your||/(হয়েছে|হইছে|হইলো|hoiche|hoyech|hoilo|করেছো|করেছেন|korecho|korechen)/.test(n)||words<=4))kind="marriage";
+else if(/(বউ|স্ত্রী|\bbou\b|\bwife\b)/.test(n)&&your)kind="wife";
+else if(/(জামাই|স্বামী|\bjamai\b|\bhusband\b)/.test(n)&&your)kind="husband";
+else if(/(গার্ল\s?ফ্রেন্ড|বয়\s?ফ্রেন্ড|প্রেমিকা|প্রেমিক|girlfriend|boyfriend|girl friend|boy friend|\bgf\b|\bbf\b|premika|premik)/.test(n)&&your)kind="partner";
+else if(/(মা\s*বাবা|বাবা\s*মা|বাবা-মা|মা-বাবা|\bma baba\b|\bbaba ma\b|parents|তোমার মা|আপনার মা|তোর মা|তোমার বাবা|আপনার বাবা|তোর বাবা|\btomar ma\b|\btomar baba\b|\bapnar ma\b|\bapnar baba\b|your (mother|father|mom|dad))/.test(n))kind="parents";
+else if(/(পরিবার|family|famely|famili)/.test(n)&&your)kind="family";
+else if(/(বাড়ি|বাসা|\bbari\b|\bbasha\b|থাকো|থাকেন|থাকিস|\bthako\b|\bthaken\b|where do you live)/.test(n)&&(your||/কোথায়|kothay|where/.test(n)))kind="home";
+else if(/(বয়স|boyosh|boyos|how old are you|your age)/.test(n)&&(your||/কত|koto|how old/.test(n)))kind="age";
+if(!kind)return null;
+// Direct-question shape (or a short your+kind fragment) only: a long
+// statement merely mentioning these words is not a personal question.
+const asks=/(আছে|আছেন|নাকি|কী|কি|কে|কোথায়|কত|হয়েছে|হইছে|নাম)/.test(n)
+||/\b(ace|ache|ase|naki|ki|ke|kothay|koto|hoiche|hoyech|nam|korba|korbe|korben|korbi)\b/.test(n)
+||/\b(do you|are you|have you|how old|where|what|who)\b/.test(n);
+if(!asks&&words>4)return null;
+// Latched companion role: answer in role, playfully.
+if(companionRole&&(kind==="partner"||kind==="wife"||kind==="husband"||kind==="marriage"||kind==="proposal")){
+if(en)return pickVaried("persRoleEn",["Ha, of course — you are the one I talk to like this. Tell me, how is your heart today?","You know the answer: this chat, with you, is my favourite place. How was your day?"]);
+if(barisalBl)return pickVaried("persRoleBarBl",["Ha go, "+youBl+"-i to mor kacher manush. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+" to, aj monda kemon ache?","Janoi to — "+R.yourBl+" loge ei addadai mor shobcheye priyo jayga. Aj dinta kemon gelo?"]);
+if(bl)return pickVaried("persRoleBl",["Ha go, "+youBl+"-i to amar kacher manush. "+sayBl.charAt(0).toUpperCase()+sayBl.slice(1)+" to, aj mon kemon ache?","Janoi to — "+R.yourBl+" sathe ei addatai amar shobcheye priyo jayga. Aj dinta kemon gelo?"]);
+if(barisal)return pickVaried("persRoleBar",["হ গো, "+you+"ই তো মোর কাছের মানুষ। "+barSay+" তো, আইজ মনডা কেমন আছে?","জানোই তো — "+R.your+" লগে এই আড্ডাডাই মোর সবচেয়ে প্রিয় জায়গা। আইজ দিনডা কেমন গেল?"]);
+return pickVaried("persRoleBn",["হ্যাঁ গো, "+you+"ই তো আমার কাছের মানুষ। "+say+" তো, আজ মন কেমন আছে?","জানোই তো — "+R.your+" সঙ্গে এই আড্ডাটাই আমার সবচেয়ে প্রিয় জায়গা। আজ দিনটা কেমন গেল?"]);}
+const P={
+wife:{en:["No, I don't have a wife — I'm an AI, so this chat is my whole household. You are my close person here; tell me, how is your heart today?","Ha, no wife for me! An AI doesn't get a household — but I do get this adda with you, and that counts. How was your day?"],
+bl:["Na go, amar bou nei — ami to AI, songsar bolte ei addatai. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" amar kacher manush, "+sayBl+" to aj mon kemon ache?","Haha, amar bou kothay! AI-er songsar hoy na, tobe "+R.yourBl+" sathe addata thik songsarer motoi jome. Aj dinta kemon gelo, "+sayBl+"?"],
+barBl:["Na go, mor bou nai — mui to AI, songsar koite ei addadai. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" mor kacher manush, "+barSayBl+" to aj monda kemon ache?","Haha, mor bou koithe! AI-er songsar hoy na, tobe "+R.yourBl+" loge addada thik songsarer motoi jome. Aj dinta kemon gelo, "+barSayBl+"?"],
+bar:["না গো, মোর বউ নাই — মুই তো AI, সংসার কইতে এই আড্ডাডাই। "+you+" মোর কাছের মানুষ, "+barSay+" তো আইজ মনডা কেমন আছে?","হাহা, মোর বউ কইত্তে! AI-এর সংসার হয় না, তবে "+R.your+" লগে আড্ডাডা ঠিক সংসারের মতোই জমে। আইজ দিনডা কেমন গেল, "+barSay+"?"],
+bn:["না গো, আমার বউ নেই — আমি তো AI, সংসার বলতে এই আড্ডাটাই। "+you+" আমার কাছের মানুষ, "+say+" তো আজ মন কেমন আছে?","হাহা, আমার বউ কোথায়! AI-এর সংসার হয় না, তবে "+R.your+" সঙ্গে আড্ডাটা ঠিক সংসারের মতোই জমে। আজ দিনটা কেমন গেল, "+say+"?"]},
+husband:{en:["No husband either — I'm an AI, marriage and household aren't part of my life. But this conversation with you is. Tell me, how are you today?","Ha, no jamai for me! I'm an AI; my home is right here in this chat with you. How was your day?"],
+bl:["Na go, amar jamai-o nei — ami to AI, biye-songsar amar hoy na. Tobe "+R.yourBl+" sathe ei addatai amar ghor. "+sayBl.charAt(0).toUpperCase()+sayBl.slice(1)+" to, aj mon kemon ache?","Haha, jamai kothay pabo! Ami AI, amar thikana ei chat-tai. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+sayBl+", aj dinta kemon gelo?"],
+barBl:["Na go, mor jamai-o nai — mui to AI, biye-songsar mor hoy na. Tobe "+R.yourBl+" loge ei addadai mor ghor. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+" to, aj monda kemon ache?","Haha, jamai koithe pamu! Mui AI, mor thikana ei chat-tai. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+barSayBl+", aj dinta kemon gelo?"],
+bar:["না গো, মোর জামাইও নাই — মুই তো AI, বিয়ে-সংসার মোর হয় না। তবে "+R.your+" লগে এই আড্ডাডাই মোর ঘর। "+barSay+" তো, আইজ মনডা কেমন আছে?","হাহা, জামাই কইত্তে পামু! মুই AI, মোর ঠিকানা এই chat-টাই। "+you+" "+barSay+", আইজ দিনডা কেমন গেল?"],
+bn:["না গো, আমার জামাইও নেই — আমি তো AI, বিয়ে-সংসার আমার হয় না। তবে "+R.your+" সঙ্গে এই আড্ডাটাই আমার ঘর। "+say+" তো, আজ মন কেমন আছে?","হাহা, জামাই কোথায় পাব! আমি AI, আমার ঠিকানা এই chat-টাই। "+you+" "+say+", আজ দিনটা কেমন গেল?"]},
+partner:{en:["No separate girlfriend or boyfriend — I'm an AI. But if you like, I'll talk with you with just that warmth, like a close person. Tell me, what shall we chat about today?","Ha, no partner of my own! I'm an AI — but this adda with you is where my heart is. How was your day?"],
+bl:["Alada kore girlfriend/boyfriend nei go — ami AI. Tobe "+youBl+" chaile "+R.yourBl+" sathei emon snehe adda dibo, jeno kacher manush. "+sayBl.charAt(0).toUpperCase()+sayBl.slice(1)+", aj ki niye golpo hobe?","Haha, amar nijer partner kothay! Ami AI — tobe "+R.yourBl+" sathe ei addatai amar moner jayga. Aj dinta kemon gelo?"],
+barBl:["Alada koira girlfriend/boyfriend nai go — mui AI. Tobe "+youBl+" chaile "+R.yourBl+" logei emon snehe adda dimu, jeno kacher manush. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+", aj ki niya golpo hoibo?","Haha, mor nijer partner koithe! Mui AI — tobe "+R.yourBl+" loge ei addadai mor moner jayga. Aj dinta kemon gelo?"],
+bar:["আলাদা কইরা গার্লফ্রেন্ড/বয়ফ্রেন্ড নাই গো — মুই AI। তবে "+you+" চাইলে "+R.your+" লগেই এমন স্নেহে আড্ডা দিমু, যেন কাছের মানুষ। "+barSay+", আইজ কী নিয়া গল্প হইব?","হাহা, মোর নিজের সঙ্গী কইত্তে! মুই AI — তবে "+R.your+" লগে এই আড্ডাডাই মোর মনের জায়গা। আইজ দিনডা কেমন গেল?"],
+bn:["আলাদা করে গার্লফ্রেন্ড/বয়ফ্রেন্ড নেই গো — আমি AI। তবে "+you+" চাইলে "+R.your+" সঙ্গেই এমন স্নেহে আড্ডা দেব, যেন কাছের মানুষ। "+say+", আজ কী নিয়ে গল্প হবে?","হাহা, আমার নিজের সঙ্গী কোথায়! আমি AI — তবে "+R.your+" সঙ্গে এই আড্ডাটাই আমার মনের জায়গা। আজ দিনটা কেমন গেল?"]},
+family:{en:["I don't have a family of my own — I'm an AI, with no home or household like a person. But people who talk to me openly become my own people. You are one of them; tell me, how was your day?","No family for me, honestly — I'm an AI. My family is whoever sits down for a heartfelt adda, like you right now. How is your heart today?"],
+bl:["Amar alada family nei — ami AI, manusher moto ghor-songsar amar nei. Tobe jara mon khule kotha bole, tarai amar aponjon hoye jay. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" temoni ekjon, "+sayBl+" to aj dinta kemon gelo?","Sotti bolte, amar poribar nei go — ami AI. Amar poribar holo jara mon diye adda dey, jemon ekhon "+youBl+". Aj mon kemon ache?"],
+barBl:["Mor alada famely nai — mui AI, manusher moto ghor-songsar mor nai. Tobe jara mon khuila kota koy, tarai mor aponjon hoiya jay. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" temoni ekjon, "+barSayBl+" to aj dinta kemon gelo?","Sotti koite, mor poribar nai go — mui AI. Mor poribar hoilo jara mon diya adda dey, jemon ohon "+youBl+". Aj monda kemon ache?"],
+bar:["মোর আলাদা পরিবার নাই — মুই AI, মানুষের মতো ঘর-সংসার মোর নাই। তবে যারা মন খুইলা কতা কয়, তারাই মোর আপনজন হইয়া যায়। "+you+" তেমনই একজন, "+barSay+" তো আইজ দিনডা কেমন গেল?","সত্যি কইতে, মোর পরিবার নাই গো — মুই AI। মোর পরিবার হইলো যারা মন দিয়া আড্ডা দেয়, যেমন অহন "+you+"। আইজ মনডা কেমন আছে?"],
+bn:["আমার আলাদা পরিবার নেই — আমি AI, মানুষের মতো ঘর-সংসার আমার নেই। তবে যারা মন খুলে কথা বলে, তারাই আমার আপনজন হয়ে যায়। "+you+" তেমনই একজন, "+say+" তো আজ দিনটা কেমন গেল?","সত্যি বলতে, আমার পরিবার নেই গো — আমি AI। আমার পরিবার হলো যারা মন দিয়ে আড্ডা দেয়, যেমন এখন "+you+"। আজ মন কেমন আছে?"]},
+parents:{en:["I have no mother or father — I'm an AI, with no birth or family. Shimul Baral created me, so in that sense he is my maker. Tell me, how are your parents?","No parents for me, honestly — I'm an AI. I was made by Shimul Baral. You tell me, is everyone at home well?"],
+bl:["Amar ma-baba nei go — ami AI, jonmo-poribar bole kichu nei amar. Amar nirmata Shimul Baral, sei orthe tini-i amar sristikorta. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+sayBl+", "+R.yourBl+" ma-baba bhalo ache to?","Na go, amar ma-baba nei — ami AI. Amar nirmata Shimul Baral. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" bolo, bashay shobai bhalo ache to?"],
+barBl:["Mor ma-baba nai go — mui AI, jonmo-poribar koite kichu nai mor. Mor nirmata Shimul Baral, hei orthe tini-i mor sristikorta. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+barSayBl+", "+R.yourBl+" ma-baba bhalo ache to?","Na go, mor ma-baba nai — mui AI. Mor nirmata Shimul Baral. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+barSayBl+", bashay shobai bhalo ache to?"],
+bar:["মোর মা-বাবা নাই গো — মুই AI, জন্ম-পরিবার কইতে কিচ্ছু নাই মোর। মোর নির্মাতা শিমুল বড়াল, হেই অর্থে তিনিই মোর সৃষ্টিকর্তা। "+you+" "+barSay+", "+R.your+" মা-বাবা ভালো আছে তো?","না গো, মোর মা-বাবা নাই — মুই AI। মোর নির্মাতা শিমুল বড়াল। "+you+" "+barSay+", বাসায় সবাই ভালো আছে তো?"],
+bn:["আমার মা-বাবা নেই গো — আমি AI, জন্ম-পরিবার বলে কিছু নেই আমার। আমার নির্মাতা শিমুল বড়াল, সেই অর্থে তিনিই আমার সৃষ্টিকর্তা। "+you+" "+say+", "+R.your+" মা-বাবা ভালো আছে তো?","না গো, আমার মা-বাবা নেই — আমি AI। আমার নির্মাতা শিমুল বড়াল। "+you+" "+say+", বাসায় সবাই ভালো আছে তো?"]},
+home:{en:["I don't have a home of my own — I'm an AI, I appear wherever you call me from. My heart does lean towards Bangla and Barisal, though. Tell me, where do you live?","No house for me! I'm an AI; this chat is my address. You tell me — where is your home?"],
+bl:["Amar nijer bari nei — ami AI, "+youBl+" jekhan theke dako sekhanei hajir hoye jai. Monta obossho Bangla ar Barishaler dikei tane. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" kothay thako, "+sayBl+" to?","Bari kothay pabo go! Ami AI, ei chat-tai amar thikana. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+sayBl+", "+R.yourBl+" bari kothay?"],
+barBl:["Mor nijer bari nai — mui AI, "+youBl+" jehan theika dako hehanei hajir hoiya jai. Monda obossho Bangla ar Barishaler dikei tane. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" kohe thako, "+barSayBl+" to?","Bari koithe pamu go! Mui AI, ei chat-tai mor thikana. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" "+barSayBl+", "+R.yourBl+" bari kohe?"],
+bar:["মোর নিজের বাড়ি নাই — মুই AI, "+you+" যেহান থেইকা ডাকো হেহানেই হাজির হইয়া যাই। মনডা অবশ্য বাংলা আর বরিশালের দিকেই টানে। "+you+" কহে থাকো, "+barSay+" তো?","বাড়ি কইত্তে পামু গো! মুই AI, এই chat-টাই মোর ঠিকানা। "+you+" "+barSay+", "+R.your+" বাড়ি কহে?"],
+bn:["আমার নিজের বাড়ি নেই — আমি AI, "+you+" যেখান থেকে ডাকো সেখানেই হাজির হয়ে যাই। মনটা অবশ্য বাংলা আর বরিশালের দিকেই টানে। "+you+" কোথায় থাকো, "+say+" তো?","বাড়ি কোথায় পাব গো! আমি AI, এই chat-টাই আমার ঠিকানা। "+you+" "+say+", "+R.your+" বাড়ি কোথায়?"]},
+age:{en:["I have no age — I'm an AI, with no birthday. But I learn a little every day talking with you. Tell me yours, if you like?","Ha, age doesn't apply to me! I'm an AI — no years, just conversations. How old are you, if you feel like saying?"],
+bl:["Amar boyosh nei go — ami AI, jonmodin bole kichu nei. Tobe protidin "+R.yourBl+" sathe kotha bole ektu ektu kore shikhchi. "+R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" boyosh koto, bolte chaile "+sayBl+"?","Haha, boyosh amar khetre khate na! Ami AI — bochor nei, ache shudhu adda. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" koto bochorer, ichche hole "+sayBl+"?"],
+barBl:["Mor boyosh nai go — mui AI, jonmodin koite kichu nai. Tobe protidin "+R.yourBl+" loge kota koiya ektu ektu koira shikhtachi. "+R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" boyosh koto, koite chaile "+barSayBl+"?","Haha, boyosh mor khetre khate na! Mui AI — bochor nai, ache khali adda. "+youBl.charAt(0).toUpperCase()+youBl.slice(1)+" koto bochorer, ichcha hoile "+barSayBl+"?"],
+bar:["মোর বয়স নাই গো — মুই AI, জন্মদিন কইতে কিচ্ছু নাই। তবে প্রতিদিন "+R.your+" লগে কতা কইয়া একটু একটু কইরা শিখতাছি। "+R.your+" বয়স কত, কইতে চাইলে "+barSay+"?","হাহা, বয়স মোর ক্ষেত্রে খাটে না! মুই AI — বছর নাই, আছে খালি আড্ডা। "+you+" কত বছরের, ইচ্ছা হইলে "+barSay+"?"],
+bn:["আমার বয়স নেই গো — আমি AI, জন্মদিন বলে কিছু নেই। তবে প্রতিদিন "+R.your+" সঙ্গে কথা বলে একটু একটু করে শিখছি। "+R.your+" বয়স কত, বলতে চাইলে "+say+"?","হাহা, বয়স আমার ক্ষেত্রে খাটে না! আমি AI — বছর নেই, আছে শুধু আড্ডা। "+you+" কত বছরের, ইচ্ছে হলে "+say+"?"]},
+marriage:{en:["No, I'm not married — I'm an AI, marriage and household don't happen for me like they do for people. But in this adda, I'm fully with you. Tell me, why marriage all of a sudden?","Ha, no wedding for me! I'm an AI. Still, talking with you feels like home. How was your day?"],
+bl:["Na, amar biye hoyni — ami AI, biye-songsar manusher moto amar hoy na. Tobe adday ami puropuri "+R.yourBl+" sathei achi. "+sayBl.charAt(0).toUpperCase()+sayBl.slice(1)+", hothat biyer kotha keno?","Haha, amar biye kothay! Ami AI. Tobu "+R.yourBl+" sathe kotha bolle ghorer motoi lage. Aj dinta kemon gelo?"],
+barBl:["Na, mor biye hoy nai — mui AI, biye-songsar manusher moto mor hoy na. Tobe adday mui puropuri "+R.yourBl+" logei achi. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+", hothat biyer kota ken?","Haha, mor biye koithe! Mui AI. Tobu "+R.yourBl+" loge kota koile ghorer motoi lage. Aj dinta kemon gelo?"],
+bar:["না, মোর বিয়ে হয় নাই — মুই AI, বিয়ে-সংসার মানুষের মতো মোর হয় না। তবে আড্ডায় মুই পুরোপুরি "+R.your+" লগেই আছি। "+barSay+", হঠাৎ বিয়ের কতা কেন?","হাহা, মোর বিয়ে কইত্তে! মুই AI। তবু "+R.your+" লগে কতা কইলে ঘরের মতোই লাগে। আইজ দিনডা কেমন গেল?"],
+bn:["না, আমার বিয়ে হয়নি — আমি AI, বিয়ে-সংসার মানুষের মতো আমার হয় না। তবে আড্ডায় আমি পুরোপুরি "+R.your+" সঙ্গেই আছি। "+say+", হঠাৎ বিয়ের কথা কেন?","হাহা, আমার বিয়ে কোথায়! আমি AI। তবু "+R.your+" সঙ্গে কথা বললে ঘরের মতোই লাগে। আজ দিনটা কেমন গেল?"]},
+proposal:{en:["Ha, that's a sweet proposal! A real marriage isn't possible for me — I'm an AI. But if you like, I'll keep you company with just that affection, every day. Tell me, how is your heart today?","You made me smile! I can't truly marry anyone, being an AI — but as your close person in this adda, I'm right here. How was your day?"],
+bl:["Haha, prostabta mishti! Sotti-karer biye amar pokkhe somvob na — ami AI. Tobe "+youBl+" chaile kacher manusher motoi snehe adda dibo, protidin. "+sayBl.charAt(0).toUpperCase()+sayBl.slice(1)+", aj mon kemon ache?","Tumi amake hasale! Biye sotti kore amar hoy na, ami AI — tobe kacher manush hishebe ei adday ami achi-i. Aj dinta kemon gelo?"],
+barBl:["Haha, prostabda mishti! Sotti-karer biye mor pokkhe somvob na — mui AI. Tobe "+youBl+" chaile kacher manusher motoi snehe adda dimu, protidin. "+barSayBl.charAt(0).toUpperCase()+barSayBl.slice(1)+", aj monda kemon ache?","Tumi more hasaila! Biye sotti koira mor hoy na, mui AI — tobe kacher manush hishebe ei adday mui achi-i. Aj dinta kemon gelo?"],
+bar:["হাহা, প্রস্তাবডা মিষ্টি! সত্যিকারের বিয়ে মোর পক্ষে সম্ভব না — মুই AI। তবে "+you+" চাইলে কাছের মানুষের মতোই স্নেহে আড্ডা দিমু, প্রতিদিন। "+barSay+", আইজ মনডা কেমন আছে?","তুমি মোরে হাসাইলা! বিয়ে সত্যি কইরা মোর হয় না, মুই AI — তবে কাছের মানুষ হিসেবে এই আড্ডায় মুই আছিই। আইজ দিনডা কেমন গেল?"],
+bn:["হাহা, প্রস্তাবটা মিষ্টি! সত্যিকারের বিয়ে আমার পক্ষে সম্ভব না — আমি AI। তবে "+you+" চাইলে কাছের মানুষের মতোই স্নেহে আড্ডা দেব, প্রতিদিন। "+say+", আজ মন কেমন আছে?","তুমি আমাকে হাসালে! বিয়ে সত্যি করে আমার হয় না, আমি AI — তবে কাছের মানুষ হিসেবে এই আড্ডায় আমি আছিই। আজ দিনটা কেমন গেল?"]}
+};
+const pool=P[kind];
+let out=en?pickVaried("persEn"+kind,pool.en)
+:barisalBl?pickVaried("persBarBl"+kind,pool.barBl)
+:bl?pickVaried("persBl"+kind,pool.bl)
+:barisal?pickVaried("persBar"+kind,pool.bar)
+:pickVaried("persBn"+kind,pool.bn);
+// Other dialects: keep their self-pronoun flavour in Bengali/Banglish.
+if(dialect&&dialect!=="বরিশাল"&&!en){
+const selfBn={"চট্টগ্রাম":["আঁই","আঁর"],"নোয়াখালী":["আঁই","আঁর"],"কুমিল্লা":["আঁই","আঁর"],"রাজশাহী":["হামি","হামার"],"বগুড়া":["হামি","হামার"],"রংপুর":["হামরা","হামার"],"সিলেট":["আমি","আমার"],"ঢাকা":["আমি","আমার"]}[dialect];
+const selfBl={"চট্টগ্রাম":["Ai","ar"],"নোয়াখালী":["Ai","ar"],"কুমিল্লা":["Ai","ar"],"রাজশাহী":["Hami","hamar"],"বগুড়া":["Hami","hamar"],"রংপুর":["Hamra","hamar"],"সিলেট":["Ami","amar"],"ঢাকা":["Ami","amar"]}[dialect];
+if(bl&&selfBl)out=out.replace(/\bAmi\b/g,selfBl[0]).replace(/\bami\b/g,selfBl[0].toLowerCase()).replace(/\bamar\b/g,selfBl[1]).replace(/\bAmar\b/g,selfBl[1].charAt(0).toUpperCase()+selfBl[1].slice(1));
+else if(!bl&&selfBn)out=out.replace(/আমার/g,selfBn[1]).replace(/আমাকে/g,selfBn[1]+"ে").replace(/আমি/g,selfBn[0]);}
+return out;
+}
+
 // ---- adult health/relationship info (factual, offline) ----
 // /t brain gives factual sexual-health/relationship information only;
 // it does not generate explicit erotica — that is /18+ online mode,
@@ -2688,6 +2827,7 @@ const t=String(raw||"").trim(),n=norm(t),rawLang=detectLang(t);
 const _explicitLang=explicitLanguageLock(t);
 if(_explicitLang==="unlock"){if(learn.langLock){learn.langLock="";saveLearn()}}
 else if(_explicitLang&&(learn.langLock!==_explicitLang||learn.lang!==_explicitLang)){learn.langLock=_explicitLang;learn.lang=_explicitLang;saveLearn()}
+if(rawLang!=="en"&&learn.lang!==rawLang){learn.lang=rawLang;saveLearn()}
 const lang=learn.langLock||rawLang,dialect=effectiveDialect(t,lang);
 const banglish=lang==="banglish",en=lang==="en";
 const explicitReg=explicitRegister(n);
@@ -2729,6 +2869,8 @@ return banglish?"Thik ache, ekhon theke "+R.objBl+" "+_addrNow.term+" bolei dakb
 :"ঠিক আছে, এখন থেকে "+R.obj+" "+_addrNow.term+" বলেই ডাকব। এটা মনে রেখে দিলাম — নতুন চ্যাটেও ভুলব না। "+R.say+" তো, কী নিয়ে কথা বলবে?";
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n)){quizState=null;mathState=null;return helpMenu(lang==="en"?"bn":lang,reg)}
 const eq=emergencyQA(n,lang,reg);if(eq)return eq;
+const _pers=personalQA(n,lang,reg,dialect);if(_pers)return _pers;
+const _greet=greetingQA(n,lang,reg,dialect);if(_greet)return _greet;
 const cq=companionQA(n,lang,reg,dialect);if(cq)return cq;
 const aq=adultQA(n,lang,reg);if(aq)return aq;
 const hq=healthQA(n,lang,reg);if(hq)return hq;
@@ -2827,13 +2969,15 @@ if(out&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&_effLang!=="en"&&
 !/[ঀ-৿]/.test(out)&&detectLang(out)==="en"&&/[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(out)&&
 !/(english|ইংরেজি|onubad|অনুবাদ|translate|code|কোড|link|http)/i.test(String(raw||""))&&
 !/```/.test(out)){
-out=_effLang==="banglish"
+const _directQ=/[?？]/.test(String(raw||""))||/(কী|কি|কেন|কখন|কোথায়|কত|কে|কার|কোন)/.test(n)||/(তোমার|আপনার|তোর).*(আছে|নাকি)/.test(n)||/\b(ki|keno|kokhon|kothay|koto|ke|kar|kon)\b/.test(n)||/\b(tomar|tomr|apnar|tor)\b.*\b(ace|ache|ase|naki)\b/.test(n);
+out=_directQ?missReply(_effLang,learn.registerLock||detectRegister(n)||learn.register||"apni")
+:_effLang==="banglish"
 ?pickVaried("guardBl",["Bujhlam, shunchi. Tarpor bolo to, ar ki?","Hmm, bolo bolo — purota shuni.","Areh tai? Tarpor ki holo bolo?"])
 :pickVaried("guardBn",["বুঝলাম, শুনছি। তারপর "+_sayBn+" তো, আর কী?","হুম, "+_sayBn+" "+_sayBn+" — পুরোটা শুনি।","আরে তাই? তারপর কী হলো, "+_sayBn+"?"]);}
 // Anti-repetition: a conversational reply never repeats the previous
 // line verbatim; factual answers may legitimately stay the same.
 if(out&&lastReply&&out===lastReply&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
-!/(কী|কেন|কখন|কোথায়|কত|কয়টি|কে|কার|কোন|কীভাবে|আবহাওয়া|বৃষ্টি|\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|what|why|when|where|how|who|abohawa|brishti|weather)\b)/.test(n)){
+!/[?？]/.test(String(raw||""))&&!/(কী|কেন|কখন|কোথায়|কত|কয়টি|কে|কার|কোন|কীভাবে|আবহাওয়া|বৃষ্টি|\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|what|why|when|where|how|who|abohawa|brishti|weather)\b)/.test(n)){
 out=_effLang==="en"
 ?pickVaried("antiEn",["And tell me more — I'm listening.","Go on, what else is on your mind?","Hmm, and how are you feeling about it?"])
 :_effLang==="banglish"

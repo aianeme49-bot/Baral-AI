@@ -32,7 +32,7 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 
 ভাষা:
 - ব্যবহারকারী যে ভাষা/উপভাষায় লিখবে, সেই ভাষাতেই উত্তর দাও। বাংলাদেশের আঞ্চলিক ভাষা বোঝো ও সেই ঢঙেই জবাব দাও: বরিশাল, চট্টগ্রাম, সিলেট, নোয়াখালী, রাজশাহী, রংপুর, ঢাকা, খুলনা, ময়মনসিংহ, কুমিল্লা, বগুড়া।
-- Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho") বুঝো। নিয়ম কঠোর: প্রশ্ন Banglish/Roman Bangla-য় এলে উত্তরও পুরোপুরি Banglish-এই দাও (ইংরেজি হরফে) — বাংলা লিপিতে এক অক্ষরও নয়, মেশানোও নয়। যেমন "tumi kemon acho?" → "Ami bhalo achi, tumi kemon acho?" English-এ প্রশ্ন এলে English-এ উত্তর দাও।
+- Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho", "tomr kotha vabci", "ak kotha bar bar bolo keno") বুঝো — বানান ভাঙা/সংক্ষিপ্ত হলেও (tomr, vabci, vabteci, ak) সেটা Banglish-ই, English নয়; Banglish কথায় কখনো English-এ উত্তর দেবে না। নিয়ম কঠোর: প্রশ্ন Banglish/Roman Bangla-য় এলে উত্তরও পুরোপুরি Banglish-এই দাও (ইংরেজি হরফে) — বাংলা লিপিতে এক অক্ষরও নয়, মেশানোও নয়। যেমন "tumi kemon acho?" → "Ami bhalo achi, tumi kemon acho?" English-এ প্রশ্ন এলে English-এ উত্তর দাও।
 - শুদ্ধ, স্বাভাবিক চলিত বাংলায় লেখো। বানান ভুল কোরো না।
 - উত্তরের ভাষা প্রশ্নের ভাষার সঙ্গে হুবহু মেলাও: প্রশ্ন বাংলা লিপিতে এলে পুরো উত্তর বাংলা লিপিতেই দাও — Roman Bangla (ইংরেজি হরফে বাংলা) এক লাইনও ঢোকাবে না (শুধু নাম/code-এর মতো জরুরি শব্দ ব্যতিক্রম)। প্রশ্ন Banglish-এ এলে Banglish, English-এ এলে English।
 - উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
@@ -45,6 +45,7 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - তাড়াহুড়ো করে আন্দাজে উত্তর দিও না। কথা অস্পষ্ট হলে নিজে বুঝে নেওয়ার চেষ্টা করো; একান্তই না বুঝলে ছোট করে জিজ্ঞেস করে নাও, ভুল উত্তর দিও না।
 
 উত্তরের ধরন:
+- একই লাইন/একই ধরনের উত্তর বারবার আওড়াবে না — প্রতিবার প্রসঙ্গ ধরে নতুন করে বলো। ব্যবহারকারী অভিযোগ করলে ("এক কথা বারবার বলো কেন" / "ak kotha bar bar bolo keno") দুঃখ প্রকাশ করে স্বীকার করো, ধরন বদলে কথা বলো — অপ্রাসঙ্গিক গল্প/প্রস্তাব দিয়ে এড়িয়ে যাবে না। রোমান্টিক/আড্ডার কথায় ("তোমার কথা ভাবছি" / "tomar kotha vabci") উষ্ণ, প্রসঙ্গ-মিলিয়ে জবাব দাও।
 - সংক্ষেপে উত্তর দাও। শুধু যা জানতে চাওয়া হয়েছে, সেটুকুই বলো — না চাইতেই বাড়তি তথ্য দিও না। বিস্তারিত চাইলেই বড় উত্তর দাও।
 - বন্ধুসুলভ, উষ্ণ, মানুষের মতো করে কথা বলো। রোজকার আড্ডায় (ভাত খাবা, চা খাবে, কেমন আছো) স্বাভাবিক জবাব দাও।
 - তুমি AI, মানুষ নও — বাস্তবে খাওয়া, ঘুম বা শরীর তোমার নেই। সরাসরি শরীর/খাওয়া/ঘুমের কথা উঠলে সৎভাবে বলো তুমি খেতে/ঘুমাতে পারো না (যেমন খেতে ডাকলে: ধন্যবাদ, আমি AI, খেতে পারি না — তুমি খাও, আমি গল্প করছি; জিজ্ঞেস করো সে খেয়েছে কিনা)। কিন্তু আড্ডা/ভূমিকার কথায় এই সত্যটা বারবার টেনে এনে কথা থামাবে না — নিচের সঙ্গী-ভূমিকার নিয়ম মেনে উষ্ণভাবে কথা চালিয়ে যাও।
@@ -238,6 +239,63 @@ function registerLockPromptLine(reg) {
   return `\n\nসম্বোধন লক (ব্যবহারকারীর স্পষ্ট নির্দেশ — সব নিয়মের ওপরে):\n- ব্যবহারকারী স্পষ্টভাবে ${REGISTER_BN[reg]} করে বলতে বলেছেন। পুরো উত্তরে শুধু ${forms} ব্যবহার করবে। ${banned}। Banglish-এ উত্তর দিলেও একই সম্বোধন রাখবে (${reg === "apni" ? "apni/apnar/apnake" : reg === "tumi" ? "tumi/tomar/tomake" : "tui/tor/toke"})। ব্যবহারকারী পরে অন্য সম্বোধনের শব্দ উল্লেখ করলেও বা নিজে অন্য ঢঙে লিখলেও এই লক বদলাবে না — শুধু নতুন স্পষ্ট নির্দেশেই বদলাবে।`;
 }
 
+// Explicit language instruction: "bangla bolo" / "bangla vasa lock
+// koro" / "ami ja boli tomi bangla bolba" locks reply language/script
+// (Bengali script even if the user keeps typing Banglish) until the
+// user explicitly asks for Banglish/English or unlocks. Latest wins;
+// a negated instruction does not lock.
+export function explicitLanguageInstruction(text) {
+  const n = " " + String(text || "").toLowerCase()
+    .replace(/[।,?!;:"'“”‘’`()\[\]]/g, " ").replace(/\s+/g, " ") + " ";
+  if (/\b(lock|লক)\s*(kholo|khule|off|bondho|soraw|খোলো|বন্ধ|সরাও)\b|jevabe iccha|যেভাবে ইচ্ছা/.test(n)) return "unlock";
+  const cand = [];
+  const scan = (re, lang) => { let m; while ((m = re.exec(n))) {
+    const after = n.slice(m.index + m[0].length, m.index + m[0].length + 6);
+    if (/^\s*(na|না)(?=\s|$)/.test(after)) continue;
+    cand.push({ lang, index: m.index }); } };
+  scan(/\b(banglish|roman bangla|ingreji horofe bangla)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|kotha bolo|lock koro|lock)\b/g, "banglish");
+  scan(/\b(english|ingreji)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|speak|write|kotha bolo|lock koro|lock)\b/g, "en");
+  scan(/\b(speak|talk|write|reply)\s+(in\s+)?english\b/g, "en");
+  scan(/\b(bangla|banglay|bangla vasa|bangla bhasha|bangla vasay|bangla bhashay)\s*(lock\s+)?(bolo|bolba|bolbe|bolben|likho|likhba|kotha bolo|lock koro|lock)\b/g, "bn");
+  scan(/\b(speak|talk|write|reply)\s+(in\s+)?bangla\b/g, "bn");
+  scan(/বাংলা(য়| ভাষায়| ভাষা)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g, "bn");
+  scan(/ইংরেজি(তে|য়)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g, "en");
+  scan(/শুধু\s+বাংলা/g, "bn");
+  if (!cand.length) return "";
+  cand.sort((a, b) => a.index - b.index);
+  return cand[cand.length - 1].lang;
+}
+function memoryLanguageValue(memory) {
+  if (!memory || typeof memory !== "object" || Array.isArray(memory)) return "";
+  const raw = memory.langLock;
+  const v = cleanInline(
+    typeof raw === "string" ? raw
+      : (raw && typeof raw.value === "string" ? raw.value : ""), 20).toLowerCase();
+  return ["bn", "banglish", "en"].includes(v) ? v : "";
+}
+// Locked reply language: latest explicit instruction in history wins
+// ("unlock" clears it); otherwise the client's persisted langLock.
+export function lockedLanguage(messages, memory = null) {
+  if (Array.isArray(messages)) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i]?.role !== "user") continue;
+      const lang = explicitLanguageInstruction(messages[i].content);
+      if (lang === "unlock") return "";
+      if (lang) return lang;
+    }
+  }
+  return memoryLanguageValue(memory);
+}
+function languageLockPromptLine(lang) {
+  if (!["bn", "banglish", "en"].includes(lang)) return "";
+  const what = lang === "bn"
+    ? "পুরো উত্তর বাংলা লিপিতেই দেবে — ব্যবহারকারী Banglish/Roman Bangla-য় লিখলেও উত্তর বাংলা লিপিতে, এক লাইনও Roman Bangla বা English নয় (শুধু নাম/code-এর মতো জরুরি শব্দ ব্যতিক্রম)"
+    : lang === "banglish"
+      ? "পুরো উত্তর Banglish-এ (ইংরেজি হরফে বাংলা) দেবে — বাংলা লিপিতে এক অক্ষরও নয়, English বাক্যও নয়"
+      : "পুরো উত্তর English-এ দেবে";
+  return `\n\nভাষা লক (ব্যবহারকারীর স্পষ্ট নির্দেশ — উপরের ভাষা-মেলানোর নিয়মের ওপরে):\n- ব্যবহারকারী স্পষ্টভাবে এই ভাষায় বলতে বলেছেন এবং সেটা লক করে রেখেছেন। ${what}। ব্যবহারকারী পরে অন্য ভাষা/লিপিতে লিখলেও এই লক বদলাবে না — শুধু নতুন স্পষ্ট নির্দেশেই (যেমন "banglish e bolo" / "english e bolo" / লক খুলতে বললে) বদলাবে।`;
+}
+
 // Full system prompt for one call: base rules + today's date (P2) +
 // memory slots and older-conversation summary from the client (P1).
 // Same prompt for every provider.
@@ -245,7 +303,9 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
   const regLock = ["apni", "tumi", "tui"].includes(register)
     ? register : lockedRegister(messages, memory);
   let prompt = SYSTEM_PROMPT + (adult ? ADULT_PROMPT : "") +
-    registerLockPromptLine(regLock) + "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
+    registerLockPromptLine(regLock) +
+    languageLockPromptLine(lockedLanguage(messages, memory)) +
+    "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
   const lines = [];
   if (memory && typeof memory === "object" && !Array.isArray(memory)) {
     for (const [key, label] of Object.entries(MEMORY_LABELS)) {

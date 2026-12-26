@@ -199,7 +199,7 @@ main{position:relative}
 .side-tools{display:flex;gap:6px;flex-wrap:wrap}
 .side-tools button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 4px;font-size:12.5px;line-height:1.4;white-space:nowrap}
 .side-tools button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
-#storageMeter{font-size:12px;color:var(--muted);padding:0 6px;line-height:1.5}
+#storageMeter{font-size:13px;color:var(--muted);padding:14px 4px 2px;line-height:1.55}
 #storageMeter .sbar{height:5px;border-radius:99px;background:rgba(143,184,178,.2);overflow:hidden;margin-top:4px}
 #storageMeter .sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal));border-radius:99px}
 #mic{flex-shrink:0;width:42px;height:42px;border-radius:50%;border:1px solid rgba(45,212,191,.45);background:transparent;color:var(--teal);display:inline-flex;align-items:center;justify-content:center;line-height:1}
@@ -244,6 +244,9 @@ main{position:relative}
 .mem-row button{flex-shrink:0;background:transparent;border:0;color:var(--muted);border-radius:8px;padding:5px 8px;font-size:12.5px;cursor:pointer}
 .mem-row button:hover{color:#fca5a5;background:rgba(248,113,113,.08)}
 .mem-empty{color:var(--muted);font-size:14px;padding:4px}
+.privacy-transfer{display:flex;gap:8px;margin-top:14px}
+.privacy-transfer button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:11px 8px;font-size:14px;font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer}
+.privacy-transfer button:hover{color:var(--teal);border-color:rgba(45,212,191,.5)}
 .privacy-actions{display:flex;align-items:center;gap:10px;margin-top:18px}
 .privacy-actions button{border-radius:13px;padding:12px 16px;font-size:14.5px;font-weight:600;cursor:pointer}
 #privacyClose{flex:1;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03211c;border:0}
@@ -426,11 +429,7 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 <div id="recent"></div>
 <div class="side-tools">
 <button id="privacyBtn" type="button" title="মনে রাখা তথ্য ও গোপনীয়তা">🔒 গোপনীয়তা</button>
-<button id="exportBtn" type="button" title="সব চ্যাট JSON ফাইলে নামান">⬇ এক্সপোর্ট</button>
-<button id="importBtn" type="button" title="JSON ফাইল থেকে চ্যাট আনুন">⬆ ইমপোর্ট</button>
-<input id="importInput" type="file" accept=".json,application/json" hidden>
 </div>
-<div id="storageMeter" aria-live="polite"></div>
 <div class="profile" id="profileCard" title="প্রোফাইল বদলাতে চাপ দিন" role="button" tabindex="0" aria-label="প্রোফাইল বদলান"><div class="avatar" id="profileAvatar">অ</div><div><b id="profileName">অতিথি</b><span id="profileMeta">Baral AI 1.0</span></div></div>
 </aside>
 <div id="scrim"></div>
@@ -490,6 +489,12 @@ form:focus-within{border-color:rgba(45,212,191,.45)}
 <summary>মনে রাখা তথ্য <span class="mcount" id="memCount"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <div id="memList"></div>
 </details>
+<div id="storageMeter" aria-live="polite"></div>
+<div class="privacy-transfer">
+<button id="exportBtn" type="button" title="সব চ্যাট JSON ফাইলে নামান">⬇ এক্সপোর্ট</button>
+<button id="importBtn" type="button" title="JSON ফাইল থেকে চ্যাট আনুন">⬆ ইমপোর্ট</button>
+<input id="importInput" type="file" accept=".json,application/json" hidden>
+</div>
 <div class="privacy-actions">
 <button id="privacyForgetAll" type="button">সব মুছুন</button>
 <button id="privacyClose" type="button">বন্ধ করুন</button>
@@ -3762,7 +3767,7 @@ row.appendChild(del);box.appendChild(row);
 }
 function openPrivacy(){
 $("noSecretToggle").checked=!!privacy.noSecretToApi;
-renderMemList();$("privacyModal").classList.add("show");closeDrawer();
+renderMemList();updateStorageMeter();$("privacyModal").classList.add("show");closeDrawer();
 }
 $("privacyBtn").onclick=openPrivacy;
 $("privacyClose").onclick=()=>$("privacyModal").classList.remove("show");

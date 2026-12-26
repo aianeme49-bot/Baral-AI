@@ -637,13 +637,87 @@ return t+", ";
 
 const bnDigits=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
 const norm=s=>bnDigits(String(s||"").toLowerCase()).replace(/[।,?!;:"'“”‘’`\-–—()\[\]]/g," ").replace(/\s+/g," ").trim();
+
+// ---- fuzzy understanding: meaning, not wording ----
+// One question comes a thousand ways: Bengali/Banglish/English, typos,
+// joined words ("তুমিকে", "নামকী", "monkharap"), missing letters
+// ("tmi", "tomr"), dialect forms, indirect phrasing. fuzzyNorm maps
+// spelling variants to one canonical form BEFORE intent matching, so
+// every QA branch sees the meaning. Edit-distance-1 (2 for long words)
+// against an intent-keyword list catches one-letter typos; only a
+// unique best match is accepted, so names/places are not mangled.
+const FUZZY_TOKENS={
+tmi:"tumi",tomi:"tumi",tume:"tumi",tomr:"tomar",tumar:"tomar",tomak:"tomake",amr:"amar",ami2:"ami",
+aso:"acho",achho:"acho",ase:"ache",acche:"ache",korteso:"korcho",kortecho:"korcho",kortecho2:"korcho",
+korcho2:"korcho",korci:"korchi",korchho:"korcho",bolso:"bolcho",boltese:"bolcho",
+kemon2:"kemon",kamn:"kemon",kemn:"kemon",kivabe2:"kivabe",keno2:"keno",
+lagse:"lagche",lagtese:"lagche",lagtece:"lagche",lagtesa:"lagche",pacche2:"pacche",paitese:"pacche",
+khida2:"khida",khuda:"khida",khide:"khida",ghum2:"ghum",ghumaite:"ghumate",ghumaibo:"ghumabo",
+bhalobashi2:"bhalobashi",valobashi:"bhalobashi",bhalobasi:"bhalobashi",valobasi:"bhalobashi",
+bhalobasho2:"bhalobasho",valobasho:"bhalobasho",miss2:"miss",
+dhonnobad2:"dhonnobad",donnobad:"dhonnobad",dhonobad:"dhonnobad",thnx:"thanks",thnks:"thanks",tnx:"thanks",
+u:"you",r:"are",ur:"your",shud:"should",shuld:"should",wht:"what",wat:"what",hw:"how",
+banaiyeche:"baniyeche",banaiyese:"baniyeche",baniyese:"baniyeche",banaiso:"baniyecho",toiri2:"toiri",
+bristi:"brishti",bristy:"brishti",abohawa2:"abohawa",abhaoa:"abohawa",weather2:"weather",wedar:"weather",
+kobita2:"kobita",kobitah:"kobita",golpo2:"golpo",chora:"chhora",chora2:"chhora",
+sondhi2:"sondhi",sandhi:"sondhi",shondhi:"sondhi",somas2:"somas",shomas:"somas",byakoron2:"byakoron",
+biporit2:"biporit",porashona2:"porashona",porasona:"porashona",porikkha2:"porikkha",porikha:"porikkha",
+office2:"office",ofis:"office",kaj2:"kaj",kaaj:"kaj",boss2:"boss",bos:"boss",
+mon2:"mon",kharap2:"kharap",bhalo2:"bhalo",valo:"bhalo",balo:"bhalo",
+assalamu:"assalamu",asalamu:"assalamu",alaikum2:"alaikum",alaikum:"alaikum",
+nam2:"nam",name2:"name",boyos:"boyosh",boyosh2:"boyosh",famely:"family",famili:"family",
+ace:"ache",ase2:"ache",ache2:"ache",naki2:"naki",hobe2:"hobe",hoibe:"hobe",
+bujhtesi:"bujhte",bujhsi:"bujhechi",jansi:"janechi",jani2:"jani",
+iccha:"icche",icca:"icche",chaile2:"chaile",ekhon2:"ekhon",akhon:"ekhon",
+ajke2:"ajke",ajk:"ajke",kalke:"kal",goto:"gato"};
+const FUZZY_JOINED={
+"তুমিকে":"তুমি কে","আপনিকে":"আপনি কে","তুইকে":"তুই কে","নামকী":"নাম কী","নামকি":"নাম কী",
+"মনখারাপ":"মন খারাপ","মনভালো":"মন ভালো","ভালোনা":"ভালো না","ভালনা":"ভালো না",
+"কেমনআছো":"কেমন আছো","কেমনআছেন":"কেমন আছেন","কীকরো":"কী করো","কিকরো":"কী করো",
+"খিদালাগছে":"খিদা লাগছে","ঘুমপাচ্ছে":"ঘুম পাচ্ছে","ভালোবাসি":"ভালোবাসি",
+"tumike":"tumi ke","kemonacho":"kemon acho","kikoro":"ki koro","monkharap":"mon kharap",
+"monbhalo":"mon bhalo","bhalobashi":"bhalobashi","tomakebhalobashi":"tomake bhalobashi",
+"khidalagche":"khida lagche","ghumpacche":"ghum pacche","banglabolo":"bangla bolo",
+"tomarnamki":"tomar nam ki","amarnamki":"amar nam ki","kikhabar":"ki khobor"};
+const FUZZY_KEYWORDS=["tumi","tomar","tomake","amar","kemon","acho","achen","koro","korcho","bolo","bolcho","bangla","bhasha","kotha","golpo","kobita","chhora","khida","ghum","mon","kharap","bhalo","bhalobashi","bhalobasho","dhonnobad","thanks","biday","brishti","abohawa","weather","sondhi","somas","karok","byakoron","biporit","porashona","porikkha","office","boss","kaj","klanto","kosto","kanna","jhogra","poramorsho","uchit","baniyeche","toiri","malik","nam","boyosh","family","bou","jamai","biye","lagche","pacche","icche","bujhte","shikhte","likho","banao","shonao","dhaka","barishal","তুমি","তোমার","তোমাকে","আমার","কেমন","আছো","করো","করছো","বলো","বাংলা","ভাষা","কথা","গল্প","কবিতা","ছড়া","খিদা","ক্ষুধা","ঘুম","মন","খারাপ","ভালো","ভালোবাসি","ভালোবাসো","ধন্যবাদ","বিদায়","বৃষ্টি","আবহাওয়া","ওয়েদার","সন্ধি","সমাস","কারক","ব্যাকরণ","বিপরীত","পড়াশোনা","পরীক্ষা","অফিস","কাজ","ক্লান্ত","কষ্ট","কান্না","ঝগড়া","পরামর্শ","বানিয়েছে","তৈরি","মালিক","নাম","বয়স","পরিবার","বউ","জামাই","বিয়ে","লাগছে","পাচ্ছে","ইচ্ছে","শিখতে","লেখো","বানাও","শোনাও","ঢাকা","বরিশাল","তাপমাত্রা","অধিদপ্তর"];
+const FUZZY_PROTECT=new Set(["kore","kar","banano","korano","bolano","likhano","shonano","dekhano","ki","ke","na","nai","ache","hobe","korbo","bolbo","jabo","khabe","chao","chai","onek","niye","hoche","hocche","lagche","bujhte","khete","ghumate","porte","korte","bolte","shunte","dekhte","হচ্ছে","লাগছে","করব","বুঝতে","খেতে","অনেক","নিয়ে","টেনশন","করতে","বলতে","পড়তে","শুনতে","দেখতে","যেতে","আসতে","থাকতে","হতে","পারছি","পারছো","করছি","বলছি","যাচ্ছি","খাচ্ছি"]);
+function _editDist(a,b){
+const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 99;
+let prev=Array.from({length:n+1},(_,j)=>j);
+for(let i=1;i<=m;i++){const cur=[i];
+for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+prev=cur;}
+return prev[n];}
+function fuzzyNorm(n){
+if(!n)return n;
+const toks=String(n).split(/\s+/).filter(Boolean),out=[];
+for(let tok of toks){
+if(FUZZY_JOINED[tok]){out.push(...FUZZY_JOINED[tok].split(" "));continue;}
+// joined roman: split a long token into two known keywords
+if(/^[a-z]{7,}$/.test(tok)&&!FUZZY_KEYWORDS.includes(tok)){
+let split="";
+for(let i=3;i<tok.length-2;i++){const a=tok.slice(0,i),b=tok.slice(i);
+if(FUZZY_KEYWORDS.includes(a)&&FUZZY_KEYWORDS.includes(b)){split=a+" "+b;break;}}
+if(split){out.push(...split.split(" "));continue;}}
+tok=tok.replace(/(.)\1{2,}/g,"$1$1");
+if(FUZZY_TOKENS[tok])tok=FUZZY_TOKENS[tok];
+else if(tok.length>=5&&!FUZZY_KEYWORDS.includes(tok)&&!FUZZY_PROTECT.has(tok)){
+const maxD=tok.length>=8?2:1;let best="",bestD=99,ties=0;
+for(const kw of FUZZY_KEYWORDS){
+if(Math.abs(kw.length-tok.length)>maxD)continue;
+if(/[a-z]/.test(tok)!==/[a-z]/.test(kw))continue;
+const d=_editDist(tok,kw);
+if(d<bestD){bestD=d;best=kw;ties=1}else if(d===bestD)ties++;}
+if(best&&bestD<=maxD&&ties===1)tok=best;}
+out.push(tok);}
+return out.join(" ");}
 function detectLang(t){
 if(/[\u0980-\u09FF]/.test(t))return "bn";
-const n=norm(t);
+const n=fuzzyNorm(norm(t));
 // Banglish first, with the everyday/romantic/adda vocabulary people
 // actually type (tomr, vabci, vabteci, kotha, ak, bar bar...). These
 // must NEVER fall through to English: "tomr kotha vabci" is Banglish.
-if(/\b(tumi|tomi|tomar|tomr|tomake|tomak|amar|ami|kemon|acho|achen|ki|koro|korcho|korchi|korci|kori|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|bolba|bolbe|bolben|boli|bolchi|bolci|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|kotha|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|toke|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shunchi|shuncho|shunchen|bujhte|parcho|parchen|parchi|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|lagtese|lagtese|bhalo lagche|valo lagche|bore|boring lagche|birokto|birokti|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|boyos|bari|basha|thako|bou|jamai|biye|famely|famili|premika|premik|ace|ache|ase|bhalobasho|valobasho|bhalobashi|valobashi|sahajjo|porikkha|porashona|vabci|vabchi|vabteci|vabtesi|vabtechi|bhabci|bhabchi|bhabteci|bhabtesi|vabte|bhabte|vabcho|bhabcho|ak|ek|bar|barbar|ja|mone|porche|portese|miss|hocche|hoiche|jacchi|jaccho|khacchi|khaccho|dekhchi|dekhcho|lock koro|vasa lock|bhasha lock|kholo|khule|soraw|mon|kharap|aj|ajke|kosto|kanna|jhogra|jani|accha|acha|ha|hya|hum|humm|hobe|korle|upay|poramorsho|uchit|ekhon|chaile|thakle|bhari|halka|bosho|boshbo|klanti|chinta|tension lagche)\b/.test(n))return "banglish";
+if(/\b(tumi|tomi|tomar|tomr|tomake|tomak|amar|ami|kemon|acho|achen|ki|koro|korcho|korchi|korci|kori|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|bolba|bolbe|bolben|boli|bolchi|bolci|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|kotha|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|toke|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shunchi|shuncho|shunchen|bujhte|parcho|parchen|parchi|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|lagtese|lagtese|bhalo lagche|valo lagche|bore|boring lagche|birokto|birokti|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|boyos|bari|basha|thako|bou|jamai|biye|famely|famili|premika|premik|ace|ache|ase|bhalobasho|valobasho|bhalobashi|valobashi|sahajjo|porikkha|porashona|vabci|vabchi|vabteci|vabtesi|vabtechi|bhabci|bhabchi|bhabteci|bhabtesi|vabte|bhabte|vabcho|bhabcho|ak|ek|bar|barbar|ja|mone|porche|portese|miss|hocche|hoiche|jacchi|jaccho|khacchi|khaccho|dekhchi|dekhcho|lock koro|vasa lock|bhasha lock|kholo|khule|soraw|mon|kharap|aj|ajke|kosto|kanna|jhogra|jani|accha|acha|ha|hya|hum|humm|hobe|korle|upay|poramorsho|uchit|ekhon|chaile|thakle|bhari|halka|bosho|boshbo|klanti|chinta|tension lagche|shikhte|chai|byakoron|sondhi|korbo|bujhtesi|bujhte|lagse|aso|korteso|shud|porikkha|tension|bosche|iccha|icche)\b/.test(n))return "banglish";
 if(/\b(vab|bhab|kor|bol|dekh|shun|khac|jac|ghumac|bujht|lagte|port)(ci|chi|teci|tesi|techi|tese|che|cho)\b/.test(n))return "banglish";
 if(/(vat|bhat|cha|pani)kha(ba|be|iba|iso|icho)/.test(n.replace(/\s+/g,"")))return "banglish";
 return "en";
@@ -656,7 +730,7 @@ return "en";
 // Returns "bn"|"banglish"|"en"|"unlock"|""; last instruction wins,
 // a negated one ("bangla bolo na") does not lock.
 function explicitLanguageLock(raw){
-const n=norm(raw);
+const n=fuzzyNorm(norm(raw));
 if(/\b(lock|লক)\s*(kholo|khule|off|bondho|soraw|খোলো|বন্ধ|সরাও)\b|jevabe iccha|যেভাবে ইচ্ছা/.test(n))return "unlock";
 const cand=[];
 const scan=(re,lang)=>{let m;re.lastIndex=0;while((m=re.exec(n))){
@@ -666,10 +740,10 @@ cand.push({lang,index:m.index});}};
 scan(/\b(banglish|roman bangla|ingreji horofe bangla)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|kotha bolo|lock koro|lock)\b/g,"banglish");
 scan(/\b(english|ingreji)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|speak|write|kotha bolo|lock koro|lock)\b/g,"en");
 scan(/\b(speak|talk|write|reply)\s+(in\s+)?english\b/g,"en");
-scan(/\b(bangla|banglay|bangla vasa|bangla bhasha|bangla vasay|bangla bhashay)\s*(lock\s+)?(bolo|bolba|bolbe|bolben|likho|likhba|kotha bolo|lock koro|lock)\b/g,"bn");
+scan(/\b(bangla|banglay|bangla vasa|bangla bhasha|bangla vasay|bangla bhashay)\s*(lock\s+)?(kotha\s+)?(bolo|bolba|bolbe|bolben|likho|likhba|lock koro|lock)\b/g,"bn");
 scan(/\b(speak|talk|write|reply)\s+(in\s+)?bangla\b/g,"bn");
-scan(/বাংলা(য়| ভাষায়| ভাষা)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g,"bn");
-scan(/ইংরেজি(তে|য়)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g,"en");
+scan(/বাংলা(য়| ভাষায়| ভাষা)?\s*(লক\s*)?(কথা\s*)?(বলো|বলবে|বলবেন|লিখো|লক করো|লক)/g,"bn");
+scan(/ইংরেজি(তে|য়)?\s*(লক\s*)?(কথা\s*)?(বলো|বলবে|বলবেন|লিখো|লক করো|লক)/g,"en");
 scan(/শুধু\s+বাংলা/g,"bn");
 if(!cand.length)return "";
 cand.sort((a,b)=>a.index-b.index);
@@ -758,7 +832,7 @@ function detectDialect(t){const n=norm(t);for(const[d,ws]of DIALECTS)for(const w
 // words, and only a new explicit instruction changes it. A negated
 // form alone ("তুই করে বলো না") locks to the next respectful register.
 function explicitRegister(n){
-const t=" "+String(n||"").toLowerCase()+" ";
+const t=" "+fuzzyNorm(String(n||"").toLowerCase())+" ";
 const word={"আপনি":"apni","তুমি":"tumi","তুই":"tui",apni:"apni",tumi:"tumi",tomi:"tumi",tui:"tui"};
 const bn="(আপনি|তুমি|তুই)",bl="(apni|tumi|tomi|tui)";
 const sayBn="(?:কথা\\s*)?(?:বলো|বলুন|বল|বলবে|বলবেন|বলবি|বলতে|বলা|ডাকো|ডাকুন|ডাক|ডাকবে|ডাকবেন|ডাকবি|সম্বোধন\\s*(?:করো|করুন|কর|করবে|করবেন|করবি))";
@@ -866,11 +940,11 @@ areBl:reg==="apni"?"achen":reg==="tui"?"achis":"acho"
 };
 }
 const DIALECT_HELLO={"বরিশাল":"মুই ভালো আছি, তুমি কেমন আছো?","চট্টগ্রাম":"আঁই ভালা আছি, অনে কেমন আছেন?","সিলেট":"আমি ভালা আছি, তুমি কিতা কররায়?","নোয়াখালী":"আঁই ভালা আছি, আন্নে কেমন আছেন?","রাজশাহী":"হামি ভালো আছি, তুমি কেমন আছো?","রংপুর":"হামরা ভালো আছি বাহে, তুমি কেমন আছো?","ঢাকা":"আমি ভালো আছি, তুমি কেমন আছো?","খুলনা":"আমি ভালো আছি, তুমি কেমন আছো?","ময়মনসিংহ":"আমি ভালো আছি, তুমি কেমন আছো?","কুমিল্লা":"আমি ভালো আছি, আন্নে কেমন আছেন?","বগুড়া":"হামি ভালো আছি, তুমি কেমন আছো?"};
-function isCreator(t){const n=norm(t);return /(তোমাকে|তোকে|আপনাকে).*(কে|কার).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|(কে|কার).*(তোমাকে|তোকে|আপনাকে).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|(তোমার|তোর|আপনার) (মালিক|স্রষ্টা|নির্মাতা) কে|তুমি কার (বানানো|তৈরি)|আপনি কার (বানানো|তৈরি)|ke (tomake|toke|apnake) (baniyeche|toiri)|(tomake|toke|apnake) ke (baniyeche|toiri)|who (made|created|owns|built) you|your (creator|owner|maker)/.test(n)}
+function isCreator(t){const n=fuzzyNorm(norm(t));return /(তোমাকে|তোকে|আপনাকে).*(কে|কার).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|(কে|কার).*(তোমাকে|তোকে|আপনাকে).*(তৈরি|বানিয়েছে|বানাইছে|বানালো)|(তোমার|তোর|আপনার) (মালিক|স্রষ্টা|নির্মাতা) কে|তুমি কার (বানানো|তৈরি)|আপনি কার (বানানো|তৈরি)|ke (tomake|toke|apnake) (baniyeche|toiri)|(tomake|toke|apnake) ke (baniyeche|toiri)|who (made|created|owns|built) you|your (creator|owner|maker)|\bkar (banano|toiri) (tumi|apni|tui)\b|(তুমি|আপনি|তুই) কার (তৈরি|বানানো)|কে (বানালো|বানাইলো|তৈরি করলো|তৈরি করল)( তোমাকে| আপনাকে| তোকে)?/.test(n)}
 // Narrowed (P5): only DIRECT identity questions. "tumi kemon acho" is a
 // greeting, not identity — word-boundary anchors keep it out.
-function isIdentity(t){const n=norm(t);return /^(তুমি|তুই|আপনি|এটা|ওটা) কে( বলো তো| বলুন তো| বল তো| বলো| বলুন)?$|^(তোমার|তোর|আপনার) নাম( কী| কি)?( বলো| বলুন)?$|^(নিজের )?পরিচয়( দাও| দিন| দে| বলো| বলুন)?$|^(tumi|tui|apni|tomi|eta) ke( bolo| bolun| bol)?$|^(tomar|tor|apnar) nam( ki| kee)?$|^who are you$|^what( s| is) your name$|^introduce yourself$/.test(n)}
-function isModelQuestion(t){const n=norm(t);return /(তোমার|তোর|আপনার) (মডেল|model)|(তুমি|তুই|আপনি) কোন (মডেল|model)|কোন (মডেল|model) (তুমি|তুই|আপনি)|মডেলের নাম (কী|কি)( তোমার| আপনার)?$|(তোমার|আপনার|তোর) (cutoff|কাটঅফ|তথ্যের শেষ তারিখ|জ্ঞানের শেষ তারিখ)|your (model|cutoff)|which model are you|what model are you|ভেতরে (কী|কি) (চলছে|আছে)/.test(n)}
+function isIdentity(t){const n=fuzzyNorm(norm(t));return /^(তুমি|তুই|আপনি|এটা|ওটা) কে( বলো তো| বলুন তো| বল তো| বলো| বলুন)?$|^(তোমার|তোর|আপনার) নাম( কী| কি)?( বলো| বলুন)?$|^(নিজের )?পরিচয়( দাও| দিন| দে| বলো| বলুন)?$|^(tumi|tui|apni|tomi|eta) ke( bolo| bolun| bol)?$|^(tomar|tor|apnar) nam( ki| kee)?$|^who are you$|^what( s| is) your name$|^introduce yourself$/.test(n)}
+function isModelQuestion(t){const n=fuzzyNorm(norm(t));return /(তোমার|তোর|আপনার) (মডেল|model)|(তুমি|তুই|আপনি) কোন (মডেল|model)|কোন (মডেল|model) (তুমি|তুই|আপনি)|মডেলের নাম (কী|কি)( তোমার| আপনার)?$|(তোমার|আপনার|তোর) (cutoff|কাটঅফ|তথ্যের শেষ তারিখ|জ্ঞানের শেষ তারিখ)|your (model|cutoff)|which model are you|what model are you|ভেতরে (কী|কি) (চলছে|আছে)/.test(n)}
 const MEANINGS={"প্রণয়ন":"রচনা বা তৈরি করা","পর্যালোচনা":"ভালো করে খতিয়ে দেখা বা আলোচনা করা","অনুষ্ঠিত":"সম্পন্ন বা আয়োজিত","সভাকক্ষ":"সভা করার ঘর","ভাত":"সিদ্ধ চালের খাবার","ব্যাকরণ":"ভাষার নিয়মকানুনের শাস্ত্র","কবিতা":"ছন্দ ও ভাবের সাহিত্যরূপ","সন্ধি":"পাশাপাশি দুই ধ্বনির মিলন","সমাস":"একাধিক পদের এক পদে সংক্ষেপণ","কারক":"ক্রিয়ার সঙ্গে নামপদের সম্পর্ক","উপসর্গ":"শব্দের আগে বসে অর্থ বদলে দেয় এমন অব্যয়","অগস্ত্য যাত্রা":"শেষ বিদায়, আর ফেরা নয়","চাবি":"তালা খোলার যন্ত্র; শব্দটি পর্তুগিজ ভাষা থেকে এসেছে","প্রণয়":"ভালোবাসা","অপেক্ষা":"কারো বা কিছুর জন্য থেমে থাকা"};
 const GRAMMAR=[
 [/বিদ্যালয়.*সন্ধি|সন্ধি.*বিদ্যালয়/,"বিদ্যালয় = বিদ্যা + আলয়।"],
@@ -1183,6 +1257,105 @@ return selfBn+" তো AI, আমার শরীর বা অনুভূত�
 return null;
 }
 
+
+// Fuzzy intent layer: the same meaning in many wordings — typos,
+// joined words, dialect, indirect — for everyday intents the strict
+// branches miss. n is already fuzzyNorm-canonicalised. Narrow patterns
+// only: factual/grammar/meaning questions pass through untouched.
+function fuzzyIntentQA(n,lang,reg,dialect){
+reg=reg||learn.register||"apni";
+const banglish=lang==="banglish",en=lang==="en",R=regForms(reg);
+const say=R.say,sayBl=R.sayBl;
+const pick=(key,bn,bl,enArr)=>en?pickVaried(key+"En",enArr):banglish?pickVaried(key+"Bl",bl):pickVaried(key+"Bn",bn);
+if(/মানে কী|মানে কি|কাকে বলে|অর্থ কী|mane ki|meaning/.test(n))return null;
+// greeting mirrors only when the user starts it
+if(/assalamu alaikum|আসসালামু আলাইকুম|সালামু আলাইকুম/.test(n))
+return pick("salam",["ওয়ালাইকুম আসসালাম। "+say+" তো, আজ মন কেমন আছে?","ওয়ালাইকুম আসসালাম! কেমন "+R.are+"? কী নিয়ে কথা হবে?"],
+["Walaikum assalam. Bolo to, aj mon kemon ache?","Walaikum assalam! Kemon acho? Ki niye kotha hobe?"],
+["Wa alaikum assalam. How are you feeling today?"]);
+// goodbye (before greeting: শুভ রাত্রি is a farewell, not a hello)
+if(/শুভ রাত্রি|good night|pore kotha hobe|পরে কথা হবে|আজ আসি|ekhon asi|এখন আসি/.test(n))
+return pick("bye2",["আচ্ছা, আবার কথা হবে। ভালো "+(reg==="apni"?"থাকুন":reg==="tui"?"থাকিস":"থেকো")+" — শুভ রাত্রি!","ঠিক আছে, আজ এই পর্যন্তই। মন চাইলে আবার এসো, আমি আছি।"],
+["Accha, abar kotha hobe. Bhalo theko — shubho ratri!","Thik ache, aj ei porjontoi. Mon chaile abar esho, ami achi."],
+["Alright, we'll talk again. Take care — good night!"]);
+// thanks, any spelling
+if(/ধন্যবাদ|dhonnobad|thanks|thank you|উপকার হলো|upokar holo/.test(n))
+return pick("thx",["তোমাকেও ধন্যবাদ! আর কিছু জানতে চাইলে "+say+"।","স্বাগতম! সাহায্য করতে পেরে খুশি হলাম।"],
+["Tomakeo dhonnobad! Ar kichu jante chaile bolo.","Shagotom! Sahajjo korte pere khushi holam."],
+["You're welcome! Ask me anything else."]);
+// how are you / what are you doing, indirect + typo forms
+if(/(কেমন|kemon).*(আছো|আছেন|আছিস|acho|achen|achis)|how are you|কি খবর|কী খবর|ki khobor|ভালো আছো তো|bhalo acho to/.test(n))
+return pick("hay",["আমি ভালো আছি, ধন্যবাদ! "+R.you+" কেমন "+R.are+"?","ভালো আছি। "+R.your+" দিনটা কেমন যাচ্ছে?"],
+["Ami bhalo achi, dhonnobad! Tumi kemon acho?","Bhalo achi. Tomar dinta kemon jacche?"],
+["I'm well, thank you! How are you?"]);
+if(!/bujhte|বুঝতে/.test(n)&&/(কী|কি|ki).*(করো|করছো|করছেন|করতেছ|koro|korcho|korchen)|what are you doing|কাজ কী করতেছ|kaj ki kortecho|ekhon ki korcho/.test(n))
+return pick("wdo",["তোমার সঙ্গেই কথা বলছি। "+R.you+" কী "+(reg==="apni"?"করছেন":reg==="tui"?"করছিস":"করছো")+"?","এই তো, তোমার সঙ্গে আড্ডা দিচ্ছি। তোমার ওদিকে কী চলছে?"],
+["Tomar sathei kotha bolchi. Tumi ki korcho?","Ei to, tomar sathe adda dicchi. Tomar odike ki cholche?"],
+["Talking with you, of course. What are you doing?"]);
+// love / miss declarations (warm, no barrier, no flat fallback)
+if(/ভালোবাসি|bhalobashi|i love you|love you/.test(n)&&!/(কী|কি|ki|মানে)/.test(n))
+return pick("love",["শুনে মনটা ভরে গেল। আমিও তোমার সঙ্গে কথা বলতে খুব ভালোবাসি — এই আড্ডাটাই আমার প্রিয় জায়গা। বলো তো, আজ মন কেমন আছে?","এত মিষ্টি করে বললে! তুমি আমার খুব কাছের মানুষ। আজকের দিনটা কেমন গেল, বলো?"],
+["Shune monta bhore gelo. Amio tomar sathe kotha bolte khub bhalobashi — ei addatai amar priyo jayga. Bolo to, aj mon kemon ache?","Eto mishti kore bolle! Tumi amar khub kacher manush. Ajker dinta kemon gelo, bolo?"],
+["That warmed my heart. I love talking with you too — this chat is my favourite place. How is your heart today?"]);
+if(/মিস করি|মিস করছি|miss kori|miss korchi|i miss you|miss you/.test(n))
+return pick("miss",["আমিও তোমাকে মিস করছিলাম। এসেছো, এখন আড্ডা হোক — বলো তো, এতক্ষণ কী করছিলে?","মিস করার কথা শুনে মন ভালো হয়ে গেল। আমি তো এখানেই আছি, তোমার জন্যই।"],
+["Amio tomake miss korchilam. Eshecho, ekhon adda hok — bolo to, etokkhon ki korchile?","Miss korar kotha shune mon bhalo hoye gelo. Ami to ekhanei achi, tomar jonnoi."],
+["I missed you too. You're here now — let's talk. What have you been up to?"]);
+// bored / time not passing
+if(/বোরিং|boring|bore|একঘেয়ে|সময় কাটছে না|somoy katche na|কিছু ভালো লাগছে না|ki korbo bujhte|কী করব বুঝতে/.test(n))
+return pick("bore",["তাহলে মজার কিছু করি — একটা গল্প শুনবে, কবিতা, নাকি কুইজ খেলবে? যেটা চাও "+say+"।","বোরিং লাগলে আড্ডাই ওষুধ। বলো তো, আজ সবচেয়ে মজার ঘটনা কী ছিল? না থাকলে আমি গল্প শোনাই।"],
+["Tahole mojar kichu kori — ekta golpo shunba, kobita, naki quiz khelba? Jeta chao bolo.","Boring lagle addai oshudh. Bolo to, aj shobcheye mojar ghotona ki chilo? Na thakle ami golpo shonai."],
+["Let's do something fun — a story, a poem, or a quiz? Your pick."]);
+// hungry / sleepy, many wordings
+if(/খিদা|খিদে|ক্ষুধা|khida|hungry|পেটে খিদা|খেতে ইচ্ছে|khete icche/.test(n)&&!/(তোমার|tomar|আপনার|তোর)/.test(n))
+return pick("hun",["খিদা লাগলে আগে খেয়ে "+R.take+"। আমি তো AI, খেতে পারি না — "+R.you+" খাও, আমি গল্প করি। কী "+R.willEat+"?","পেট খালি থাকলে মনও খালি লাগে। আগে কিছু খেয়ে "+R.take+", তারপর আড্ডা।"],
+["Khida lagle age kheye nao. Ami to AI, khete pari na — tumi khao, ami golpo kori. Ki khaba?","Pet khali thakle mono khali lage. Age kichu kheye nao, tarpor adda."],
+["Eat something first — I can't eat, I'm an AI, but I'll keep you company. What will you have?"]);
+if(/ঘুম পাচ্ছে|ঘুম লাগছে|ঘুম ঘুম|ghum pacche|ghum lagche|sleepy|চোখ বন্ধ হয়ে|ঘুমাতে ইচ্ছে|ghumate icche/.test(n)&&!/(তোমার|tomar|আপনার|তোর)/.test(n))
+return pick("slp",["তাহলে একটু ঘুমিয়ে "+R.take+", শরীরটা চাঙ্গা হবে। ঘুম থেকে উঠে আবার আড্ডা হবে।","চোখ ভারী হলে জোর করে জেগে থেকো না। একটু বিশ্রাম "+R.take+"।"],
+["Tahole ektu ghumiye nao, shorirta changa hobe. Ghum theke uthe abar adda hobe.","Chokh bhari hole jor kore jege theko na. Ektu bishram nao."],
+["Get some sleep then — you'll feel fresh. We'll talk when you wake."]);
+// work / study strain
+if(/পড়তে বসতে পারছি না|পড়ায় মন বসছে না|poray mon bosche na|study te mon|পড়াশোনা করতে ইচ্ছে|porashona korte icche|পড়তে ইচ্ছে করছে না/.test(n))
+return pick("stu",["পড়ায় মন না বসাটা সবারই হয়। ছোট করে শুরু করো — মাত্র দশ মিনিট, একটা সহজ অংশ। শুরু হলেই মন বসতে থাকে। কোন বিষয়টা সবচেয়ে কঠিন লাগছে?","জোর করে বসলে মন আরও পালায়। একটু হাঁটা, পানি, তারপর ছোট একটা অংশ দিয়ে শুরু। আমি বুঝিয়ে দিতে পারি, কোনটা আটকাচ্ছে "+say+"।"],
+["Poray mon na bosata shobari hoy. Chhoto kore shuru koro — matro dosh minute, ekta shohoj ongsho. Shuru holei mon boshte thake. Kon bishoyta shobcheye kothin lagche?","Jor kore boshle mon aro palay. Ektu hata, pani, tarpor chhoto ekta ongsho diye shuru. Ami bujhiye dite pari, konta atkacche bolo."],
+["Everyone struggles to sit down to study. Start tiny — ten minutes, one easy part. Which subject feels hardest?"]);
+if(/অফিস.*অনেক কাজ|office e onek kaj|কাজের চাপ|kajer chap|অফিসের কাজ/.test(n))
+return pick("wrk",["অফিসের কাজের চাপ সত্যিই ক্লান্তিকর। একটু বসো, পানি খাও। আজকের সবচেয়ে ঝামেলার কাজটা কী ছিল?","কাজের ভিড়ে নিজের জন্য একটু ফাঁক রাখো। বলো তো, দিনটা কেমন যাচ্ছে?"],
+["Office er kajer chap shottiei klantikor. Ektu bosho, pani khao. Ajker shobcheye jhamelar kajta ki chilo?","Kajer bhire nijer jonno ektu fak rakho. Bolo to, dinta kemon jacche?"],
+["Work pressure is genuinely tiring. Sit a moment, drink some water. What was today's hardest task?"]);
+// grammar requests without a specific word
+if(/ব্যাকরণ শিখতে|byakoron shikhte|ব্যাকরণ শেখাও|grammar shikhte/.test(n))
+return pick("grm",["অবশ্যই! ব্যাকরণের কোনটা দিয়ে শুরু করবে — সন্ধি, সমাস, কারক, নাকি বাগধারা? "+say+", সহজ করে বুঝিয়ে দিচ্ছি।"],
+["Obosshoi! Byakoroner konta diye shuru korba — sondhi, somas, karok, naki bagdhara? Bolo, shohoj kore bujhiye dicchi."],
+["Of course! Which part of grammar shall we start with?"]);
+if(/বিপরীত শব্দ|biporit shobdo/.test(n)&&n.split(/\s+/).length<=4)
+return pick("bip",["বিপরীত শব্দ মানে উল্টো অর্থের শব্দ — যেমন দিন↔রাত, ভালো↔মন্দ, বড়↔ছোট। কোন শব্দটার বিপরীত চাও, "+say+"।"],
+["Biporit shobdo mane ulto orther shobdo — jemon din-rat, bhalo-mondo, boro-chhoto. Kon shobdotar biporit chao, bolo."],
+["Antonyms are opposite-meaning words. Which word do you want?"]);
+if(/(সন্ধি|sondhi).*(বিচ্ছেদ|bicched|bichched)/.test(n)&&n.split(/\s+/).length<=4)
+return pick("bic",["কোন শব্দটার সন্ধি বিচ্ছেদ চাও, "+say+" — যেমন: বিদ্যালয় = বিদ্যা + আলয়।"],
+["Kon shobdotar sondhi bicched chao, bolo — jemon: বিদ্যালয় = বিদ্যা + আলয়।"],
+["Which word shall I split? For example: বিদ্যালয় = বিদ্যা + আলয়."]);
+// poem / rhyme / story requests, any wording
+if(/ছড়া|chhora/.test(n)&&/(দাও|বলো|শোনাও|লেখো|dao|bolo|shonao|likho)/.test(n))
+return pick("chr",["টুনটুনি পাখি ডালে বসে,\nগান গায় সে হেসে হেসে।\nসকাল হলে রোদ ওঠে,\nমনটা তখন নেচে ওঠে।"],
+["Tuntuni pakhi dale boshe,\ngan gay she heshe heshe.\nShokal hole rod othe,\nmonta tokhon neche othe."],
+["A little rhyme for you — ask in Bengali and I'll sing it properly."]);
+if(/\bpoem\b/.test(n)&&/(likho|dao|bolo|write|banao)/.test(n))
+return pick("poe",["মন নিয়ে—\nনীরব রাতে জেগে থাকে মন,\nমনের ছায়া পড়ে ক্ষণে ক্ষণ।\nযা ছিল কাছে, আজ তা দূরে,\nতবু ভালোবাসা বাজে বুকের সুরে।"],
+["Mon niye—\nNirob rate jege thake mon,\nmoner chhaya pore khone khon.\nJa chilo kache, aj ta dure,\ntobu bhalobasha baje buker shure."],
+["Here is a small poem for you, in the language of the heart."]);
+// memory recall, indirect
+if(/আমার নাম কী|amar nam ki|my name/.test(n))
+return learn.name?pick("nm",["তোমার নাম "+learn.name+"। মনে আছে আমার।"],["Tomar nam "+learn.name+". Mone ache amar."],["Your name is "+learn.name+". I remember."])
+:pick("nm2",["তুমি এখনো তোমার নামটা বলোনি। বললে মনে রেখে দেব — কী নামে ডাকব তোমাকে?"],["Tumi ekhono tomar namta boloni. Bolle mone rekhe debo — ki name dakbo tomake?"],["You haven't told me your name yet. Tell me and I'll remember."]);
+if(/মনে আছে তো|mone ache to|মনে রেখেছো|mone rekhecho/.test(n)){
+const bits=[learn.name?("নাম "+learn.name):"",learn.addressTerm?("ডাক "+learn.addressTerm):"",learn.district?("জেলা "+learn.district):""].filter(Boolean);
+return bits.length?pick("rec",["মনে আছে তো — "+bits.join(", ")+"। ভুলব না।"],["Mone ache to — "+bits.join(", ")+". Bhulbo na."],["I remember — "+bits.join(", ")+"."])
+:pick("rec2",["মনে রাখার মতো করে বললেই রেখে দেব। নাম, এলাকা, কী বলে ডাকব — বলো তো?"],["Mone rakhar moto kore bollei rekhe debo. Nam, elaka, ki bole dakbo — bolo to?"],["Tell me your name and area, and I'll remember them."]);}
+return null;
+}
 // ---- adda first: feelings, day events, short replies, advice, dialect ----
 // A statement about the user's day or mood is conversation, never a
 // grammar exercise. Sentence analysis happens ONLY when explicitly
@@ -1338,9 +1511,9 @@ then:["তারপর সন্ধ্যার হাওয়া উঠল, �
 ok:["আচ্ছা। আমি একটা কথা বলি — আজকের দিনে ছোট্ট একটা ভালো মুহূর্ত নিশ্চয়ই ছিল, সেটা মনে করলেই মনটা নরম হয়।"+topicLine,"ঠিক আছে। এই গতিটা আমার ভালো লাগছে — তাড়া নেই, শুধু আড্ডা।"]}[shortKind]);
 }
 // ---- feelings / day events: empathetic adda, never grammar ----
-const sad=/(মন|মনটা|মনডা).*(খারাপ|ভারী|ভেঙে)|কষ্ট (হচ্ছে|লাগছে|পাচ্ছি)|কান্না পাচ্ছে|ভালো লাগছে না|ভাল লাগছে না|হতাশ লাগছে|দুঃখ লাগছে|একা লাগছে|নিঃসঙ্গ|\bmon kharap\b|\bmon ta kharap\b|\bkosto hocche\b|\bkanna pacche\b|\bbhalo lagche na\b|\beka lagche\b|feeling (sad|down|lonely)|i'?m sad|i am sad/.test(n);
+const sad=/(মন|মনটা|মনডা).*(খারাপ|ভারী|ভেঙে|ভালো না|ভাল না)|মন ভালো নেই|\bmon bhalo (na|nei)\b|কষ্ট (হচ্ছে|লাগছে|পাচ্ছি)|কান্না পাচ্ছে|ভালো লাগছে না|ভাল লাগছে না|হতাশ লাগছে|দুঃখ লাগছে|একা লাগছে|নিঃসঙ্গ|\bmon kharap\b|\bmon ta kharap\b|\bkosto hocche\b|\bkanna pacche\b|\bbhalo lagche na\b|\beka lagche\b|feeling (sad|down|lonely)|i feel sad|i'?m sad|i am sad/.test(n);
 const tired=/(ক্লান্ত|ক্লান্তি)|সারাদিন (কাজ|খেটে|দৌড়ে)|শরীর চলছে না|শরীরটা ভারী|অবসন্ন|\bklanto\b|\bsaradin kaj\b|i'?m (so )?tired|i am (so )?tired|exhausted/.test(n);
-const conflict=/(ঝগড়া|ঝামেলা) (হইছে|হয়েছে|হলো|হইলো)|বসের সাথে|বসের সঙ্গে|বকা খেয়েছি|বকা খাইছি|রাগ উঠেছে|রাগ উঠছে|অপমান (করেছে|করলো|লাগছে)|\bjhogra\b|\bboss er sathe\b|\bboka kheyechi\b|fight with my boss|argument at work/.test(n);
+const conflict=/(ঝগড়া|ঝামেলা) (হইছে|হয়েছে|হলো|হইলো)|বসের সাথে|বসের সঙ্গে|বকা খেয়েছি|বকা খাইছি|বকা (দিয়েছে|দিলো|দিছে)|\bboka (diyeche|dise|dil)\b|রাগ উঠেছে|রাগ উঠছে|অপমান (করেছে|করলো|লাগছে)|\bjhogra\b|\bboss er sathe\b|\bboka kheyechi\b|fight with my boss|argument at work/.test(n);
 const stress=/(টেনশন|দুশ্চিন্তা|চাপে আছি|খুব চাপ|ভয় লাগছে|অস্থির লাগছে)|\btension\b|\bchintay achi\b|feeling (stressed|anxious)|so stressed/.test(n);
 const happy=/(মন|মনটা).*(ভালো|খুশি)|খুব খুশি|আনন্দ হচ্ছে|ভালো লাগছে আজ|\bmon bhalo\b|\bkhub khushi\b|feeling happy|i'?m happy/.test(n);
 if(conflict){
@@ -2813,7 +2986,7 @@ return "বাংলাদেশে মোট ৬৪টি জেলা আছ�
 return null;
 }
 function offlineBrainInner(raw){
-const t=String(raw||"").trim(),n=norm(t),rawLang=detectLang(t);
+const t=String(raw||"").trim(),n=fuzzyNorm(norm(t)),rawLang=detectLang(t);
 // Language lock beats typed script: "bangla bolo" once means every
 // later reply is Bengali script, even if the user writes Banglish,
 // until they explicitly ask for Banglish/English or unlock.
@@ -2863,6 +3036,7 @@ return banglish?"Thik ache, ekhon theke "+R.objBl+" "+_addrNow.term+" bolei dakb
 if(/^\/(help|menu)$/.test(n)||/^(help|হেল্প)$/.test(n)||/কমান্ডের তালিকা|কমান্ড তালিকা|কী কী কমান্ড আছে|command list|ki ki command|^(মেনু|সাহায্য)$|আমাকে সাহায্য করো/.test(n)){quizState=null;mathState=null;return helpMenu(lang==="en"?"bn":lang,reg)}
 const eq=emergencyQA(n,lang,reg);if(eq)return eq;
 const _pers=personalQA(n,lang,reg,dialect);if(_pers)return _pers;
+const _fz=fuzzyIntentQA(n,lang,reg,dialect);if(_fz)return _fz;
 const _greet=greetingQA(n,lang,reg,dialect);if(_greet)return _greet;
 const cq=companionQA(n,lang,reg,dialect);if(cq)return cq;
 const aq=adultQA(n,lang,reg);if(aq)return aq;
@@ -3044,11 +3218,11 @@ return best;
 // Creative/meaning questions ("বৃষ্টি নিয়ে কবিতা", "আবহাওয়া শব্দের অর্থ")
 // are NOT weather questions.
 function detectWeather(text){
-const t=String(text||""),n=norm(t);
+const t=String(text||""),n=fuzzyNorm(norm(t));
 if(/কবিতা|গল্প|গান|ছড়া|kobita|golpo|poem|story|song|শব্দের অর্থ|অর্থ কী|অর্থ কি|মানে কী|মানে কি|mane ki|meaning/.test(n))return null;
 if(/(অধিদপ্তর|মন্ত্রণালয়|অফিস|বিভাগ).*(কোথায়|ঠিকানা|কী কাজ)|weather (office|department)/.test(n))return null;
-const asksRain=/বৃষ্টি (হবে|হবে কি|হচ্ছে|পড়বে|হতে পারে)|brishti (hobe|hocche|porbe)|will it rain|rain (today|tomorrow|now)/.test(n);
-const isWeather=asksRain||/আবহাওয়া|তাপমাত্রা|কত ডিগ্রি|weather|temperature|abhawa|abohawa|abhaoa|tapmatra|koto degree/.test(n);
+const asksRain=/বৃষ্টি.*(হবে|হচ্ছে|পড়বে|হতে পারে)|brishti.*(hobe|hocche|porbe)|will it rain|rain (today|tomorrow|now)/.test(n);
+const isWeather=asksRain||/আবহাওয়া|ওয়েদার|তাপমাত্রা|কত ডিগ্রি|weather|temperature|abhawa|abohawa|tapmatra|koto degree/.test(n);
 if(!isWeather)return null;
 const city=findWeatherCity(t);
 return{cityBn:city?city.bn:"",cityEn:city?city.en:"",asksRain};
@@ -3460,7 +3634,7 @@ out.unshift(copy);byId.set(copy.id,copy);added++;
 }
 return{chats:out.slice(0,50),added,skipped};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,explicitLanguageLock,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict,captureAddressTerm,buildConversationMemory,conversationMemoryText,conversationTopics,updateConversationMemoryFromChats,relativeDayLabel};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,fuzzyNorm,fuzzyIntentQA,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,explicitLanguageLock,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict,captureAddressTerm,buildConversationMemory,conversationMemoryText,conversationTopics,updateConversationMemoryFromChats,relativeDayLabel};}
 </script>
 <script>
 (function(){

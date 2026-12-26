@@ -494,6 +494,7 @@ const _str=v=>typeof v==="string"?v:"";
 let learn=_plainObj(store.get("baral-learn",{}));
 learn={words:_plainObj(learn.words),name:_str(learn.name).slice(0,60),division:_str(learn.division).slice(0,60),district:_str(learn.district).slice(0,60),upazila:_str(learn.upazila).slice(0,60),regionOffered:!!learn.regionOffered,
 lang:["bn","banglish","en"].includes(learn.lang)?learn.lang:"",
+langLock:["bn","banglish","en"].includes(learn.langLock)?learn.langLock:"",
 register:["apni","tumi","tui"].includes(learn.register)?learn.register:"",
 registerLock:["apni","tumi","tui"].includes(learn.registerLock)?learn.registerLock:"",
 slots:_plainObj(learn.slots),slotTimes:_plainObj(learn.slotTimes),topics:_plainObj(learn.topics),
@@ -645,9 +646,100 @@ const norm=s=>bnDigits(String(s||"").toLowerCase()).replace(/[।,?!;:"'“”�
 function detectLang(t){
 if(/[\u0980-\u09FF]/.test(t))return "bn";
 const n=norm(t);
-if(/\b(tumi|tomi|tomar|amar|ami|kemon|acho|achen|ki|koro|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shuncho|shunchen|bujhte|parcho|parchen|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|bhalo lagche|valo lagche|bore|boring lagche|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|bari|thako|bhalobasho|valobasho|sahajjo|porikkha|porashona)\b/.test(n))return "banglish";
+// Banglish first, with the everyday/romantic/adda vocabulary people
+// actually type (tomr, vabci, vabteci, kotha, ak, bar bar...). These
+// must NEVER fall through to English: "tomr kotha vabci" is Banglish.
+if(/\b(tumi|tomi|tomar|tomr|tomake|tomak|amar|ami|kemon|acho|achen|ki|koro|korcho|korchi|korci|kori|khaba|khabe|khaiba|khaiso|khaicho|kheyeco|kheyecho|khida|khuda|ghumaba|ghumaiso|baire|ghurte|sorir|betha|klanto|bolo|bolba|bolbe|bolben|boli|bolchi|bolci|likho|bangla|vasa|bhasha|banao|proshno|ata|diye|mane|vat|bhat|cha|ghum|bazar|dhonnobad|bhalo|valo|achi|kothay|kotha|keno|kivabe|ke|nam|baniyeche|apni|apnar|tui|tor|toke|paren|paris|koren|koris|bolun|golpo|korba|korbe|korben|shate|sathe|adda|shonao|shonan|shuno|shunchi|shuncho|shunchen|bujhte|parcho|parchen|parchi|tarpor|jano|janen|moja|hashi|hasi|eka|lagche|lagtese|lagtese|bhalo lagche|valo lagche|bore|boring lagche|birokto|birokti|sondhi|sandhi|somas|samas|karok|kon|bicched|bichched|bhashar|vasar|shobdo|sobdo|biporit|protishobdo|stribachok|kake|singhason|bidyaloy|chabi|raja|khobor|bondhu|hoba|boyosh|bari|thako|bhalobasho|valobasho|bhalobashi|valobashi|sahajjo|porikkha|porashona|vabci|vabchi|vabteci|vabtesi|vabtechi|bhabci|bhabchi|bhabteci|bhabtesi|vabte|bhabte|vabcho|bhabcho|ak|ek|bar|barbar|ja|mone|porche|portese|miss|hocche|hoiche|jacchi|jaccho|khacchi|khaccho|dekhchi|dekhcho|lock koro|vasa lock|bhasha lock|kholo|khule|soraw)\b/.test(n))return "banglish";
+if(/\b(vab|bhab|kor|bol|dekh|shun|khac|jac|ghumac|bujht|lagte|port)(ci|chi|teci|tesi|techi|tese|che|cho)\b/.test(n))return "banglish";
 if(/(vat|bhat|cha|pani)kha(ba|be|iba|iso|icho)/.test(n.replace(/\s+/g,"")))return "banglish";
 return "en";
+}
+// Persistent language lock: an explicit instruction ("bangla bolo",
+// "bangla vasa lock koro", "ami ja boli tomi bangla bolba", "বাংলায়
+// বলো") locks reply language/script in learn.langLock — it survives
+// new chats/days and beats the script the user happens to type in,
+// until the user explicitly asks for Banglish/English (or unlocks).
+// Returns "bn"|"banglish"|"en"|"unlock"|""; last instruction wins,
+// a negated one ("bangla bolo na") does not lock.
+function explicitLanguageLock(raw){
+const n=norm(raw);
+if(/\b(lock|লক)\s*(kholo|khule|off|bondho|soraw|খোলো|বন্ধ|সরাও)\b|jevabe iccha|যেভাবে ইচ্ছা/.test(n))return "unlock";
+const cand=[];
+const scan=(re,lang)=>{let m;re.lastIndex=0;while((m=re.exec(n))){
+const after=n.slice(m.index+m[0].length,m.index+m[0].length+6);
+if(/^\s*(na|না)(?=\s|$)/.test(after))continue;
+cand.push({lang,index:m.index});}};
+scan(/\b(banglish|roman bangla|ingreji horofe bangla)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|kotha bolo|lock koro|lock)\b/g,"banglish");
+scan(/\b(english|ingreji)\s*(e|te)?\s*(lock\s+)?(bolo|bolba|bolbe|likho|speak|write|kotha bolo|lock koro|lock)\b/g,"en");
+scan(/\b(speak|talk|write|reply)\s+(in\s+)?english\b/g,"en");
+scan(/\b(bangla|banglay|bangla vasa|bangla bhasha|bangla vasay|bangla bhashay)\s*(lock\s+)?(bolo|bolba|bolbe|bolben|likho|likhba|kotha bolo|lock koro|lock)\b/g,"bn");
+scan(/\b(speak|talk|write|reply)\s+(in\s+)?bangla\b/g,"bn");
+scan(/বাংলা(য়| ভাষায়| ভাষা)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g,"bn");
+scan(/ইংরেজি(তে|য়)?\s*(লক\s*)?(বলো|বলবে|বলবেন|লিখো|কথা বলো|লক করো|লক)\b/g,"en");
+scan(/শুধু\s+বাংলা/g,"bn");
+if(!cand.length)return "";
+cand.sort((a,b)=>a.index-b.index);
+return cand[cand.length-1].lang;
+}
+// Anti-repetition picker: cycles a pool, never the same line twice
+// in a row (compares against the actual previous reply too).
+const _varyIdx={};
+function pickVaried(key,pool){
+if(!pool||!pool.length)return "";
+let i=(_varyIdx[key]||0)%pool.length;_varyIdx[key]=i+1;
+if(pool.length>1&&typeof lastReply!=="undefined"&&pool[i]===lastReply){
+i=(i+1)%pool.length;_varyIdx[key]=i+1;}
+return pool[i];
+}
+function languageLockAck(lang,reg){
+const R=regForms(reg||"apni");
+if(lang==="banglish")return pickVaried("ackBl",[
+"Thik ache, ekhon theke Banglish-ei bolbo. "+(reg==="apni"?"Bolun":reg==="tui"?"Bol":"Bolo")+", ki niye kotha hobe?",
+"Hoye geche — ekhon theke roman Banglay-i reply dibo. Ki niye adda hobe bolo to?",
+"Lock kore dilam, Banglish-ei cholbe. Ebar bolo, mon kemon ache?"]);
+if(lang==="en")return pickVaried("ackEn",[
+"Okay, I will speak in English from now on. What shall we talk about?",
+"Done — English it is. Tell me, how is your day going?",
+"Locked to English. What would you like to talk about?"]);
+return pickVaried("ackBn",[
+"ঠিক আছে, এখন থেকে বাংলাতেই বলব। "+R.say+" তো, কী নিয়ে কথা হবে?",
+"হয়ে গেছে — যেভাবেই লেখা হোক, আমি বাংলাতেই উত্তর দেব। এবার "+R.say+", মন কেমন আছে?",
+"বাংলা লক করে দিলাম। এখন থেকে আমার সব উত্তর বাংলাতেই আসবে। "+R.say+" তো, আজকের দিনটা কেমন গেল?",
+"আচ্ছা, কথা রইল — বাংলাতেই চলবে আমাদের আড্ডা। "+R.say+", এখন কী নিয়ে গল্প হবে?"]);
+}
+// Complaint about repetition: acknowledge + apologise + change style,
+// in the (locked) reply language — never an unrelated story offer.
+function repetitionComplaint(n,lang,reg){
+if(!/(ak|ek|eki|same|এক|একই)\s+(kotha|কথা)\s+(bar bar|barbar|বারবার|বার বার)|(?:bar bar|barbar|বারবার|বার বার)\s+(ak|ek|এক|একই|same)|এক কথা.*(কেন|বারবার)|ak kotha.*keno|repeat\s+(korcho|koro|korchen|করছো|করো)/.test(n))return null;
+const R=regForms(reg||"apni");
+if(lang==="en")return pickVaried("repEn",[
+"You're right, and I'm sorry — repeating the same line is boring. I'll change how I talk. Tell me, how are you feeling right now?",
+"Sorry about that, truly. No more repeating myself — let's talk properly. What is on your mind?"]);
+if(lang==="banglish")return pickVaried("repBl",[
+"Thik bolcho, dukkhito — ek kotha bar bar bola uchit hoyni. Ebar dhoron bodle kotha bolchi. Bolo to, ekhon mon kemon ache?",
+"Sorry, sotti birokto lagar-i kotha. Ar repeat korbo na, notun kore adda dii. Ajker dinta kemon gelo bolo?"]);
+return pickVaried("repBn",[
+(reg==="apni"?"ঠিক বলেছেন":reg==="tui"?"ঠিক বলেছিস":"ঠিক বলেছো")+", দুঃখিত — এক কথা বারবার বলা উচিত হয়নি, বিরক্ত লাগারই কথা। এবার ধরন বদলে কথা বলছি। "+R.say+" তো, এখন মন কেমন আছে?",
+"সত্যিই দুঃখিত, আর একই কথা আওড়াব না। নতুন করে আড্ডা দিই — "+R.say+", আজকের দিনটা কেমন গেল?",
+"ক্ষমা চাইছি, আমারই ভুল। এবার থেকে প্রতিবার নতুন করে, মন দিয়ে উত্তর দেব। "+R.say+" তো, এখন কী নিয়ে কথা বলতে ইচ্ছে করছে?"]);
+}
+// Romantic/adda context: "tomar kotha vabci" and friends get a warm,
+// context-aware reply in the reply language — varied, never English
+// for Banglish/Bengali, never a flat fallback.
+function thinkingOfYouReply(n,lang,reg){
+if(!/(tomar|tomr|tumar|তোমার)\s+(kotha|কথা)\s+(vab|bhab|ভাব)|(tomake|tomak|তোমাকে)\s+(niye|নিয়ে)\s+(vab|bhab|ভাব)|(tomar|tomr)\s+kothai?\s+(mone pore|mone porche|mone portese)|তোমার কথা (মনে পড়ে|মনে পড়ছে)/.test(n))return null;
+const R=regForms(reg||"apni");
+if(lang==="en")return pickVaried("thinkEn",[
+"You were thinking of me? That honestly made my day. What were you thinking, tell me?",
+"Thinking of me, were you? Come on then, let's talk — how is your heart today?"]);
+if(lang==="banglish")return pickVaried("thinkBl",[
+"Amar kotha bhabcho? Shune mon-ta bhalo hoye gelo. Ki bhabchile bolo to?",
+"Tai naki, amar kothai mone porchilo? Tahole adda hok — aj mon kemon ache bolo?",
+"Amake niye bhabna! Bolo bolo, ki bhabchile etokkhon?"]);
+return pickVaried("thinkBn",[
+(reg==="apni"?"আমার কথা ভাবছেন":reg==="tui"?"আমার কথা ভাবছিস":"আমার কথা ভাবছো")+"? শুনে মনটা ভালো হয়ে গেল। কী ভাবনা ছিল, "+R.say+" তো?",
+"তাই নাকি, আমার কথাই মনে পড়ছিল? তাহলে আড্ডা হোক — আজ মন কেমন আছে, "+R.say+"?",
+"আমাকে নিয়ে ভাবনা! "+R.say+" "+R.say+", এতক্ষণ কী ভাবনা ছিল?"]);
 }
 const DIALECTS=[
 ["বরিশাল",["মুই","মোগো","বেইন্নাকাল","আহাল","কোম্বা","পুহোইর","বরিশাল","mui","mogo","barishal"]],
@@ -702,7 +794,7 @@ if(explicit)return explicit;
 if(learn.registerLock)return learn.registerLock;
 if(/(^|\s)(তুই|তোর|তোকে|পারিস|করিস|খাবি|খাইছস|ঘুমাবি|যাবি|আছস|করবি|বলবি|শুনছিস)(\s|$)|বুঝতে পারছিস|\b(tui|tor|toke|paris|koris|khabi|khaisos|ghumabi|jabi|achis|korbi|bolbi|shunchis)\b/.test(n))return "tui";
 if(/(^|\s)(আপনি|আপনার|আপনাকে|পারেন|করেন|আছেন|বলুন|লিখুন|দেখুন|খাবেন|খেয়েছেন|ঘুমাবেন|যাবেন|করবেন|বলবেন|শোনান|শুনছেন)(\s|$)|বুঝতে পারছেন|\b(apni|apnar|apnake|paren|koren|achen|bolun|likhun|dekhen|khaben|kheyechen|ghumaben|jaben|korben|bolben|shonan|shunchen|parchen)\b/.test(n))return "apni";
-if(/(^|\s)(তুমি|তোমার|তোমাকে|পারো|করো|আছো|বলো|লিখো|দেখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো)(\s|$)|বুঝতে পারছো|\b(tumi|tomi|tomar|tomake|paro|koro|acho|bolo|likho|dekho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho)\b/.test(n))return "tumi";
+if(/(^|\s)(তুমি|তোমার|তোমাকে|পারো|করো|আছো|বলো|লিখো|দেখো|বানাও|খাবা|খাইছো|খেয়েছো|ঘুমাবা|যাবা|দাও|করবা|করবে|বলবা|শোনাও|শুনছো)(\s|$)|বুঝতে পারছো|\b(tumi|tomi|tomar|tomr|tomake|tomak|paro|koro|acho|bolo|bolba|likho|dekho|banao|khaba|khaiso|kheyecho|ghumaba|jaba|dao|korba|korbe|bolba|shonao|shuncho|parcho|vabci|vabchi|vabteci|bhabci|bhabchi)\b/.test(n))return "tumi";
 return "";
 }
 // Align an offline reply to the locked register (pronouns + common
@@ -1187,16 +1279,43 @@ const banglish=lang==="banglish",en=lang==="en";
 const R=regForms(reg||learn.register||"apni");
 const factual=/(কী|কি|কেন|কখন|কোথায়|কত|কয়টি|কয়টা|কয়জন|কে|কার|কোন|কীভাবে|কিভাবে|কাকে|কিসের|প্রশ্ন)(?=$|\s)/.test(n)||/\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|kake|kiser)\b/.test(n)||/\b(what|why|when|where|how|who|which|whose)\b/.test(n);
 if(factual)return null;
-if(en)return "I see. Tell me more — what happened then?";
+// Varied, context-continuing adda replies — never the same line twice
+// in a row, and never English for Banglish/Bengali input.
+if(en)return pickVaried("fbEn",[
+"I see. Tell me more — what happened then?",
+"Hmm, I'm listening. Go on, what next?",
+"That sounds like a story. And then?",
+"Really? Tell me the whole thing."]);
 if(banglish){
-if(dialect==="বরিশাল")return "Bujhlam. Tarpor koo to, ar ki?";
-return "Bujhlam. Tarpor "+R.sayBl+" to, ar ki?";
-}
-if(dialect==="বরিশাল")return "বুঝলাম। তারপর কও তো, আর কী?";
-if(dialect==="চট্টগ্রাম")return "বুঝিলাম। তারপর কন তো, আর কী?";
-if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা")return "বুঝলাম। তারপর কন তো, আর কী?";
-if(dialect==="রাজশাহী"||dialect==="বগুড়া"||dialect==="রংপুর")return "বুঝলাম। তারপর কও তো, আর কী?";
-return "বুঝলাম। তারপর "+R.say+" তো, আর কী?";
+if(dialect==="বরিশাল")return pickVaried("fbBlBar",[
+"Bujhlam. Tarpor koo to, ar ki?",
+"Hmm, mui hunchi. Tarpor ki hoilo koo?",
+"Areh, tarpor? Koo koo, mui shunchi.",
+"Bujhlam bujhlam. Ebar koo, mon kemon ache?"]);
+return pickVaried("fbBl",[
+"Bujhlam. Tarpor "+R.sayBl+" to, ar ki?",
+"Hmm, shunchi. Tarpor ki holo "+R.sayBl+"?",
+"Areh tai? "+R.sayBl.charAt(0).toUpperCase()+R.sayBl.slice(1)+" "+R.sayBl+", purota shuni.",
+"Bujhlam. Ebar "+R.sayBl+" to, ajker dinta kemon gelo?"]);}
+if(dialect==="বরিশাল")return pickVaried("fbBnBar",[
+"বুঝলাম। তারপর কও তো, আর কী?",
+"হুম, মুই হুনছি। তারপর কী হইলো কও?",
+"আরে, তারপর? কও কও, মুই শুনছি।",
+"বুঝলাম বুঝলাম। এবার কও, মন কেমন আছে?"]);
+if(dialect==="চট্টগ্রাম")return pickVaried("fbBnCha",[
+"বুঝিলাম। তারপর কন তো, আর কী?",
+"হুম, আঁই হুনির। তারপর কী হইল কন?"]);
+if(dialect==="নোয়াখালী"||dialect==="কুমিল্লা")return pickVaried("fbBnNoa",[
+"বুঝলাম। তারপর কন তো, আর কী?",
+"হুম, আঁই হুনিয়ের। তারপর কী হইল কন?"]);
+if(dialect==="রাজশাহী"||dialect==="বগুড়া"||dialect==="রংপুর")return pickVaried("fbBnRaj",[
+"বুঝলাম। তারপর কও তো, আর কী?",
+"হুম, হামি শুনছি। তারপর কী হলো কও?"]);
+return pickVaried("fbBn",[
+"বুঝলাম। তারপর "+R.say+" তো, আর কী?",
+"হুম, শুনছি। তারপর কী হলো, "+R.say+"?",
+"আরে তাই? "+R.say+" "+R.say+", পুরোটা শুনি।",
+"বুঝলাম। এবার "+R.say+" তো, আজকের দিনটা কেমন গেল?"]);
 }
 // Link handling: a sent URL is never answered with the identity line.
 // Own address gets a warm reply; other links are acknowledged honestly —
@@ -1242,7 +1361,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.register="";learn.registerLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";learn.conversationMemory=[];learn.nameSkipped=true;learn.forgotAt=Date.now();
+function forgetProfile(){learn.register="";learn.registerLock="";learn.lang="";learn.langLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";learn.conversationMemory=[];learn.nameSkipped=true;learn.forgotAt=Date.now();
 try{localStorage.removeItem("baral-miss-log");localStorage.removeItem("baral-feedback")}catch(e){}
 if(typeof ctxHistory!=="undefined"){ctxHistory=[];lastReply="";lastTopic="";lastIntent=""}
 if(typeof quizState!=="undefined"){quizState=null;mathState=null}
@@ -1299,7 +1418,7 @@ if(m){if(!Array.isArray(learn.notes))learn.notes=[];learn.notes.push(m[1].replac
 const _explicitReg=explicitRegister(norm(s));
 if(_explicitReg){learn.registerLock=_explicitReg;learn.register=_explicitReg;changed.push("register")}
 else if(!learn.registerLock){const _reg=detectRegister(norm(s));if(_reg)learn.register=_reg;}
-const _lang=detectLang(s);if(_lang)learn.lang=_lang;
+const _langLock=explicitLanguageLock(s);if(_langLock==="unlock"){learn.langLock="";changed.push("langLock")}else if(_langLock){learn.langLock=_langLock;learn.lang=_langLock;changed.push("langLock")}else if(!learn.langLock){const _lang=detectLang(s);if(_lang)learn.lang=_lang;}
 if(!learn.topics)learn.topics={};
 for(const topic of conversationTopics(s))learn.topics[topic]=(learn.topics[topic]||0)+1;
 saveLearn();
@@ -2369,7 +2488,14 @@ return "বাংলাদেশে মোট ৬৪টি জেলা আছ�
 return null;
 }
 function offlineBrainInner(raw){
-const t=String(raw||"").trim(),n=norm(t),lang=detectLang(t),dialect=effectiveDialect(t,lang);
+const t=String(raw||"").trim(),n=norm(t),rawLang=detectLang(t);
+// Language lock beats typed script: "bangla bolo" once means every
+// later reply is Bengali script, even if the user writes Banglish,
+// until they explicitly ask for Banglish/English or unlock.
+const _explicitLang=explicitLanguageLock(t);
+if(_explicitLang==="unlock"){if(learn.langLock){learn.langLock="";saveLearn()}}
+else if(_explicitLang&&(learn.langLock!==_explicitLang||learn.lang!==_explicitLang)){learn.langLock=_explicitLang;learn.lang=_explicitLang;saveLearn()}
+const lang=learn.langLock||rawLang,dialect=effectiveDialect(t,lang);
 const banglish=lang==="banglish",en=lang==="en";
 const explicitReg=explicitRegister(n);
 if(explicitReg&&(learn.registerLock!==explicitReg||learn.register!==explicitReg)){learn.registerLock=explicitReg;learn.register=explicitReg;saveLearn()}
@@ -2378,6 +2504,16 @@ if(signalled&&!learn.registerLock&&learn.register!==signalled){learn.register=si
 const reg=learn.registerLock||signalled||learn.register||"apni";
 const R=regForms(reg);
 const dontKnow=missReply(lang,reg);
+const _complaint=repetitionComplaint(n,lang,reg);if(_complaint)return _complaint;
+const _thinking=thinkingOfYouReply(n,lang,reg);if(_thinking)return _thinking;
+// Pure language instruction -> varied ack in the locked language.
+if(_explicitLang&&_explicitLang!=="unlock"&&n.split(/\s+/).filter(Boolean).length<=8&&
+!/(গল্প|কবিতা|ছড়া|গান|golpo|kobita|story|poem|kemon acho|কেমন আছ|ki koro|কী করো)/.test(n))
+return languageLockAck(_explicitLang,reg);
+if(_explicitLang==="unlock"&&n.split(/\s+/).filter(Boolean).length<=6)
+return lang==="banglish"?"Thik ache, language lock khule dilam — jevabe likhba sevabei reply dibo."
+:lang==="en"?"Okay, language lock removed — I will reply in the language you write in."
+:"ঠিক আছে, ভাষার লক খুলে দিলাম — যেভাবে লিখবে সেভাবেই উত্তর দেব।";
 const lr=linkReply(t,lang,reg);if(lr)return lr;
 if(isCreator(t)){quizState=null;mathState=null;return CREATOR}
 if(isIdentity(t)){quizState=null;mathState=null;return IDENTITY}
@@ -2425,9 +2561,9 @@ m=t.match(/আমার জেলা\s+([\u0980-\u09FF]+)/);
 if(m){const found=canonicalDistrict(m[1]),old=profileRegion(),dist=found?found[1][0]:m[1];setProfileRegion({division:found?found[0][0]:old.division,district:dist,upazila:old.district===dist?old.upazila:""});return "মনে রাখলাম, "+R.your+" জেলা "+dist+"।"}
 m=t.match(/([\u0980-\u09FF\w]+)\s+মানে\s+(.+?)(?:\s+মনে রাখো|\s+শিখে রাখো)$/);
 if(m){learn.words[m[1]]=m[2];saveLearn();return "শিখে রাখলাম: "+m[1]+" মানে "+m[2]+"।"}
-if(/বাংলা(য়| ভাষায়)? (বলো|লিখো)|bangla(y| vasa| bhasha)? (bolo|likho)|vangla/.test(n)){learn.lang="bn";saveLearn();return "ঠিক আছে, এখন থেকে বাংলাতেই বলব।"}
-if(/english|ইংরেজি/.test(n)&&/(bolo|likho|বলো|লিখো|speak|write)/.test(n)){learn.lang="en";saveLearn();return "Okay, I will speak in English now."}
-if(/banglish/.test(n)&&/(bolo|likho)/.test(n)){learn.lang="banglish";saveLearn();return "Thik ache, ekhon theke Banglish-ei bolbo."}
+if(/বাংলা(য়| ভাষায়)? (বলো|লিখো)|bangla(y| vasa| bhasha)? (bolo|likho)|vangla/.test(n)){learn.lang="bn";learn.langLock="bn";saveLearn();return languageLockAck("bn",reg)}
+if(/english|ইংরেজি/.test(n)&&/(bolo|likho|বলো|লিখো|speak|write)/.test(n)){learn.lang="en";learn.langLock="en";saveLearn();return languageLockAck("en",reg)}
+if(/banglish/.test(n)&&/(bolo|likho)/.test(n)){learn.lang="banglish";learn.langLock="banglish";saveLearn();return languageLockAck("banglish",reg)}
 if(/কী কী (করতে )?(পারো|পারেন|পারিস)|কি কি (করতে )?(পারো|পারেন|পারিস)|কী (করতে )?(পারো|পারেন|পারিস)|ki ki (korte )?(paro|paren|paris)|ki ki kaz( korte)? (paro|paren|paris|parbe)|what can you do|how can you help|তোমার কাজ কী/.test(n)){
 if(en)return "I can help you with many things — answering any question, finding new information, writing or poetry, translation, and giving different ideas. And if you like, I can chat with you too. I am a Bengali language model — I specialise in the Bengali language, grammar and Bangladeshi regional dialects; that is my specialty.";
 if(banglish)return "Ami "+R.objBl+" bibhinno kaje sahajjo korte pari — jemon jekono proshner uttor deowa, notun tottho khuje ber kora, lekhalekhi ba kobita lekha, onubad kora, kingba bibhinno idea deowa. Ar "+R.youBl+" chaile "+R.yourBl+" sathe golpo-o korte pari. Ami Bangla bhashar model — Bangla bhasha, byakoron ar Bangladesher ancholik bhashay ami bisheshoggo, etai amar bisheshotto.";
@@ -2456,7 +2592,7 @@ if(/কেমন আছ|kemon acho|kemon achen|kemon achis|how are you/.test(n))
 const dh=dialectHello(dialect,reg,lang);if(dh)return dh;
 if(dialect&&reg==="tumi")return DIALECT_HELLO[dialect];
 return banglish?"Ami bhalo achi, "+R.youBl+" kemon "+R.areBl+"?":en?"I am well. How are you?":"আমি ভালো আছি, "+R.you+" কেমন "+R.are+"?";}
-if(/কী করো|কি করো|কী করেন|কী করিস|ki koro|ki koren|ki koris|what are you doing/.test(n))return banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" sathei kotha bolchi. "+R.youBl.charAt(0).toUpperCase()+R.youBl.slice(1)+" ki "+(reg==="apni"?"korchen":reg==="tui"?"korchis":"korcho")+"?":R.your+" সঙ্গেই কথা বলছি। "+R.you+" কী "+(reg==="apni"?"করছেন":reg==="tui"?"করছিস":"করছো")+"?";
+if(/কী করো|কি করো|কী করেন|কী করিস|ki koro|ki koren|ki koris|what are you doing/.test(n))return en?"Talking with you, of course. What are you doing?":banglish?R.yourBl.charAt(0).toUpperCase()+R.yourBl.slice(1)+" sathei kotha bolchi. "+R.youBl.charAt(0).toUpperCase()+R.youBl.slice(1)+" ki "+(reg==="apni"?"korchen":reg==="tui"?"korchis":"korcho")+"?":R.your+" সঙ্গেই কথা বলছি। "+R.you+" কী "+(reg==="apni"?"করছেন":reg==="tui"?"করছিস":"করছো")+"?";
 if(/শুভ সকাল|good morning/.test(n))return "শুভ সকাল! আজকের দিনটা ভালো কাটুক।";
 if(/শুভ রাত্রি|good night/.test(n))return "শুভ রাত্রি! ভালো ঘুম হোক।";
 if(/ধন্যবাদ|dhonnobad|thank/.test(n))return banglish?R.objBl.charAt(0).toUpperCase()+R.objBl.slice(1)+"o dhonnobad!":R.obj+"ও ধন্যবাদ!";
@@ -2481,6 +2617,28 @@ ans=alignRegisterOffline(ans,learn.registerLock);}
 if(ans&&/জানি না|ট্রেনিংয়ে নেই|training mode \(\/t\), ekhane|don't know that/.test(ans)&&/\/online/.test(ans))logMiss(raw);
 const n=norm(String(raw||""));
 let out=formatWrap(ans,raw,n);
+// Never English for Banglish/Bengali (or a Bengali lock): if a branch
+// still produced English prose, swap in a reply in the right language.
+// Translation/code/link requests are exempt — English may be the point.
+const _rawLang=detectLang(String(raw||""));
+const _effLang=learn.langLock||_rawLang;
+const _sayBn=regForms(learn.registerLock||learn.register||"apni").say;
+if(out&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&_effLang!=="en"&&
+!/[ঀ-৿]/.test(out)&&detectLang(out)==="en"&&/[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(out)&&
+!/(english|ইংরেজি|onubad|অনুবাদ|translate|code|কোড|link|http)/i.test(String(raw||""))&&
+!/```/.test(out)){
+out=_effLang==="banglish"
+?pickVaried("guardBl",["Bujhlam, shunchi. Tarpor bolo to, ar ki?","Hmm, bolo bolo — purota shuni.","Areh tai? Tarpor ki holo bolo?"])
+:pickVaried("guardBn",["বুঝলাম, শুনছি। তারপর "+_sayBn+" তো, আর কী?","হুম, "+_sayBn+" "+_sayBn+" — পুরোটা শুনি।","আরে তাই? তারপর কী হলো, "+_sayBn+"?"]);}
+// Anti-repetition: a conversational reply never repeats the previous
+// line verbatim; factual answers may legitimately stay the same.
+if(out&&lastReply&&out===lastReply&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
+!/(কী|কেন|কখন|কোথায়|কত|কয়টি|কে|কার|কোন|কীভাবে|আবহাওয়া|বৃষ্টি|\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|what|why|when|where|how|who|abohawa|brishti|weather)\b)/.test(n)){
+out=_effLang==="en"
+?pickVaried("antiEn",["And tell me more — I'm listening.","Go on, what else is on your mind?","Hmm, and how are you feeling about it?"])
+:_effLang==="banglish"
+?pickVaried("antiBl",["Ar bolo, shunchi — moner kotha bolo to.","Tarpor? Notun kichu bolo, adda jomuk.","Hmm, ebar bolo ajker dinta kemon gelo?"])
+:pickVaried("antiBn",["আর "+_sayBn+", শুনছি — মনের কথা "+_sayBn+" তো।","তারপর? নতুন কিছু "+_sayBn+", আড্ডা জমুক।","হুম, এবার "+_sayBn+" আজকের দিনটা কেমন গেল?"]); }
 if(out&&learn.addressTerm&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
 /(কেমন আছ|হ্যালো|হাই|hello|hi|শুভ সকাল|শুভ রাত্রি|মন খারাপ|মিস করি|ভালোবাসি|কী করো|কি করো|kemon acho|mon kharap|miss kori)/.test(n)&&
 !out.startsWith(learn.addressTerm)){
@@ -2965,7 +3123,7 @@ out.unshift(copy);byId.set(copy.id,copy);added++;
 }
 return{chats:out.slice(0,50),added,skipped};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict,captureAddressTerm,buildConversationMemory,conversationMemoryText,conversationTopics,updateConversationMemoryFromChats,relativeDayLabel};}
+if(typeof module!=="undefined"&&module.exports){module.exports={offlineBrain,resetSessionState,emergencyQA,parseModeCommand,parseNameStatement,isIdentity,isCreator,isModelQuestion,MODEL_LINE,detectDialect,detectLang,detectRegister,explicitRegister,explicitLanguageLock,alignRegisterOffline,IDENTITY,CREATOR,missLog,captureSlots,forgetProfile,slots,getLearn:()=>learn,adminQA,adultQA,detectWeather,findWeatherCity,formatWeatherReply,formatWeatherCard,weatherIcon,weatherOfflineLine,wxHourly,wxDaily,wxAlternatives,weatherChoiceQuery,weatherChoiceReply,weatherPlaceNotFoundLine,weatherFetchErrorLine,supportedDocKind,formatFileSize,cleanDocText,truncateDocText,buildDocPrompt,docxXmlToText,docTrainingAnswer,DOC_MAX_CHARS,isSecretMemoryEntry,storageBytesEstimate,sanitizeChat,sanitizeChats,validateChatExport,mergeChats,profileRegion,setProfileRegion,regionPayload,dialectForRegion,effectiveDialect,dialectHello,shouldShowProfileCard,profileWeatherParams,canonicalDivision,canonicalDistrict,captureAddressTerm,buildConversationMemory,conversationMemoryText,conversationTopics,updateConversationMemoryFromChats,relativeDayLabel};}
 </script>
 <script>
 (function(){
@@ -3330,6 +3488,7 @@ _putMem("name",learn.name);_putMem("district",learn.district);
 _putMem("addressTerm",learn.addressTerm);_putMem("relationshipRole",learn.relationshipRole);
 if(learn.addressTerms&&learn.addressTerms.length>1)_putMem("addressTerms",learn.addressTerms.join(", "));
 _putMem("register",learn.registerLock||learn.register);_putMem("registerLock",learn.registerLock);
+_putMem("langLock",learn.langLock);
 const _region=profileRegion(),region=regionPayload();
 _putMem("division",_region.division);_putMem("upazila",_region.upazila);
 if(_region.dialect)_putMem("dialect",_region.dialect+" (ব্যবহারকারী অন্য উপভাষা বা ভাষায় লিখলে সেটাই অনুসরণ করুন)");

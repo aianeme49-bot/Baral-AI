@@ -1,3 +1,5 @@
+**[বড়াল AI](https://baral-ai-pink.vercel.app/)**
+
 # বড়াল AI — Backend Router
 
 Baral AI-এর পেছনের অংশ (backend)। মানুষ প্রশ্ন করলে এই Router একে একে
@@ -98,3 +100,13 @@ Deploy: import the folder into Vercel (Framework: Other, no build command),
 add the three keys under Settings → Environment Variables, redeploy, then open
 the site to use the built-in Bengali test page. `GET /api/chat` returns health JSON.
 Never share API keys anywhere.
+# বড়াল AI (Baral AI 1.0)
+
+**[বড়াল AI](https://baral-ai-pink.vercel.app/)** — শিমুল বড়ালের তৈরি বাংলা ভাষার AI সহকারী। বাংলাদেশের আঞ্চলিক ভাষায় কথা বলে।
+
+- 🌐 লাইভ ওয়েবসাইট: [বড়াল AI](https://baral-ai-pink.vercel.app/)
+- 👨‍💻 নির্মাতা: শিমুল বড়াল (Shimul Baral)
+- ✨ বৈশিষ্ট্য: আঞ্চলিক ভাষা, Banglish, ব্যাকরণ, কবিতা
+
+---
+

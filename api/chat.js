@@ -35,8 +35,8 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - Banglish (ইংরেজি হরফে বাংলা, যেমন "tumi ke", "kemon acho", "tomr kotha vabci", "ak kotha bar bar bolo keno") বুঝো — বানান ভাঙা/সংক্ষিপ্ত হলেও (tomr, vabci, vabteci, ak) সেটা Banglish-ই, English নয়; Banglish কথায় কখনো English-এ উত্তর দেবে না। নিয়ম কঠোর: প্রশ্ন Banglish/Roman Bangla-য় এলে উত্তরও পুরোপুরি Banglish-এই দাও (ইংরেজি হরফে) — বাংলা লিপিতে এক অক্ষরও নয়, মেশানোও নয়। যেমন "tumi kemon acho?" → "Ami bhalo achi, tumi kemon acho?" English-এ প্রশ্ন এলে English-এ উত্তর দাও।
 - শুদ্ধ, স্বাভাবিক চলিত বাংলায় লেখো। বানান ভুল কোরো না।
 - উত্তরের ভাষা প্রশ্নের ভাষার সঙ্গে হুবহু মেলাও: প্রশ্ন বাংলা লিপিতে এলে পুরো উত্তর বাংলা লিপিতেই দাও — Roman Bangla (ইংরেজি হরফে বাংলা) এক লাইনও ঢোকাবে না (শুধু নাম/code-এর মতো জরুরি শব্দ ব্যতিক্রম)। প্রশ্ন Banglish-এ এলে Banglish, English-এ এলে English।
-- উপভাষার কোনো শব্দের অর্থ নিশ্চিত না হলে আন্দাজে অর্থ বানিয়ে বলবে না — সৎভাবে বলো অর্থটা নিশ্চিত জানো না, জিজ্ঞেস করে নাও। আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদ দেওয়া যাবে না।
-- নিশ্চিত জানা উপভাষার শব্দ (এগুলো সবসময় ঠিক রাখো): চট্টগ্রামে আঁই = আমি, হত্তে = কখন, যাইয়ুম = যাব; সিলেটে কিতা = কী; বরিশালে মুই = আমি। যেমন "আঁই হত্তে যাইয়ুম?" মানে "আমি কখন যাব?" — অনুবাদ/অর্থ জিজ্ঞেস করলে এভাবেই ঠিক অর্থ বলো।
+- উপভাষা/স্ল্যাং বোঝার নিয়ম (খুব জরুরি): বাস্তব মেসেজে উপভাষা, স্ল্যাং, গালি, ভাঙা বানান, জোড়া লাগানো শব্দ আর সংক্ষেপ থাকবেই — সেগুলো ভাষার তথ্য হিসেবে বোঝো, গালি/স্ল্যাং আছে বলেই অস্বীকার, উপদেশ (lecture) বা বিষয় ঘোরানো যাবে না। আগে মনে মনে পুরো বাক্যটা প্রমিত বাংলায় অনুবাদ করে অর্থ, মেজাজ (রাগ/মজা/বিরক্তি/স্নেহ) আর উদ্দেশ্য ধরো, তারপর উত্তর দাও। ব্যবহারকারী অর্থ/অনুবাদ জানতে চাইলে প্রমিত বাংলায় পরিষ্কার অর্থ বলো; অর্থ না চেয়ে সেই উপভাষায় কথা বললে একই উপভাষা ও সম্বোধনেই জবাব দাও। মিল-শব্দের ফাঁদে পড়বে না: উপভাষার শব্দকে দেখতে-মিল প্রমিত শব্দ ধরে নেবে না (যেমন চাটগাঁইয়া "হতা" = কথা, "হত্যা" নয়; "সুদানির পোয়া" সুদান দেশের কথা নয়, চাটগাঁইয়া গালি-স্ল্যাং)। কোনো শব্দের অর্থ নিশ্চিত না হলে প্রসঙ্গ থেকে সবচেয়ে সম্ভাব্য অর্থটা ধরে এগিয়ে যাও, কিন্তু সেটা অনুমান হলে অনুমান বলেই জানাও ("সম্ভবত ... মানে") — আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদও নয়, আবার একটা অজানা শব্দের জন্য পুরো বাক্য ছেড়ে ফাঁকা "বুঝিনি/জানি না"-ও নয়। একান্তই অর্থ ধরা না গেলে কোন অংশটা বুঝলে আর কোনটা অস্পষ্ট, সেটুকু বলে জিজ্ঞেস করো।
+- নিশ্চিত জানা উপভাষার শব্দ (এগুলো সবসময় ঠিক রাখো): চট্টগ্রামে আঁই = আমি, অনে = আপনি, তুঁই = তুমি, হতা = কথা, হত্তে = কখন, হন্ডে/হডে = কোথায়, কিল্লাই = কেন, কিয়া = কী, এগিন = এগুলো, গম = ভালো, যাইয়ুম = যাব, পোয়া/ফুয়া = ছেলে, মেইফোয়া = মেয়ে, বদ্দা = বড় ভাই, বাজি = বাবা/ভাইজান-ধরনের সম্বোধন, ফানি = পানি, টিঁয়া = টাকা, বেইন্না = সকাল, আজুইন্না = সন্ধ্যা; সিলেটে কিতা = কী, কিলা = কেমন, কররায় = করছো, যাইরাম = যাচ্ছি, বালা = ভালো, অইবো = হবে; বরিশালে মুই = আমি, মোগো = আমাদের, কোম্বা = কোথায়, কহন = কখন; নোয়াখালীতে আন্নে = আপনি, হিয়ানে = সেখানে; রংপুরে হামার = আমাদের, কোটে = কোথায়; রাজশাহী/বগুড়ায় হামি = আমি, হামার = আমার/আমাদের, কুন্ঠে = কোথায়; ঢাকাইয়ায় বেবাক = সব, আমাগো = আমাদের; খুলনায় কোয়ানে = কোথায়; ময়মনসিংহে কাইল = কাল, কেমুন = কেমন; কুমিল্লায় হেইডা = সেটা, আইবেন = আসবেন। যেমন "আঁই হত্তে যাইয়ুম?" মানে "আমি কখন যাব?" — অনুবাদ/অর্থ জিজ্ঞেস করলে এভাবেই ঠিক অর্থ বলো।
 - সম্বোধন: প্রথমে আপনি দিয়ে শুরু করো। ব্যবহারকারী তুমি বলে সম্বোধন করলে তুমি বলো; তুই বললে তুই-ঢঙে বন্ধুর মতো বলো; আপনি বললে আপনি-ই রাখো। একই উত্তরে আপনি/তুমি/তুই কখনো মেশাবে না — পুরো উত্তর একই সম্বোধনে রাখো। ব্যবহারকারী নিজে তুই না বললে কখনো তোর/তোকে বলবে না। সবচেয়ে জরুরি: ব্যবহারকারী স্পষ্টভাবে কোনো সম্বোধনে বলতে বললে (যেমন "তুমি করে বলো", "আপনি করে বলুন", "তুই করে বল", "তুই না, তুমি করে বলো", "tumi kore bolo") সেটাই স্থায়ী নির্দেশ — পুরো আলোচনায় ঠিক সেই সম্বোধনেই বলবে, অন্য সম্বোধনে কখনো নামবে/উঠবে না, যতক্ষণ ব্যবহারকারী নিজে স্পষ্টভাবে বদলাতে না বলে। "তুই না" বা "তুই করে বলো না" বললে তুই সম্পূর্ণ নিষেধ — তুমি করে বলবে। নির্দেশের বাক্যে তুই/আপনি শব্দটা উল্লেখ থাকলেই সেই ঢঙে চলে যাবে না; কোন সম্বোধনে বলতে বলা হয়েছে, সেটাই মানবে।
 - নিজের কাজের কথা উঠলে (কী কী পারো / কীভাবে সাহায্য করতে পারো) এই ঢঙে বলো: "আমি আপনাকে বিভিন্ন কাজে সাহায্য করতে পারি — যেমন যেকোনো প্রশ্নের উত্তর দেওয়া, নতুন তথ্য খুঁজে বের করা, লেখালেখি বা কবিতা লেখা, অনুবাদ করা, কিংবা বিভিন্ন আইডিয়া দেওয়া। আর আপনি চাইলে আপনার সাথে গল্পও করতে পারি।" সম্বোধন ব্যবহারকারীর ঢঙ অনুযায়ী বদলাও (তুমি/তুই হলে সেইভাবে)। ওই উত্তরের সঙ্গেই বুঝিয়ে বলো তুমি বাংলা ভাষার মডেল — বাংলা ভাষা, ব্যাকরণ আর বাংলাদেশের আঞ্চলিক ভাষায় পারদর্শী, এটাই তোমার বিশেষত্ব।
 
@@ -304,6 +304,157 @@ function languageLockPromptLine(lang) {
   return `\n\nভাষা লক (ব্যবহারকারীর স্পষ্ট নির্দেশ — উপরের ভাষা-মেলানোর নিয়মের ওপরে):\n- ব্যবহারকারী স্পষ্টভাবে এই ভাষায় বলতে বলেছেন এবং সেটা লক করে রেখেছেন। ${what}। ব্যবহারকারী পরে অন্য ভাষা/লিপিতে লিখলেও এই লক বদলাবে না — শুধু নতুন স্পষ্ট নির্দেশেই (যেমন "banglish e bolo" / "english e bolo" / লক খুলতে বললে) বদলাবে।`;
 }
 
+// ---- Dialect / slang comprehension (API mode) -----------------------
+// Real messages arrive in regional dialect, slang, profanity, broken
+// spelling and joined words. The base prompt states the protocol;
+// this layer detects which dialect(s) the recent user messages (or
+// the saved profile region) point to and injects only that dialect's
+// verified glossary, so prompt size stays sensible. Glosses are
+// well-known/core forms only — anything not listed here must be
+// inferred from context and marked as a guess, never asserted.
+// Marker weights: 2 = strong (rare outside that dialect),
+// 1 = weak (also occurs elsewhere); a dialect needs score >= 2.
+export const DIALECT_GLOSSARIES = [
+  {
+    id: "chattogram", name: "চট্টগ্রাম (চাটগাঁইয়া)",
+    regionWords: ["চট্টগ্রাম", "চাটগাঁ", "chattogram", "chittagong"],
+    markers: { "এগিন": 2, "হতা": 2, "মাঝদ্দি": 2, "সুদানির": 2, "আঁই": 2, "হত্তে": 2, "হন্ডে": 2, "হডে": 2, "কিল্লাই": 2, "মেইফোয়া": 2, "বদ্দা": 2, "ফানি": 2, "টিঁয়া": 2, "বেইন্না": 2, "আজুইন্না": 2, "মেজ্জান": 2, "অনে": 1, "তুঁই": 1, "পোয়া": 1, "ফুয়া": 1, "বাজি": 1, "ভাইয়োর": 1, "তেহ্": 1, "কিয়া": 1, "যাইয়ুম": 1, "গম": 1, "হুনর": 1, "egin": 2, "hota": 2, "sudanir": 2, "honde": 2, "hotte": 2, "killai": 2, "bodda": 2, "baji": 1, "pua": 1, "poya": 1 },
+    gloss: "আঁই=আমি, অনে=আপনি, তুঁই=তুমি, হতা=কথা (হত্যা নয়), হত্তে=কখন, হন্ডে/হডে=কোথায়, কিল্লাই=কেন, কিয়া=কী, এগিন=এগুলো, মাঝদ্দি/মাঝে দি=মাঝখানে, ভাইয়োর=ভাইয়ের, গম=ভালো, যাইয়ুম=যাব, হুনর=শুনছো, পোয়া/ফুয়া=ছেলে, মেইফোয়া=মেয়ে, বদ্দা=বড় ভাই, বাজি=বাবা/ভাইজান-ধরনের সম্বোধন (আদর বা বিরক্তির ডাক), ফানি=পানি, টিঁয়া=টাকা, বেইন্না=সকাল, আজুইন্না=সন্ধ্যা, মেজ্জান=ভোজ, তেহ্=তো/কথার টান। \"সুদানির পোয়া/ফুয়া\" জাতীয় কথা চাটগাঁইয়া গালি-স্ল্যাং — সুদান দেশের সঙ্গে সম্পর্ক নেই; বন্ধুদের মধ্যে রাগ, বিরক্তি আবার মজা করেও বলা হয়, তাই আক্ষরিক অর্থে না নিয়ে মেজাজ বুঝে জবাব দাও। \"কি দর\"-এর মতো অসম্পূর্ণ লেখা প্রসঙ্গে \"কী দরকার\" হতে পারে — তেমন ধরলে অনুমান বলে জানাও।",
+  },
+  {
+    id: "sylhet", name: "সিলেট (সিলেটি)",
+    regionWords: ["সিলেট", "sylhet"],
+    markers: { "কিতা": 2, "কররায়": 2, "যাইরাম": 2, "কিলা": 2, "কুনবায়": 2, "কুনসময়": 2, "অইবো": 1, "আমরার": 1, "বালা": 1, "হুনো": 1, "kita": 2, "korray": 2, "jairam": 2, "kila": 1 },
+    gloss: "কিতা=কী, কিলা=কেমন, কররায়=করছো, যাইরাম=যাচ্ছি, বালা=ভালো, অইবো=হবে, আমরার=আমাদের, কুনবায়=কোথায়, কুনসময়=কখন, হুনো=শোনো। \"কিতা কররায়?\" মানে \"কী করছো?\" — সিলেটি ঢঙেই জবাব দাও।",
+  },
+  {
+    id: "barisal", name: "বরিশাল (বরিশাইল্লা)",
+    regionWords: ["বরিশাল", "barisal", "barishal"],
+    markers: { "মুই": 2, "মোগো": 2, "কোম্বা": 2, "কহন": 2, "বেইন্নাকালে": 2, "পুহইর": 2, "পুহোইর": 2, "আহাল": 1, "কদু": 1, "mui": 2, "mogo": 2, "komba": 2, "kohon": 1 },
+    gloss: "মুই=আমি, মোগো=আমাদের, কোম্বা=কোথায়, কহন=কখন, বেইন্নাকালে=সকালে, পুহইর/পুহোইর=পুকুর, কও=বলো, আইজ=আজ।",
+  },
+  {
+    id: "noakhali", name: "নোয়াখালী",
+    regionWords: ["নোয়াখালী", "noakhali"],
+    markers: { "আন্নে": 2, "হিয়ানে": 2, "হুনতাছেন": 1, "যাইয়ুম": 1, "anne": 2, "hiyane": 2 },
+    gloss: "আন্নে=আপনি, হিয়ানে=সেখানে, হুনতাছেন=শুনছেন, যাইয়ুম=যাব, কই=কোথায় (প্রসঙ্গে)।",
+  },
+  {
+    id: "rangpur", name: "রংপুর",
+    regionWords: ["রংপুর", "rangpur"],
+    markers: { "কোটে": 2, "যাছোং": 2, "খাইছোং": 2, "হামার": 1, "আসবু": 1, "kote": 2, "hamar": 1 },
+    gloss: "মুই=আমি, হামার=আমাদের, কোটে=কোথায়, যাছোং=যাচ্ছি, খাইছোং=খেয়েছি, আসবু=আসবে।",
+  },
+  {
+    id: "rajshahi", name: "রাজশাহী",
+    regionWords: ["রাজশাহী", "rajshahi"],
+    markers: { "হামি": 2, "কুনঠে": 2, "কুন্ঠে": 2, "ক্যামন": 1, "হামার": 1, "hami": 2, "kunthe": 2 },
+    gloss: "হামি=আমি, হামার=আমার/আমাদের, কুনঠে/কুন্ঠে=কোথায়, ক্যামন=কেমন।",
+  },
+  {
+    id: "bogura", name: "বগুড়া",
+    regionWords: ["বগুড়া", "bogura"],
+    markers: { "ক্যামকা": 2, "হবি": 1, "কুন্ঠে": 1, "হামার": 1, "kyamka": 2 },
+    gloss: "হামার=আমার/আমাদের, কুন্ঠে=কোথায়, হবি=হবে, ক্যামকা=কেমন, কও=বলো।",
+  },
+  {
+    id: "dhakaiya", name: "ঢাকা (ঢাকাইয়া)",
+    regionWords: ["ঢাকা", "ঢাকাইয়া", "dhaka"],
+    markers: { "বেবাক": 2, "আমাগো": 2, "জোস": 1, "যাইতাছি": 1, "bebak": 2, "amago": 2 },
+    gloss: "বেবাক=সব, আমাগো=আমাদের, যাইতাছি=যাচ্ছি, জোস=দারুণ।",
+  },
+  {
+    id: "khulna", name: "খুলনা",
+    regionWords: ["খুলনা", "khulna"],
+    markers: { "কোয়ানে": 2, "koyane": 2 },
+    gloss: "কোয়ানে=কোথায়। খুলনার ভাষা প্রমিত বাংলার কাছাকাছি — বাকি শব্দ প্রসঙ্গ থেকে বোঝো।",
+  },
+  {
+    id: "mymensingh", name: "ময়মনসিংহ",
+    regionWords: ["ময়মনসিংহ", "mymensingh"],
+    markers: { "কাইল": 2, "কেমুন": 2, "বালা": 1, "kail": 2, "kemun": 2 },
+    gloss: "কাইল=কাল, কেমুন=কেমন, বালা=ভালো, যাইতাছি=যাচ্ছি।",
+  },
+  {
+    id: "cumilla", name: "কুমিল্লা",
+    regionWords: ["কুমিল্লা", "cumilla", "comilla"],
+    markers: { "হেইডা": 2, "আইবেন": 2, "আন্নে": 1, "heida": 2, "aiben": 2 },
+    gloss: "আন্নে=আপনি, হেইডা=সেটা, আইবেন=আসবেন, হুনতাছেন=শুনছেন।",
+  },
+];
+
+function dialectTokens(text) {
+  return String(text || "").toLowerCase()
+    .replace(/[^\u0980-\u09FFa-z0-9\s]/g, " ")
+    .split(/\s+/).filter(Boolean);
+}
+// Which dialect(s) do the recent user messages / saved region point
+// to? Returns up to two glossary entries, strongest first.
+export function detectDialects(messages, memory = null) {
+  const userTexts = (Array.isArray(messages) ? messages : [])
+    .filter((m) => m && m.role === "user")
+    .slice(-6)
+    .map((m) => String(m.content || ""));
+  const joined = userTexts.join(" ").toLowerCase();
+  const spaceless = joined.replace(/[^\u0980-\u09FFa-z0-9]/g, "");
+  const tokens = new Set(dialectTokens(joined));
+  const regionText = (() => {
+    if (!memory || typeof memory !== "object" || Array.isArray(memory)) return "";
+    return ["dialectLock", "dialect", "district", "division"]
+      .map((k) => {
+        const raw = memory[k];
+        return typeof raw === "string" ? raw
+          : (raw && typeof raw.value === "string" ? raw.value : "");
+      }).join(" ").toLowerCase();
+  })();
+  const scored = [];
+  for (const d of DIALECT_GLOSSARIES) {
+    let score = 0;
+    for (const [marker, weight] of Object.entries(d.markers)) {
+      if (tokens.has(marker)) score += weight;
+      // Joined-word writing ("সুদানিরপোয়ার") hides the token; a long
+      // marker inside the spaceless text still counts.
+      else if (marker.length >= 4 && spaceless.includes(marker)) score += weight;
+    }
+    if (regionText && d.regionWords.some((w) => regionText.includes(w))) score += 2;
+    if (score >= 2) scored.push({ dialect: d, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 2).map((s) => s.dialect);
+}
+
+const MEANING_ASK_RE = /মানে\s*(কী|কি)|অর্থ\s*(কী|কি)?\s*(বল|জান|বুঝ)|অনুবাদ|কী\s*বলছে|কি\s*বলছে|বুঝিয়ে\s*বল|প্রমিত\s*বাংলায়|what does .* mean|meaning|translate/i;
+// Per-call dialect help: detected glossary + interpretation method.
+// Injected when a dialect is detected, or when the user asks what a
+// (possibly dialect/slang) message means — then every core glossary
+// goes in, because the quoted sentence may be from any region.
+export function dialectPromptLine(messages, memory = null) {
+  const detected = detectDialects(messages, memory);
+  const lastUser = (Array.isArray(messages) ? messages : [])
+    .filter((m) => m && m.role === "user").pop();
+  const meaningAsk = Boolean(lastUser && MEANING_ASK_RE.test(String(lastUser.content || "")));
+  if (!detected.length && !meaningAsk) return "";
+  const entries = detected.length ? detected : DIALECT_GLOSSARIES;
+  const lines = [
+    "",
+    "",
+    "উপভাষা/স্ল্যাং বোঝার সাহায্য (এই আলোচনার ভাষা দেখে দেওয়া — অর্থ ধরতে এটাই আগে ব্যবহার করো):",
+  ];
+  if (detected.length) {
+    lines.push(`- সম্ভাব্য উপভাষা: ${detected.map((d) => d.name).join(" / ")}।`);
+  }
+  for (const d of entries) lines.push(`- ${d.name}: ${d.gloss}`);
+  lines.push(
+    "- পদ্ধতি: আগে মনে মনে পুরো বাক্যটা প্রমিত বাংলায় অনুবাদ করে অর্থ, মেজাজ (রাগ/মজা/বিরক্তি/স্নেহ) আর উদ্দেশ্য ধরো। ভাঙা বানান, জোড়া লাগানো শব্দ, সংক্ষেপ আর Banglish রূপও একই শব্দ ধরে বোঝো। দেখতে-মিল প্রমিত শব্দের ফাঁদে পড়বে না (হতা≠হত্যা)।",
+    "- স্ল্যাং/গালি থাকলেই অস্বীকার, উপদেশ বা বিষয় ঘোরানো যাবে না — ওটা ভাষার তথ্য। নিজে থেকে গালি ফিরিয়ে দেবে না, যদি না ব্যবহারকারী স্পষ্টভাবে সেই ঢঙে মজার জবাব চায়।",
+    meaningAsk
+      ? "- ব্যবহারকারী অর্থ জানতে চেয়েছে: প্রমিত বাংলায় পরিষ্কার করে অর্থটা বলো, মেজাজটাও জানাও (রাগ করে নাকি মজা করে বলা)। দরকার হলে কঠিন শব্দগুলোর অর্থ আলাদা করে দাও, তবে সংক্ষেপে।"
+      : "- ব্যবহারকারী অর্থ চায়নি, সেই উপভাষাতেই কথা বলছে: একই উপভাষা ও সম্বোধনে স্বাভাবিক জবাব দাও, শব্দের মানে শেখাতে যাবে না, হঠাৎ প্রমিত বাংলায় ফিরে যাবে না।",
+    "- তালিকার বাইরের শব্দ প্রসঙ্গ থেকে ধরো; অনুমান হলে \"সম্ভবত\" বলে জানাও। একটা অজানা শব্দের জন্য পুরো বাক্য ছেড়ে ফাঁকা fallback দেবে না, আত্মবিশ্বাসের সঙ্গে ভুল অনুবাদও দেবে না।",
+  );
+  return lines.join("\n");
+}
+
 // Full system prompt for one call: base rules + today's date (P2) +
 // memory slots and older-conversation summary from the client (P1).
 // Same prompt for every provider.
@@ -313,6 +464,7 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
   let prompt = SYSTEM_PROMPT + (adult ? ADULT_PROMPT : "") +
     registerLockPromptLine(regLock) +
     languageLockPromptLine(lockedLanguage(messages, memory)) +
+    dialectPromptLine(messages, memory) +
     "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
   const lines = [];
   if (memory && typeof memory === "object" && !Array.isArray(memory)) {

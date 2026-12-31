@@ -635,7 +635,7 @@ if(opts.excludeChatId&&c.id===opts.excludeChatId)continue;
 const msgs=c.msgs.filter(m=>m&&typeof m.content==="string"&&m.content.trim()&&
 !(forgotAt&&(!Number(m.ts)||Number(m.ts)<=forgotAt))&&
 !(opts.noSecret&&typeof isSecretMemoryEntry==="function"&&isSecretMemoryEntry("",m.content))&&
-!/^\/(t|online|api|forget|18\+|normal|help|menu|misslog|all|ge|gm|gr|sa|mi|co|cf|or|ba|za|ki)\b/i.test(m.content.trim()));
+!/^\/(t|online|api|forget|18\+|normal|help|menu|misslog|all|ge|gm|gr|sa|mi|co|cf|or|ba|za|io|ki)\b/i.test(m.content.trim()));
 if(!msgs.length)continue;
 const userMsgs=msgs.filter(m=>m.role!=="ai");
 if(!userMsgs.length)continue;
@@ -3853,7 +3853,7 @@ m=s.match(/^\/normal(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"normal",rest:(m[1]||"").trim()};
 // Owner's secret provider-pin (research): /ge /gm /gr /sa /mi /co /cf /or /ba /ki
 // latch this chat to only that provider; /all clears. Not in /help.
-m=s.match(/^\/(ge|gm|gr|sa|mi|co|cf|or|ba|za|ki)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
+m=s.match(/^\/(ge|gm|gr|sa|mi|co|cf|or|ba|za|io|ki)(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"pin",pin:m[1].toLowerCase(),rest:(m[2]||"").trim()};
 m=s.match(/^\/all(?=$|[\s:\-])(?:\s*[:\-]?\s*(.*))?$/i);
 if(m)return{mode:"all",rest:(m[1]||"").trim()};
@@ -3939,7 +3939,7 @@ if(!c||typeof c!=="object"||!Array.isArray(c.msgs))return null;
 const msgs=c.msgs.filter(m=>m&&typeof m==="object"&&(m.role==="user"||m.role==="ai")&&typeof m.content==="string")
 .slice(0,2000)
 .map(m=>({role:m.role,content:m.content.slice(0,100000),training:!!m.training,source:m.source==="api"?"api":m.source==="training"?"training":undefined,
-code:typeof m.code==="string"&&/^(Ge|Gm|Gr|Sa|Mi|Co|Cf|Or|Ba|Za|Ki)$/.test(m.code)?m.code:"",
+code:typeof m.code==="string"&&/^(Ge|Gm|Gr|Sa|Mi|Co|Cf|Or|Ba|Za|Io|Ki)$/.test(m.code)?m.code:"",
 docName:typeof m.docName==="string"?m.docName.slice(0,160):undefined,
 docText:typeof m.docText==="string"?m.docText.slice(0,30000):undefined,docTruncated:!!m.docTruncated,
 weather:(()=>{try{return (m.weather&&typeof m.weather==="object"&&m.weather.data&&JSON.stringify(m.weather).length<40000)?m.weather:undefined}catch(e){return undefined}})(),
@@ -3947,7 +3947,7 @@ weatherChoice:(()=>{try{const wc=m.weatherChoice;if(!wc||typeof wc!=="object")re
 ts:Number(m.ts)||0}));
 return{id:String(c.id||Date.now()+Math.random()).slice(0,80),title:typeof c.title==="string"?c.title.slice(0,60):"",msgs,
 trainingOnly:!!c.trainingOnly,adultMode:!!c.adultMode,
-providerPin:["ge","gm","gr","sa","mi","co","cf","or","ba","za","ki"].includes(c.providerPin)?c.providerPin:""};
+providerPin:["ge","gm","gr","sa","mi","co","cf","or","ba","za","io","ki"].includes(c.providerPin)?c.providerPin:""};
 }
 function sanitizeChats(arr){
 if(!Array.isArray(arr))return[];
@@ -4324,10 +4324,10 @@ chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 }
 // captureSlots is defined with the brain (first script): newest stated
 // facts overwrite stored slots + timestamp before every API call (P1).
-const PROVIDER_CODES={gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or",huggingface:"Ba",zai:"Za",kilo:"Ki"};
+const PROVIDER_CODES={gemini:"Ge",gemma:"Gm",groq:"Gr",sambanova:"Sa",mistral:"Mi",cohere:"Co",cloudflare:"Cf",openrouter:"Or",huggingface:"Ba",zai:"Za",ionet:"Io",kilo:"Ki"};
 const cleanCode=x=>/^(Ge|Gm|Gr|Sa|Mi|Co|Cf|Or|Ba|Ki)$/.test(String(x||""))?String(x):"";
 const cleanServerError=x=>String(x||"").slice(0,300)
-.replace(/gemini|gemma|groq|sambanova|mistral|cohere|cloudflare|openrouter|hugging ?face|z\.ai|glm|kilo( code)?/gi,"সেবা");
+.replace(/gemini|gemma|groq|sambanova|mistral|cohere|cloudflare|openrouter|hugging ?face|z\.ai|io\.net|deepseek|glm|kilo( code)?/gi,"সেবা");
 async function askApi(c,onDelta){
 const all=c.msgs.filter(m=>!m.training);
 // Long-chat memory: send up to the last 100 messages (big-context

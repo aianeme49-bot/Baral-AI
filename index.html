@@ -115,6 +115,9 @@ header h1{font-size:18px;color:var(--teal)}
 .msg .code-wrap pre code{background:transparent;border:0;padding:0;font-size:13.5px;line-height:1.5}
 .msg .copy-btn{position:absolute;top:6px;right:6px;background:#0f2c3f;color:var(--teal);border:1px solid #17455f;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer}
 .msg a{color:var(--teal)}
+.msg table{border-collapse:collapse;margin:8px 0;max-width:100%;display:block;overflow-x:auto}
+.msg th,.msg td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.msg th{background:var(--panel2);color:var(--teal)}
 .typing{color:var(--muted)}
 #composerWrap{flex-shrink:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
 form{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel2);border:1px solid #17455f;border-radius:26px;padding:8px 8px 8px 18px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -520,7 +523,7 @@ lang:["bn","banglish","en"].includes(learn.lang)?learn.lang:"",
 langLock:["bn","banglish","en"].includes(learn.langLock)?learn.langLock:"",
 register:["apni","tumi","tui"].includes(learn.register)?learn.register:"",
 registerLock:["apni","tumi","tui"].includes(learn.registerLock)?learn.registerLock:"",
-dialectLock:["বরিশাল","চট্টগ্রাম","সিলেট","নোয়াখালী","রাজশাহী","রংপুর","ঢাকা","খুলনা","ময়মনসিংহ","কুমিল্লা","বগুড়া"].includes(learn.dialectLock)?learn.dialectLock:"",
+dialectLock:"",
 slots:_plainObj(learn.slots),slotTimes:_plainObj(learn.slotTimes),topics:_plainObj(learn.topics),
 notes:Array.isArray(learn.notes)?learn.notes.filter(x=>typeof x==="string").slice(-50):[],
 addressTerm:_str(learn.addressTerm).slice(0,40),
@@ -532,6 +535,13 @@ for(const k in learn.slots)if(typeof learn.slots[k]!=="string")delete learn.slot
 for(const k in learn.words)if(typeof learn.words[k]!=="string")delete learn.words[k];
 for(const k in learn.slotTimes)if(!Number.isFinite(Number(learn.slotTimes[k])))delete learn.slotTimes[k];
 function saveLearn(){store.set("baral-learn",learn)}
+// Dialect personality is ONE TURN only (31 Dec 2026 rule): a dialect
+// request colours only that reply. It is never persisted to profile/
+// long-term memory and never carried into a new chat. Only an explicit
+// "এই ভাষাতেই বলতে থাকো" keeps it, and even then only in-memory for
+// this page session (newChat clears it).
+let dialectKeep="";
+function dialectKeepAsked(t){return /(এই|ওই|সেই)\s*(ভাষা|উপভাষা)(তেই|য়ই|তে|য়)?\s*(কথা\s*)?(বলতে|কইতে|চালাতে|চালিয়ে)\s*(থাকো|থাকুন|থাক|যাও|যান)|সবসময়\s+[^।]{0,30}(ভাষায়|উপভাষায়)\s*(কথা\s*)?(বলো|বলুন|বল)|keep (speaking|talking) in (this|that) dialect/i.test(String(t||""))}
 // ---- persistent relationship/address + cross-chat conversation memory ----
 // Device-local (localStorage via learn): survives new chats and days on
 // this browser. It is NOT server/neural training; online it is sent as
@@ -1406,33 +1416,33 @@ const DIALECT_REQUEST_NAMES=[
 ["কুমিল্লা",/(কুমিল্লা|\bcumilla\b|\bcomilla\b)/],
 ["বগুড়া",/(বগুড়া|\bbogura\b|\bbogra\b)/]];
 const DIALECT_TALK={
-"বরিশাল":{apni:"হ, অহন থেইকা মুই আপনার লগে বরিশাইল্লা ভাষায়ই কতা কমু। কন তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?",
-tumi:"হ, অহন থেইকা মুই তোমার লগে বরিশাইল্লা ভাষায়ই কতা কমু। কও তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?",
-tui:"হ, অহন থেইকা মুই তোর লগে বরিশাইল্লা ভাষায়ই কতা কমু। ক তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?"},
-"চট্টগ্রাম":{apni:"হ, অহনত্তুন আঁই অনর লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। কন তো, আজিয়ার দিন ইবা কেন গেল?",
-tumi:"হ, অহনত্তুন আঁই তোঁয়ার লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। কও তো, আজিয়ার দিন ইবা কেন গেল?",
-tui:"হ, অহনত্তুন আঁই তোর লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। ক তো, আজিয়ার দিন ইবা কেন গেল?"},
-"সিলেট":{apni:"হ, অখন থাকি আমি আপনার লগে সিলেটি ভাষায় মাতমু। কউক্কা তো, আজ দিনটা কিলা গেল?",
-tumi:"হ, অখন থাকি আমি তোমার লগে সিলেটি ভাষায় মাতমু। কও তো, আজ দিনটা কিলা গেল?",
-tui:"হ, অখন থাকি আমি তোর লগে সিলেটি ভাষায় মাতমু। ক তো, আজ দিনটা কিলা গেল?"},
-"নোয়াখালী":{apni:"হ, এহন থেইকা আঁই আন্নের লগে নোয়াখাইল্লা ভাষায় কতা কমু। কন তো, আইজ দিনডা কেমন গেল?",
-tumi:"হ, এহন থেইকা আঁই তোমার লগে নোয়াখাইল্লা ভাষায় কতা কমু। কও তো, আইজ দিনডা কেমন গেল?",
-tui:"হ, এহন থেইকা আঁই তোর লগে নোয়াখাইল্লা ভাষায় কতা কমু। ক তো, আইজ দিনডা কেমন গেল?"},
-"রাজশাহী":{apni:"হ, এখন থেকে হামি আপনার সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
-tumi:"হ, এখন থেকে হামি তোমার সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
-tui:"হ, এখন থেকে হামি তোর সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
-"বগুড়া":{apni:"হ, এখন থেকে হামি আপনার সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
-tumi:"হ, এখন থেকে হামি তোমার সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
-tui:"হ, এখন থেকে হামি তোর সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
-"রংপুর":{apni:"হ বাহে, এখন থেকে হামরা আপনার সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
-tumi:"হ বাহে, এখন থেকে হামরা তোমার সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
-tui:"হ বাহে, এখন থেকে হামরা তোর সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
-"ঢাকা":{apni:"হ, এহন থেইকা আমি আপনার লগে ঢাকাইয়া ভাষায় কথা কমু। কন তো, আইজ দিনডা কেমন গেল?",
-tumi:"হ, এহন থেইকা আমি তোমার লগে ঢাকাইয়া ভাষায় কথা কমু। কও তো, আইজ দিনডা কেমন গেল?",
-tui:"হ, এহন থেইকা আমি তোর লগে ঢাকাইয়া ভাষায় কথা কমু। ক তো, আইজ দিনডা কেমন গেল?"},
-"কুমিল্লা":{apni:"হ, এহন থেইকা আঁই আন্নের লগে কুমিল্লার ভাষায় কতা কমু। কন তো, আইজ দিনডা কেমন গেল?",
-tumi:"হ, এহন থেইকা আঁই তোমার লগে কুমিল্লার ভাষায় কতা কমু। কও তো, আইজ দিনডা কেমন গেল?",
-tui:"হ, এহন থেইকা আঁই তোর লগে কুমিল্লার ভাষায় কতা কমু। ক তো, আইজ দিনডা কেমন গেল?"}};
+"বরিশাল":{apni:"হ, মুই আপনার লগে বরিশাইল্লা ভাষায়ই কতা কমু। কন তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?",
+tumi:"হ, মুই তোমার লগে বরিশাইল্লা ভাষায়ই কতা কমু। কও তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?",
+tui:"হ, মুই তোর লগে বরিশাইল্লা ভাষায়ই কতা কমু। ক তো, আইজ দিনডা কেমন গেল? মনডা ভালো আছে তো?"},
+"চট্টগ্রাম":{apni:"হ, আঁই অনর লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। কন তো, আজিয়ার দিন ইবা কেন গেল?",
+tumi:"হ, আঁই তোঁয়ার লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। কও তো, আজিয়ার দিন ইবা কেন গেল?",
+tui:"হ, আঁই তোর লগে চাটগাঁইয়া ভাষায় কথা কইয়ুম। ক তো, আজিয়ার দিন ইবা কেন গেল?"},
+"সিলেট":{apni:"হ, আমি আপনার লগে সিলেটি ভাষায় মাতমু। কউক্কা তো, আজ দিনটা কিলা গেল?",
+tumi:"হ, আমি তোমার লগে সিলেটি ভাষায় মাতমু। কও তো, আজ দিনটা কিলা গেল?",
+tui:"হ, আমি তোর লগে সিলেটি ভাষায় মাতমু। ক তো, আজ দিনটা কিলা গেল?"},
+"নোয়াখালী":{apni:"হ, আঁই আন্নের লগে নোয়াখাইল্লা ভাষায় কতা কমু। কন তো, আইজ দিনডা কেমন গেল?",
+tumi:"হ, আঁই তোমার লগে নোয়াখাইল্লা ভাষায় কতা কমু। কও তো, আইজ দিনডা কেমন গেল?",
+tui:"হ, আঁই তোর লগে নোয়াখাইল্লা ভাষায় কতা কমু। ক তো, আইজ দিনডা কেমন গেল?"},
+"রাজশাহী":{apni:"হ, হামি আপনার সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
+tumi:"হ, হামি তোমার সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
+tui:"হ, হামি তোর সঙ্গে রাজশাহীর ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
+"বগুড়া":{apni:"হ, হামি আপনার সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
+tumi:"হ, হামি তোমার সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
+tui:"হ, হামি তোর সঙ্গে বগুড়ার ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
+"রংপুর":{apni:"হ বাহে, হামরা আপনার সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহেন তো, আজ দিনটা কেমন গেল?",
+tumi:"হ বাহে, হামরা তোমার সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহো তো, আজ দিনটা কেমন গেল?",
+tui:"হ বাহে, হামরা তোর সঙ্গে রংপুরের ভাষাতেই কথা কহিবো। কহ তো, আজ দিনটা কেমন গেল?"},
+"ঢাকা":{apni:"হ, আমি আপনার লগে ঢাকাইয়া ভাষায় কথা কমু। কন তো, আইজ দিনডা কেমন গেল?",
+tumi:"হ, আমি তোমার লগে ঢাকাইয়া ভাষায় কথা কমু। কও তো, আইজ দিনডা কেমন গেল?",
+tui:"হ, আমি তোর লগে ঢাকাইয়া ভাষায় কথা কমু। ক তো, আইজ দিনডা কেমন গেল?"},
+"কুমিল্লা":{apni:"হ, আঁই আন্নের লগে কুমিল্লার ভাষায় কতা কমু। কন তো, আইজ দিনডা কেমন গেল?",
+tumi:"হ, আঁই তোমার লগে কুমিল্লার ভাষায় কতা কমু। কও তো, আইজ দিনডা কেমন গেল?",
+tui:"হ, আঁই তোর লগে কুমিল্লার ভাষায় কতা কমু। ক তো, আইজ দিনডা কেমন গেল?"}};
 function dialectRequestTalk(raw,n,lang,reg){
 if(/মানে কী|মানে কি|অর্থ কী|অর্থ কি|mane ki|meaning/.test(n))return null;
 let found="";
@@ -1442,18 +1452,18 @@ const asks=/(ভাষায়|ভাষা|উপভাষা|ঢঙে|bhasha
 /(কথা|কতা|বলো|বলুন|বল|কও|কন|কহো|মাতো|চালাও|বলবে|বলবেন|kotha|bolo|bolun|kow|kon|speak|talk|chat)/.test(n);
 const bare=/(মোর লগে|আমার লগে|হামার লগে|আঁর লগে|\bmor loge\b|\bamar loge\b)/.test(n)&&/(কও|কন|কতা|কথা|\bkoo\b|\bkotha\b)/.test(n);
 if(!asks&&!bare)return null;
-const _already=learn.dialectLock===found;
-learn.dialectLock=found;saveLearn();
+const _already=dialectKeep===found;
+if(dialectKeepAsked(raw))dialectKeep=found;
 if(_already&&lang!=="en"&&lang!=="banglish"){
 if(found==="বরিশাল")return pickVaried("diaAgainBar",["হ, বরিশাইল্লা ভাষায়ই তো কতা কইতাছি। কও, আর কী কইবা?","হ হ, মুই তো অহনও বরিশাইল্লা ভাষায়ই আছি। মনডা কেমন আছে কও তো?"]);
 return pickVaried("diaAgain",["হ্যাঁ, "+found+" অঞ্চলের ভাষাতেই তো কথা বলছি। আর কী বলবেন, বলুন তো?","হ্যাঁ হ্যাঁ, সেই ভাষাতেই আছি। মনটা কেমন আছে, বলুন তো?"]);}
 const R=regForms(reg||"apni");
-if(lang==="en")return "Alright, from now on I'll chat with you in the "+found+" dialect. "+(DIALECT_TALK[found]?DIALECT_TALK[found][reg||"apni"]:"");
+if(lang==="en")return "Alright, here is this reply in the "+found+" dialect. "+(DIALECT_TALK[found]?DIALECT_TALK[found][reg||"apni"]:"");
 if(lang==="banglish"){
-if(found==="বরিশাল")return "Ha, ekhon theke mui "+R.yourBl+" loge Barishalla bhashay-i kotha komu. Koo to, aj dinta kemon gelo? Monda bhalo ache to?";
-return "Ha, ekhon theke ami "+R.yourBl+" sathe "+found+" ancholer bhashay-i kotha bolbo. Bolo to, aj dinta kemon gelo?";}
+if(found==="বরিশাল")return "Ha, mui "+R.yourBl+" loge Barishalla bhashay-i kotha komu. Koo to, aj dinta kemon gelo? Monda bhalo ache to?";
+return "Ha, ami "+R.yourBl+" sathe "+found+" ancholer bhashay-i kotha bolbo. Bolo to, aj dinta kemon gelo?";}
 if(DIALECT_TALK[found])return DIALECT_TALK[found][reg||"apni"];
-return "হ্যাঁ, এখন থেকে আমি "+R.your+" সঙ্গে "+found+" অঞ্চলের ভাষাতেই কথা বলব। "+R.say+" তো, আজ দিনটা কেমন গেল?";
+return "হ্যাঁ, এই উত্তরটা "+found+" অঞ্চলের ভাষাতেই দিলাম। "+R.say+" তো, আজ দিনটা কেমন গেল?";
 }
 function addaTopic(){
 const prev=(typeof ctxHistory!=="undefined"?ctxHistory:[]).slice(-4).map(h=>h.q).join(" ");
@@ -1749,7 +1759,7 @@ function slots(){if(!learn.slots)learn.slots={};return learn.slots}
 function slotTimes(){if(!learn.slotTimes)learn.slotTimes={};return learn.slotTimes}
 // Newest statement always wins: overwrite slot + timestamp immediately (P1).
 function setSlot(key,val){val=String(val||"").replace(/[।.!?,;:]+$/,"").trim();slots()[key]=val;slotTimes()[key]=Date.now();saveLearn()}
-function forgetProfile(){learn.register="";learn.registerLock="";learn.lang="";learn.langLock="";learn.dialectLock="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";learn.conversationMemory=[];learn.nameSkipped=true;learn.forgotAt=Date.now();
+function forgetProfile(){learn.register="";learn.registerLock="";learn.lang="";learn.langLock="";learn.dialectLock="";dialectKeep="";learn.slots={};learn.slotTimes={};learn.name="";learn.division="";learn.district="";learn.upazila="";learn.regionOffered=true;learn.notes=[];learn.topics={};learn.words={};learn.addressTerm="";learn.addressTerms=[];learn.relationshipRole="";learn.conversationMemory=[];learn.nameSkipped=true;learn.forgotAt=Date.now();
 try{localStorage.removeItem("baral-miss-log");localStorage.removeItem("baral-feedback")}catch(e){}
 if(typeof ctxHistory!=="undefined"){ctxHistory=[];lastReply="";lastTopic="";lastIntent=""}
 if(typeof quizState!=="undefined"){quizState=null;mathState=null}
@@ -1761,11 +1771,11 @@ function captureSlots(raw){
 try{
 const s=String(raw||"");const changed=[];
 const put=(key,val,limit)=>{val=String(val||"").replace(/[।.!?,;:]+$/,"").trim().slice(0,limit||60);
-if(val&&!/^(কী|কি|কত)$/.test(val)&&!(key in slots()&&Object.keys(slots()).length>=100)){slots()[key]=val;slotTimes()[key]=Date.now();changed.push(key)}};
+if(val&&!/^(কী|কি|কোনটি|কোনটা|কোন|কত|কেমন)$/.test(val)&&!(key in slots()&&Object.keys(slots()).length>=100)){slots()[key]=val;slotTimes()[key]=Date.now();changed.push(key)}};
 const toldName=parseNameStatement(s);
 if(toldName){learn.name=toldName;learn.nameSkipped=false;slotTimes().name=Date.now();changed.push("name")}
 let m=s.match(/(?:আমার\s+)?প্রিয় রং(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|গেছে))*\s+([^\s,;।.!?]+)/);
-if(m)put("colour",m[1]);
+if(m&&!/^(কী|কি|কোনটি|কোনটা|কোন|কত|কেমন)$/.test(m[1]))put("colour",m[1]);
 m=s.match(/(?:আমার\s+)?প্রিয় খাবার(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|গেছে))*\s+([^\s,;।.!?]+)/);
 if(m)put("food",m[1]);
 m=s.match(/(?:গোপন\s+)?(?:কোড|code)(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|is))*\s*[:=]?\s*([০-৯0-9A-Za-z][০-৯0-9A-Za-z-]*)/i);
@@ -1814,7 +1824,7 @@ saveLearn();
 return changed;
 }catch(e){return[]}}
 const SLOT_DEFS=[
-["colour","প্রিয় রং",/আমার প্রিয় রং(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo rong(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় রং (?:কী|কি)|amar priyo rong ki/],
+["colour","প্রিয় রং",/আমার প্রিয় রং(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo rong(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় রং (?:কী|কি|কোনটি|কোনটা)|amar priyo rong (?:ki|konti)/],
 ["food","প্রিয় খাবার",/আমার প্রিয় খাবার(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar priyo khabar(?: hocche| holo)?\s+(.+)$/i,/আমার প্রিয় খাবার (?:কী|কি)|amar priyo khabar ki/],
 ["code","কোড",/(?:আমার )?(?:কোড|code)(?: হচ্ছে| হলো| is)?\s*[:=]?\s*([A-Za-z0-9\-]+)$/i,/(?:amar )?(?:code|kod)(?: hocche| holo| is)?\s*[:=]?\s*([A-Za-z0-9\-]+)$/i,/(?:আমার )?কোড (?:কী|কি|কত)|amar code ki|code ki/],
 ["hobby","শখ",/আমার শখ(?: হচ্ছে| হলো)?\s+(.+)$/i,/amar shokh(?: hocche| holo)?\s+(.+)$/i,/আমার শখ (?:কী|কি)|amar shokh ki/],
@@ -1855,7 +1865,7 @@ let m=raw.match(setBn)||raw.match(setBl);
 if(m&&clean(m[1])&&!/কী|কি$/.test(clean(m[1]))){
 let val=clean(m[1]).replace(/^(বদলে|এখন|হচ্ছে|হলো|হয়|গেছে)(\s+(বদলে|এখন|হচ্ছে|হলো|হয়|গেছে))*\s+/,"");
 if(key==="colour"||key==="food"||key==="code")val=clean(val.split(/\s+/)[0]);
-if(!val||/^(কী|কি)$/.test(val))continue;
+if(!val||/^(কী|কি|কোনটি|কোনটা|কোন|কত|কেমন)$/.test(val))continue;
 setSlot(key,val);
 return banglish?"Mone rakhlam, "+R.yourBl+" "+label+" "+slots()[key]+".":"মনে রাখলাম, "+R.your+" "+label+" "+slots()[key]+"।";}
 }
@@ -1990,7 +2000,7 @@ return null;
 // dialect and register instead of resetting to standard
 // "হ্যালো! আমি বড়াল AI। বলো...".
 function greetingQA(n,lang,reg,dialect){
-const dia=dialect||learn.dialectLock||"";
+const dia=dialect||dialectKeep||"";
 const tm=n.match(/^শুভ (সকাল|দুপুর|সন্ধ্যা|রাত্রি)$/);
 const plain=/^(hi|hello|hey|হাই|হ্যালো|ওহে|এই যে)$/.test(n);
 if(!plain&&!tm)return null;
@@ -2310,7 +2320,9 @@ s=s.replace(/যোগ|plus|jog/g,"+").replace(/বিয়োগ|minus|biyog/g
 .replace(/বর্গমূল|sqrt/g,"√").replace(/বর্গ/g,"^2")
 .replace(/শতকরা|percent/g,"%").replace(/×/g,"*").replace(/÷/g,"/");
 for(const w in NUMWORDS)s=s.replace(new RegExp("(^|[^\\u0980-\\u09FFa-z])"+w+"(?=$|[^\\u0980-\\u09FFa-z])","g"),"$1"+NUMWORDS[w]);
-let m=s.match(/(\d+(?:\.\d+)?)\s*(?:-এর|এর|er|of)\s*(\d+(?:\.\d+)?)\s*%/);if(m){const v=+m[1]*+m[2]/100;return m[1]+"-এর "+m[2]+"% = "+(Math.round(v*1e10)/1e10)+"।"}
+let m=s.match(/(\d+(?:\.\d+)?)\s*টাকা(?:র)?[^%\d]{0,40}?(\d+(?:\.\d+)?)\s*%\s*ছাড়/);
+if(m){const v=+m[1]-(+m[1]*+m[2]/100);return m[1]+" টাকার "+m[2]+"% ছাড়ে দিতে হবে "+(Math.round(v*1e10)/1e10)+" টাকা।"}
+m=s.match(/(\d+(?:\.\d+)?)\s*(?:-এর|এর|er|of)\s*(\d+(?:\.\d+)?)\s*%/);if(m){const v=+m[1]*+m[2]/100;return m[1]+"-এর "+m[2]+"% = "+(Math.round(v*1e10)/1e10)+"।"}
 m=s.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|এর|er)?\s*(\d+(?:\.\d+)?)/);
 if(m){const v=+m[1]*+m[2]/100;return m[2]+"-এর "+m[1]+"% = "+(Math.round(v*1e10)/1e10)+"।"}
 m=s.match(/√\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/);
@@ -2337,6 +2349,10 @@ const esc=w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 if(/^[a-z0-9 ]+$/.test(w))return new RegExp("(^|[^a-z0-9])"+esc+"($|[^a-z0-9])").test(n);
 return new RegExp("(^|\\s)"+esc+"($|\\s|এর|টা|টি)").test(n);};
 for(const p of Object.keys(PHRASES).sort((a,b)=>b.length-a.length))if(hitWord(p))return "“"+p+"” = “"+PHRASES[p]+"”।";
+// Sentence translation: one dictionary word inside a long sentence is
+// NOT a translation of the sentence — honest miss instead (misfire gate).
+const _content=n.replace(/অনুবাদ|ইংরেজিতে|ইংরেজি|বাংলায়|বাংলা|translate|english|banglay|onubad|করো|করুন|বলো|বলুন|কী|কি/g," ").split(/\s+/).filter(Boolean);
+if(_content.length>3)return lang==="banglish"?"Puro bakyota amar chhoto onubad talikay nei, ekta shobdo diye baniye bolbo na. /online likhe jiggasa korle boro model onubad kore debe.":"পুরো বাক্যটা আমার ছোট অনুবাদ-তালিকায় নেই, একটা শব্দ ধরে বানিয়ে বলব না। /online লিখে জিজ্ঞেস করলে বড় মডেল অনুবাদ করে দেবে।";
 for(const w of Object.keys(TRANSLATE).sort((a,b)=>b.length-a.length))if(hitWord(w))return "“"+w+"” = “"+TRANSLATE[w]+"”।";
 return lang==="banglish"?"Ei shobdota amar chhoto onubad talikay nei. /online likhe jiggasa korle boro model onubad kore debe.":"এই শব্দটা আমার ছোট অনুবাদ-তালিকায় নেই। /online লিখে জিজ্ঞেস করলে বড় মডেল অনুবাদ করে দেবে।";
 }
@@ -2355,32 +2371,45 @@ const STORIES=[
 ];
 function creativeQA(raw,n,lang,reg){
 if(/(কবিতা|kobita|poem)/.test(n)&&/(বানাও|লেখো|লিখো|দাও|শোনাও|banao|lekho|dao|shonao|write)/.test(n)&&!/সাজা|কীভাবে|কিভাবে/.test(n)){
-let topic="মন";
-let m=raw.match(/(.+?)\s+নিয়ে\s+(?:একটা\s+)?কবিতা/)||raw.match(/কবিতা\s+(.+?)\s+নিয়ে/);
-if(m)topic=m[1].replace(/^(একটা|একটি)\s+/,"").trim().slice(0,30)||"মন";
-else{m=n.match(/(\w+)\s+niye\s+kobita/);if(m)topic=m[1]}
-lastIntent="poem";lastTopic=topic;
-return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](topic);
+// Topic poem only from the bachcha model / pack poem on that exact
+// topic — never a canned "মন" template dressed as the asked topic.
+const m=raw.match(/(.+?)\s+নিয়ে\s+(?:একটা\s+)?কবিতা/);
+if(m){const topic=m[1].replace(/^(একটা|একটি)\s+/,"").trim();
+for(const t in PACK_POEMS)if(topic===t||topic.includes(t)){lastIntent="poem";lastTopic=t;return PACK_POEMS[t]}
+return missReply(lang,reg);}
+return missReply(lang,reg);
 }
 if(/(গল্প|golpo|story)/.test(n)&&/(শোনাও|শোনান|বলো|বলুন|shonao|bolo|tell)/.test(n)&&!/করবা|করবে|করো|korba|korbe/.test(n)){
+if(/নিয়ে|বিষয়ে|উপরে/.test(n))return missReply(lang,reg);
 lastIntent="story";return STORIES[rotateIdx++%STORIES.length];
 }
 if(/(দরখাস্ত|আবেদনপত্র|application)/.test(n)&&/(লেখো|লিখো|বানাও|দাও|lekho)/.test(n)){
 return "বরাবর,\nপ্রধান শিক্ষক,\n[স্কুলের নাম]\nবিষয়: ছুটির জন্য আবেদন।\nজনাব,\nবিনীত নিবেদন এই যে, [কারণ] কারণে আমি [তারিখ] থেকে [তারিখ] পর্যন্ত স্কুলে আসতে পারব না। অনুগ্রহ করে আমাকে ওই কয়দিনের ছুটি মঞ্জুর করবেন।\nআপনার অনুগত ছাত্র/ছাত্রী,\n[আপনার নাম], শ্রেণি: [ ], রোল: [ ]";
 }
 if(/(গান|gan|song)/.test(n)&&/(বানাও|লেখো|লিখো|banao|lekho|write)/.test(n)){
+if(/নিয়ে|বিষয়ে|উপরে/.test(n))return missReply(lang,reg);
 lastIntent="song";
 return "বাংলা আমার প্রাণের ভাষা, মায়ের মুখের গান,\nনদীর ঢেউয়ে, মাঠের হাওয়ায়, বাজে তারই তান।\nআঞ্চলিক সুরে ডাকি সবাইকে কাছে,\nবড়াল AI আছে পাশে, বাংলারই মাঝে।";
 }
 return null;
 }
 // ---- instruction following: এক শব্দে / তিন লাইনে / তালিকা ----
-function formatWrap(answer,raw,n){
+function formatWrap(answer,raw,n,lang,reg){
 if(!answer)return answer;
-if(/এক শব্দে|এক কথায় বলো|ek shobde|one word/.test(n)){
+if(/এক শব্দে|এক কথায়|ek shobde|one word/.test(n)){
 if(answer===IDENTITY||answer===CREATOR)return "বড়াল-AI";
-const w=answer.replace(/[।.!?\n,;:]/g," ").split(/\s+/).filter(Boolean);
-return w.length?w[0]:"";
+// One word means the ANSWER word, never an echo of the question
+// ("বাংলাদেশের রাজধানী ঢাকা।" -> "ঢাকা", not "বাংলাদেশের").
+let a=String(answer).trim();
+a=a.replace(/^[^।.!?\n]{0,60}?(?:হলো|হচ্ছে|হয়|নাম|উত্তর)\s*[:：]?\s*/,"");
+const qWords=new Set(norm(String(raw||"")).split(/\s+/).filter(Boolean));
+const stop=new Set(["বাংলাদেশের","বাংলাদেশ","রাজধানী","রাজধানীর","নাম","উত্তর","হলো","হচ্ছে","হয়","এক","শব্দে","কথায়","বলো","বলুন","কী","কি","কোনটি","কোনটা","কোথায়","the","is","of","a","an"]);
+const w=a.replace(/[।.!?\n,;:()"“”‘’]/g," ").split(/\s+/).filter(Boolean);
+const cand=w.filter(x=>!stop.has(x)&&!qWords.has(norm(x)));
+if(cand.length)return cand[cand.length-1]&&/রাজধানী/.test(String(raw||""))?cand[cand.length-1]:cand[0];
+const rest=w.filter(x=>!stop.has(x));
+if(rest.length)return rest[rest.length-1];
+return missReply(lang||"bn",reg||"apni");
 }
 const lm=n.match(/(এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|\d+)\s*লাইনে|(\d+)\s*lines?/);
 if(lm){
@@ -2406,6 +2435,12 @@ return parts.slice(0,2).join(" ");
 return answer;
 }
 // ---- follow-ups + context recall (never deny) ----
+const RIVER_NAMES=["পদ্মা","মেঘনা","যমুনা","ব্রহ্মপুত্র","কর্ণফুলি","সুরমা","তিস্তা","রূপসা","কীর্তনখোলা","বুড়িগঙ্গা","শীতলক্ষ্যা","ধলেশ্বরী"];
+let riverIdx=0;
+function nextRiverName(){
+for(let i=0;i<RIVER_NAMES.length;i++){const r=RIVER_NAMES[riverIdx++%RIVER_NAMES.length];
+if(!lastReply||!lastReply.includes(r)){lastTopic=r;return "একটা নদীর নাম: "+r+"।"}}
+const r=RIVER_NAMES[riverIdx++%RIVER_NAMES.length];lastTopic=r;return "একটা নদীর নাম: "+r+"।";}
 function followUp(n,lang,reg){
 const R=regForms(reg||"apni");
 if(/^(কেন|keno|why)\??$/.test(n)){
@@ -2417,14 +2452,24 @@ if(lastReply)return lastReply;
 return lang==="banglish"?"Ekhono temon kichu boli ni. "+R.sayBl+", shunchi.":"এখনো তেমন কিছু বলিনি। "+R.say+", শুনছি।";
 }
 if(/আরেকটা|আর একটা|arekta|another|one more/.test(n)){
+if(/নদী/.test(n))return nextRiverName();
 if(/রসিকতা|কৌতুক|joke|rosikota/.test(n)){lastIntent="joke";return JOKES[rotateIdx++%JOKES.length]}
-if(/গল্প|story|golpo/.test(n)){lastIntent="story";return STORIES[rotateIdx++%STORIES.length]}
-if(/কবিতা|poem|kobita/.test(n)){lastIntent="poem";return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](lastTopic||"মন")}
+if(/গল্প|story|golpo/.test(n)){if(/নিয়ে|বিষয়ে/.test(n))return missReply(lang,reg);lastIntent="story";return STORIES[rotateIdx++%STORIES.length]}
+if(/কবিতা|poem|kobita/.test(n)){lastIntent="poem";return poemModelQA(lastTopic?lastTopic+" নিয়ে আরেকটা কবিতা লেখো":"আরেকটা কবিতা লেখো",norm(lastTopic?lastTopic+" নিয়ে আরেকটা কবিতা লেখো":"আরেকটা কবিতা লেখো"),lang,reg)||missReply(lang,reg)}
+const _prevQ=ctxHistory.length?ctxHistory[ctxHistory.length-1].q:"";
+if(/(গল্প|কবিতা|রসিকতা|কৌতুক|আরেকটা|golpo|kobita|joke)/.test(_prevQ)){
 if(lastIntent==="joke")return JOKES[rotateIdx++%JOKES.length];
 if(lastIntent==="story")return STORIES[rotateIdx++%STORIES.length];
-if(lastIntent==="poem")return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](lastTopic||"মন");
-if(lastReply)return lastReply;
-return lang==="banglish"?"Arekta ki shunte chan — golpo, kobita, na rosikota?":"আরেকটা কী শুনতে চান — গল্প, কবিতা, না রসিকতা?";
+if(lastIntent==="poem")return poemModelQA("আরেকটা কবিতা লেখো",norm("আরেকটা কবিতা লেখো"),lang,reg)||missReply(lang,reg);}
+// No confident follow-up target: honest miss, never repeat the last
+// reply or a canned small-talk line as if it were the answer.
+return missReply(lang,reg);
+}
+if(/নদীর নাম (বলো|বলুন|বল)|একটা নদী/.test(n))return nextRiverName();
+if(/কেন (ওইটা|ওটা|এটা|সেটা) বিখ্যাত|কেন বিখ্যাত/.test(n)){
+const famous={"কক্সবাজার":"কক্সবাজার বিশ্বের অন্যতম দীর্ঘ প্রাকৃতিক বালুকাময় সমুদ্রসৈকতের জন্য বিখ্যাত।","সুন্দরবন":"সুন্দরবন বিশ্বের সবচেয়ে বড় ম্যানগ্রোভ বন আর রয়েল বেঙ্গল টাইগারের আবাস বলে বিখ্যাত।","পদ্মা":"পদ্মা বাংলাদেশের প্রধান নদীগুলোর একটি, আর পদ্মা সেতুর জন্যও এখন খুব পরিচিত।","হাকালুকি":"হাকালুকি বাংলাদেশের সবচেয়ে বড় হাওর বলে বিখ্যাত।","মেঘনা":"মেঘনা বাংলাদেশের প্রধান নদীগুলোর একটি; পদ্মা-মেঘনা মিলেই দেশের সবচেয়ে বড় নদীপ্রবাহ তৈরি হয়।","যমুনা":"যমুনা ব্রহ্মপুত্রের প্রধান শাখা, আর যমুনা সেতুর জন্যও বিখ্যাত।","কর্ণফুলি":"কর্ণফুলি চট্টগ্রামের প্রধান নদী, চট্টগ্রাম বন্দর এর তীরেই।","সুরমা":"সুরমা সিলেট অঞ্চলের প্রধান নদী বলে বিখ্যাত।","তিস্তা":"তিস্তা উত্তরবঙ্গের প্রধান নদী, তিস্তা ব্যারাজের জন্যও পরিচিত।"};
+for(const k in famous)if((lastTopic&&lastTopic.includes(k))||(lastReply&&lastReply.includes(k)))return famous[k];
+return missReply(lang,reg);
 }
 if(/আগে কী (বললাম|বলেছিলাম|কথা)|আমরা কী নিয়ে কথা|age ki bollam|what did i say|what were we talking/.test(n)){
 if(!ctxHistory.length)return lang==="banglish"?"Ei chat-e amader kotha ekhanei shuru. "+R.sayBl+", ki niye kotha hobe?":"এই চ্যাটে আমাদের কথা এখানেই শুরু। "+R.say+", কী নিয়ে কথা হবে?";
@@ -2464,13 +2509,23 @@ function packTokens(s){return s.split(/\s+/).filter(w=>w.length>1&&!/^(কী|�
 function packMath(raw,n){
 let s=bnDigits(String(raw)).toLowerCase();
 const pct=(base,rate)=>Math.round(base*rate/100*1e10)/1e10;
+let _wp=s.match(/(\d+(?:\.\d+)?)\s*(?:টি|টা|খানা|পিস|জন)[^\d]{0,60}?(?:প্রতিটির|প্রতিটি|একটির|প্রতিজনের)?\s*(?:দাম|মূল্য)?\s*(\d+(?:\.\d+)?)\s*টাকা/);
+if(_wp&&/মোট|কত/.test(s))return _wp[1]+" × "+_wp[2]+" = "+(Math.round(+_wp[1]*+_wp[2]*1e10)/1e10)+" টাকা।";
 let m=s.match(/শতকরা\s*(\d+(?:\.\d+)?)\s*(?:হারে)?\s*(?:টাকার\s*)?(\d+(?:\.\d+)?)\s*(টাকা)?/);
 if(m)return m[2]+" টাকার "+m[1]+"% = "+pct(+m[2],+m[1])+" টাকা।";
 m=s.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|এর)\s*(\d+(?:\.\d+)?)/);
 if(m)return m[2]+"-এর "+m[1]+"% = "+pct(+m[2],+m[1])+"।";
-m=s.match(/(\d+(?:\.\d+)?)\s*(?:টাকার|টাকা|-এর|এর|র)?\s*(\d+(?:\.\d+)?)\s*%\s*(ছাড়)?/);
+// Discount word problem: price and % may have words between them
+// ("২৪০ টাকার বই ১৫% ছাড়ে...") — parse both FULL numbers, never a
+// fragment of either (the old pattern matched "1" and "5%" inside 15%).
+m=s.match(/(\d+(?:\.\d+)?)\s*টাকা(?:র)?[^%\d]{0,40}?(\d+(?:\.\d+)?)\s*%\s*ছাড়/)||
+s.match(/(\d+(?:\.\d+)?)\s*%\s*ছাড়ে?[^\d]{0,40}?(\d+(?:\.\d+)?)\s*টাকা/);
+if(m){const price=/ছাড়/.test(s)&&s.indexOf("%")<s.indexOf("টাকা")?+m[2]:+m[1];
+const rate=price===+m[1]?+m[2]:+m[1];const v=pct(price,rate);
+return price+" টাকার "+rate+"% ছাড়ে দিতে হবে "+(Math.round((price-v)*1e10)/1e10)+" টাকা।";}
+m=s.match(/(\d+(?:\.\d+)?)\s*(?:টাকার|টাকা|-এর|এর|র)\s*(\d+(?:\.\d+)?)\s*%/)||
+s.match(/(\d+(?:\.\d+)?)-এর\s*(\d+(?:\.\d+)?)\s*%/);
 if(m&&/%/.test(s)){const v=pct(+m[1],+m[2]);
-if(m[3]||/ছাড়/.test(s))return m[1]+" টাকার "+m[2]+"% = "+v+" টাকা ছাড়, দিতে হবে "+(Math.round((+m[1]-v)*1e10)/1e10)+" টাকা।";
 return m[1]+"-এর "+m[2]+"% = "+v+"।";}
 m=s.match(/(\d+(?:\.\d+)?)\s*(?:-এর|এর)?\s*বর্গমূল/);if(m)return m[1]+"-এর বর্গমূল = "+(Math.round(Math.sqrt(+m[1])*1e10)/1e10)+"।";
 m=s.match(/(\d+(?:\.\d+)?)\s*(?:-এর|এর)?\s*বর্গ(?![মূল])/);if(m)return m[1]+"-এর বর্গ = "+m[1]+" × "+m[1]+" = "+(+m[1]*+m[1])+"।";
@@ -2495,7 +2550,7 @@ const found=[];
 let m=raw.match(/আমার নাম(?:\s+(?:হচ্ছে|হলো|হয়))?\s+([^\s,।.!?]+)/);
 if(m&&!/^(কী|কি)$/.test(m[1]))found.push(["name","নাম",m[1]]);
 m=raw.match(/(?:আমার\s+)?প্রিয় রং(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|গেছে))*\s+([^\s,।.!?]+)/);
-if(m&&!/^(কী|কি)$/.test(m[1]))found.push(["colour","প্রিয় রং",m[1]]);
+if(m&&!/^(কী|কি|কোনটি|কোনটা|কোন|কত|কেমন)$/.test(m[1]))found.push(["colour","প্রিয় রং",m[1]]);
 m=raw.match(/(?:আমার\s+)?প্রিয় খাবার(?:\s+(?:বদলে|এখন|হচ্ছে|হলো|হয়|গেছে))*\s+([^\s,।.!?]+)/);
 if(m&&!/^(কী|কি)$/.test(m[1]))found.push(["food","প্রিয় খাবার",m[1]]);
 m=raw.match(/(?:গোপন\s+)?কোড\s*[:=]?\s*([০-৯0-9][০-৯0-9\-]*)/);
@@ -2520,7 +2575,7 @@ if(/বানান/.test(n)){for(const w in PACK_SPELL)if(n0.includes(w))return
 if(/ছুটির দরখাস্ত|ছুটির আবেদন|দরখাস্ত লিখে দাও/.test(n))return adaptReg(PACK_LEAVE,reg);
 // another story/poem/joke explicitly named
 if(/আরেকটা গল্প|আর একটা গল্প/.test(n)){lastIntent="story";return STORIES[rotateIdx++%STORIES.length]}
-if(/আরেকটা কবিতা|আর একটা কবিতা/.test(n)){lastIntent="poem";return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length](lastTopic||"মন")}
+if(/আরেকটা কবিতা|আর একটা কবিতা/.test(n)){lastIntent="poem";return poemModelQA(lastTopic?lastTopic+" নিয়ে আরেকটা কবিতা লেখো":"আরেকটা কবিতা লেখো",norm(lastTopic?lastTopic+" নিয়ে আরেকটা কবিতা লেখো":"আরেকটা কবিতা লেখো"),lang,reg)||missReply(lang,reg)}
 if(/আরেকটা রসিকতা|আর একটা রসিকতা/.test(n)){lastIntent="joke";return JOKES[rotateIdx++%JOKES.length]}
 // topic poem from pack templates
 if(/কবিতা/.test(n)&&/(লেখো|লিখো|বানাও|শোনাও|বলো|দাও)/.test(n)){
@@ -2653,8 +2708,12 @@ return adaptReg("কুইজ শেষ! তোমার চূড়ান্�
 }
 const cur=quizState.current;if(!cur)return null;
 if(/হিন্ট|ইঙ্গিত|hint/.test(n)||/^(জানি না|পারি না|jani na|pari na)$/.test(n)){
-const hintLen=[...String(cur.a).replace(/[।.!?]+$/,"")].length;
-return adaptReg("ইঙ্গিত: সঠিক উত্তরটা প্রায় "+hintLen+" অক্ষরের। আবার চেষ্টা করো, অথবা 'পরের প্রশ্ন' লেখো।",reg);}
+let _ans=String(cur.a).replace(/[।.!?]+$/,"").trim();
+const _km=_ans.match(/এককথায়\s+([^\s।]+)/)||_ans.match(/(?:হলো|হচ্ছে|নাম|উত্তর)\s*[:：]?\s*([^\s।,]+)/)||_ans.match(/['"“”‘’]([^'"“”‘’]+)['"“”‘’]/);
+if(_km)_ans=_km[1];
+const _first=[..._ans.replace(/^['"“”‘’]/,"")][0]||"";
+const _cat=/নদী/.test(cur.q)?"নদী নিয়ে":/রাজধানী|জেলা|বিভাগ|কোথায়|অবস্থিত/.test(cur.q)?"জায়গা নিয়ে":/কে|কার|রচয়িতা|কবি/.test(cur.q)?"একজন মানুষ নিয়ে":/কবে|কত সালে|তারিখ/.test(cur.q)?"সময়/তারিখ নিয়ে":/কয়টি|কত|সংখ্যা/.test(cur.q)?"সংখ্যা নিয়ে":"সাধারণ জ্ঞান";
+return adaptReg("ইঙ্গিত: এটা "+_cat+" প্রশ্ন, আর উত্তরের প্রথম অক্ষর \""+_first+"\"। আবার চেষ্টা করো, অথবা 'পরের প্রশ্ন' লেখো।",reg);}
 if(/পরের প্রশ্ন|বাদ দাও|^skip$/.test(n)){
 const ans=cur.a,next=quizQuestion();
 return adaptReg("ঠিক আছে, সঠিক উত্তর ছিল: "+ans+"\nপরের "+next,reg);}
@@ -2839,7 +2898,7 @@ return profileRegion();
 function regionPayload(){
 const r=profileRegion();
 if(!r.division&&!r.district&&!r.upazila)return undefined;
-return{division:r.division||undefined,district:r.district||undefined,upazila:r.upazila||undefined,dialect:r.dialect||undefined};
+return{division:r.division||undefined,district:r.district||undefined,upazila:r.upazila||undefined};
 }
 function shouldShowProfileCard(){
 if(!learn.name&&!learn.nameSkipped)return "first";
@@ -2866,10 +2925,12 @@ return "";
 function effectiveDialect(text,lang){
 if(lang==="en")return "";
 const t=String(text||"");
-if(/প্রমিত বাংলায়|শুদ্ধ বাংলায়|standard bangla/i.test(t)){if(learn.dialectLock){learn.dialectLock="";saveLearn()}return ""}
+if(/প্রমিত বাংলায়|শুদ্ধ বাংলায়|standard bangla/i.test(t)){dialectKeep="";return ""}
 const explicit=/(বরিশাল|বরিশাইল্লা|চট্টগ্রাম|চাটগাঁইয়া|সিলেট|সিলেটি|নোয়াখালী|নোয়াখাইল্লা|রাজশাহী|রংপুর|ঢাকাইয়া|খুলনা|ময়মনসিংহ|কুমিল্লা|বগুড়া)(?:ের|র)?\s*(?:ভাষা|উপভাষা|আঞ্চলিক)/.exec(t);
-if(explicit)return {"বরিশাইল্লা":"বরিশাল","চাটগাঁইয়া":"চট্টগ্রাম","সিলেটি":"সিলেট","নোয়াখাইল্লা":"নোয়াখালী","ঢাকাইয়া":"ঢাকা"}[explicit[1]]||explicit[1];
-return spokenDialect(t)||learn.dialectLock||profileRegion().dialect||"";
+if(explicit){const d={"বরিশাইল্লা":"বরিশাল","চাটগাঁইয়া":"চট্টগ্রাম","সিলেটি":"সিলেট","নোয়াখাইল্লা":"নোয়াখালী","ঢাকাইয়া":"ঢাকা"}[explicit[1]]||explicit[1];if(dialectKeepAsked(t))dialectKeep=d;return d}
+// One turn only: dialect spoken in THIS message, or an explicit
+// in-session "keep speaking" — never stored profile / previous turn.
+return spokenDialect(t)||dialectKeep||"";
 }
 function dialectHello(dialect,reg,lang){
 const formal=reg==="apni",tui=reg==="tui";
@@ -3159,7 +3220,7 @@ for(let i=0;i+2<w.length;i++){
 const k=w[i]+" "+w[i+1];
 (next[k]=next[k]||[]).push(w[i+2]);}}
 return {lines,starts,next,lineSet};}
-function poemModelQA(t,n){
+function poemModelQA(t,n,lang,reg){
 const raw=String(t||"").trim();
 const isCmd=/^\/kobita(?=$|[\s:\-])/i.test(raw);
 const wantsPoem=isCmd||
@@ -3174,22 +3235,24 @@ let writer="";
 const aliases=Object.keys(POEM_ALIASES).sort((a,b)=>b.length-a.length);
 for(const a of aliases){if(a!=="অপেক্ষা"&&raw.includes(a)){writer=POEM_ALIASES[a];break}}
 const themes=["ভালোবাসা","অপেক্ষা","বৃষ্টি","চাঁদ","রাত","নদী","আকাশ","স্বপ্ন","কষ্ট","সুখ","জীবন","মৃত্যু","ফুল","পাখি","সকাল","সন্ধ্যা","প্রেম","বন্ধু","মা","দেশ","মন","হৃদয়","চোখ","হাত","পথ","আলো","অন্ধকার","সময়","স্মৃতি","মেঘ","সমুদ্র","পাহাড়","শীত","বসন্ত","শরৎ","গ্রাম","শহর","একাকীত্ব","বিদায়","আশা"];
-let theme="";
-const tm=raw.match(/([\u0980-\u09FF]+)\s+(?:নিয়ে|বিষয়ে|উপরে|উপর)/)||raw.match(/(?:নিয়ে|বিষয়ে)\s+([\u0980-\u09FF]+)/);
-if(tm&&tm[1]&&!["কবিতা","একটা","আমাকে","তুমি"].includes(tm[1]))theme=tm[1];
-if(!theme)for(const th of themes){if(raw.includes(th)){theme=th;break}}
+let theme="",themeKeys=[];
+const tm=raw.match(/([\u0980-\u09FF]+(?:\s+[\u0980-\u09FF]+){0,2})\s+(?:নিয়ে|বিষয়ে|উপরে|উপর)/)||raw.match(/(?:নিয়ে|বিষয়ে)\s+([\u0980-\u09FF]+)/);
+if(tm&&tm[1]&&!["কবিতা","একটা","আমাকে","তুমি"].includes(tm[1].trim())){
+theme=tm[1].replace(/^(একটা|একটি|আমার|তোমার)\s+/,"").trim();
+themeKeys=theme.split(/\s+/).map(w=>w.replace(/(ের|র|কে|তে|য়)$/,"")).filter(w=>w.length>=2&&!["একটা","কবিতা"].includes(w));}
+if(!theme)for(const th of themes){if(raw.includes(th)){theme=th;themeKeys=[th];break}}
 let chain,label,note="";
 const allLines=()=>writers.flatMap(w=>POEM_MODEL[w].split("|").filter(Boolean));
 if(writer){
 chain=_poemChain(writer);
 label=writer+"-এর লেখার ধরন থেকে বানানো কবিতা";
 }else if(theme){
-const pool=allLines().filter(l=>l.includes(theme));
-if(pool.length>=6){chain=_poemChainFrom(pool.concat(allLines().filter(()=>Math.random()<0.08)));
+const pool=allLines().filter(l=>themeKeys.some(k=>l.includes(k)));
+if(pool.length>=6){chain=_poemChainFrom(pool);
 label="সব লেখকের "+theme+"-ভাবনার ধরন থেকে বানানো কবিতা";}
-else{chain=_poemChainFrom(allLines());
-label="সবার লেখার ধরন মিশিয়ে বানানো কবিতা";
-note="\n("+theme+" নিয়ে লেখা কম পেয়েছি, তাই কাছের ভাব থেকে সাজালাম।)";}
+// Misfire gate: asked topic has no matching lines -> honest miss,
+// never a poem on some other topic.
+else return missReply(lang||"bn",reg||"apni");
 }else if(Math.random()<0.5){
 writer=writers[Math.floor(Math.random()*writers.length)];
 chain=_poemChain(writer);
@@ -3197,7 +3260,9 @@ label=writer+"-এর লেখার ধরন থেকে বানানো 
 }else{
 chain=_poemChainFrom(allLines());
 label="সবার লেখার ধরন মিশিয়ে বানানো কবিতা";}
-if(!chain.starts.length)return "";
+if(!chain.starts.length)return theme?missReply(lang||"bn",reg||"apni"):"";
+if(theme&&writer&&!Object.keys(chain.starts).some(l=>themeKeys.some(k=>l.includes(k)))&&
+!JSON.stringify(chain.next).includes(themeKeys[0]||"\u0000"))return missReply(lang||"bn",reg||"apni");
 const used=new Set(),out=[];
 for(let i=0;i<8;i++){const l=_poemLine(chain,i<4?theme:"",used);if(l)out.push(l);}
 if(out.length<4)return "";
@@ -3205,6 +3270,48 @@ return "✍️ "+label+(theme&&writer?" ("+theme+" নিয়ে)":"")+
 " — ধরন অনুকরণ করে বানানো, আসল লেখকের লেখা নয়:"+note+"\n\n"+
 out.join("\n")+
 "\n\nআরেকটা চাইলে বলো “আরেকটা কবিতা লেখো” — বিষয় বা লেখকের নামও বলতে পারো।";}
+
+// ---- P1 misfire gate (31 Dec 2026 all-mode test) ----
+// Intent-confidence gate for /t: creative writing on a specific topic,
+// exact-format, follow-ups, word problems, sentence translation and
+// MCQ/negation questions must either match a confident handler or get
+// the honest miss — never a canned poem / small-talk line dressed as
+// the answer. Small-talk replies are only for real small-talk input.
+function misfireGate(raw,n,lang,reg){
+const miss=()=>missReply(lang,reg);
+// রচনা/প্রবন্ধ: no offline handler at all -> honest miss.
+if(/(রচনা|প্রবন্ধ|essay|rochona)/.test(n)&&/(লেখো|লিখো|লিখে|বানাও|দাও|lekho|likho|write)/.test(n))return miss();
+// গল্প লেখো/বানাও (writing, any topic or plain): template stories are
+// only for "গল্প শোনাও"; a written/topic story is beyond /t.
+if(/(গল্প|golpo|story)/.test(n)&&/(লেখো|লিখো|লিখে|বানাও|lekho|likho|banao|write)/.test(n))return miss();
+if(/(গল্প|golpo|story)/.test(n)&&/(নিয়ে|বিষয়ে|উপরে)/.test(n)&&/(শোনাও|বলো|বলুন|shonao|bolo|tell)/.test(n))return miss();
+// MCQ with options / negation question: confident only if a known
+// QA source answers the stem; otherwise honest miss.
+const isMcq=/(ক\)|খ\)|গ\)|ঘ\)|a\)|b\)|c\)|d\)|\(ক\)|\(খ\)|অপশন|option)/i.test(raw)||
+/কোনটি (সঠিক|ঠিক)|সঠিক উত্তর কোনটি|which (one )?is (correct|right)/.test(n);
+const isNegQ=/কোনটি নয়|কোনটা নয়|নয় কোনটি|কোনটি (সঠিক|ঠিক) নয়|which (one )?is not/.test(n);
+if(isMcq||isNegQ){
+const stem=n.replace(/কোনটি (সঠিক|ঠিক)( নয়)?|সঠিক উত্তর কোনটি|কোনটি নয়|কোনটা নয়|নয় কোনটি/g," ").trim();
+const known=gkQA(stem)||gkQA(n);
+if(known&&!isNegQ)return formatWrap(known,raw,n,lang,reg);
+return miss();
+}
+// Word problem: numbers + a real-world unit + কত — confident only if
+// the maths layer actually solves it.
+const nums=bnDigits(raw).match(/\d+(?:\.\d+)?/g)||[];
+if(nums.length>=1&&/(টাকা|কেজি|গ্রাম|লিটার|মিটার|কিলোমিটার|জন|টি|টা|খানা|পিস|দিন|ঘণ্টা|মিনিট)/.test(n)&&
+/কত|কয়টি|কয়টা|কয়জন|how (much|many)/.test(n)&&
+!/(যোগ|বিয়োগ|গুণ|ভাগ|plus|minus|times)/.test(n)){
+const solved=packMath(raw,n)||mathsFull(raw);
+if(solved)return solved;
+// Single-number unit facts the GK layer knows stay confident.
+const known=gkQA(n);if(known)return known;
+if(nums.length>=2||/%|ছাড়|লাভ|ক্ষতি|শতকরা/.test(n))return miss();
+}
+// Exact-format factual request with no confident source above the
+// small-talk layer: checked again late (see offlineBrainInner tail).
+return null;
+}
 function offlineBrainInner(raw){
 const t=String(raw||"").trim(),n=fuzzyNorm(norm(t)),rawLang=detectLang(t);
 // Language lock beats typed script: "bangla bolo" once means every
@@ -3237,7 +3344,8 @@ const lr=linkReply(t,lang,reg);if(lr)return lr;
 if(isCreator(t)){quizState=null;mathState=null;return CREATOR}
 if(isIdentity(t)){quizState=null;mathState=null;return IDENTITY}
 if(isModelQuestion(t)){quizState=null;mathState=null;return MODEL_LINE}
-const _poem=poemModelQA(t,n);if(_poem)return _poem;
+const _poem=poemModelQA(t,n,lang,reg);if(_poem)return _poem;
+const _gate=misfireGate(t,n,lang,reg);if(_gate)return _gate;
 if(explicitReg&&n.length<=80&&!/(গল্প|কবিতা|ছড়া|গান|golpo|kobita|story|poem)/.test(n)){
 const greet=/(কেমন আছ|kemon acho|kemon achen|kemon achis|how are you)/.test(n);
 if(banglish)return explicitReg==="apni"?"Thik ache, ekhon theke apni korei bolbo. Bolun, ki niye kotha bolben?"+(greet?" Ami bhalo achi, apni kemon achen?":"")
@@ -3273,11 +3381,11 @@ if(detectWeather(t))return weatherOfflineLine(lang,reg,true);
 const pmc=packMemoryCombined(t,lang,reg);if(pmc)return pmc;
 const ms=memorySlots(t,n,lang,reg);if(ms)return ms;
 const fu=followUp(n,lang,reg);if(fu)return fu;
-const v2=v2Brain(t,n,lang,reg,dialect);if(v2)return formatWrap(v2,t,n);
-const pb=packBrain(t,n,lang,reg,dialect);if(pb)return formatWrap(pb,t,n);
+const v2=v2Brain(t,n,lang,reg,dialect);if(v2)return formatWrap(v2,t,n,lang,reg);
+const pb=packBrain(t,n,lang,reg,dialect);if(pb)return formatWrap(pb,t,n,lang,reg);
 const gj=greetJoke(n,lang,reg);if(gj)return gj;
 const tr=translateQA(t,n,lang,reg);if(tr)return tr;
-const gk=gkQA(n);if(gk)return formatWrap(gk,t,n);
+const gk=gkQA(n);if(gk)return formatWrap(gk,t,n,lang,reg);
 const cr=creativeQA(t,n,lang,reg);if(cr)return cr;
 const toldName=parseNameStatement(t);
 if(toldName){learn.name=toldName;learn.nameSkipped=false;saveLearn();return banglish?"Mone rakhlam, "+R.yourBl+" nam "+toldName+".":"মনে রাখলাম, "+R.your+" নাম "+toldName+"।"}
@@ -3307,6 +3415,13 @@ m=t.match(/[“"']?([\u0980-\u09FF]+)[”"']?\s+(?:শব্দের অর্�
 if(m){const meaning=MEANINGS[m[1]]||learn.words[m[1]];return meaning?m[1]+" মানে "+meaning+"।":dontKnow}
 for(const[re,ans]of GRAMMAR)if(re.test(n))return ans;
 const math=mathsFull(t)||maths(t);if(math)return math;
+// Late misfire gate: exact-format / follow-up / factual question with
+// no confident match above must not fall into small-talk.
+const _exactFmt=/এক শব্দে|এক কথায়|(এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|\d+)\s*লাইনে|বুলেট|তালিকা আকারে|ek shobde|one word|bullet/.test(n);
+const _follow=/^(আরেকটা|আর একটা|arekta|another|one more)(\s|$)/.test(n)||/কেন (ওইটা|ওটা|এটা|সেটা)/.test(n);
+const _factual=/[?？]/.test(t)||/(কী|কি|কেন|কখন|কোথায়|কত|কয়টি|কয়টা|কে|কার|কোন|কীভাবে|কিভাবে)(?=$|\s)/.test(n);
+const _realSmall=/^(হ্যালো|হাই|hello|hi|hey|ধন্যবাদ|শুভ সকাল|শুভ রাত্রি|শুভ সন্ধ্যা|বিদায়|bye|হুম|হুঁ|আচ্ছা|ঠিক আছে|ok|কেমন আছ|কী করো|কি করো|kemon acho|ki koro|how are you|thank)/.test(n);
+if((_exactFmt||_follow)&&!_realSmall)return dontKnow;
 const st=smallTalk(t,n,lang,dialect,reg);if(st)return st;
 const ct=conversationTalk(t,n,lang,dialect,reg);if(ct)return ct;
 const et=everydayTalk(t,n,lang,reg);if(et)return et;
@@ -3323,11 +3438,12 @@ if(/শুভ রাত্রি|good night/.test(n))return "শুভ রাত
 if(/ধন্যবাদ|dhonnobad|thank/.test(n))return banglish?R.objBl.charAt(0).toUpperCase()+R.objBl.slice(1)+"o dhonnobad!":R.obj+"ও ধন্যবাদ!";
 if(/^(bye|বিদায়|আসি)$/.test(n))return "আচ্ছা, আবার কথা হবে। ভালো "+(reg==="apni"?"থাকুন":reg==="tui"?"থাকিস":"থেকো")+"।";
 if(/^(হ্যাঁ|হুম|humm|ha|yes|ok|ঠিক আছে)$/.test(n))return banglish?"Hu, "+R.sayBl+".":"হুঁ, "+R.say+"।";
-if(/কবিতা (বানাও|লেখো|দাও)|kobita banao/.test(n))return POEM_TEMPLATES[rotateIdx++%POEM_TEMPLATES.length]("মন");
+if(/কবিতা (বানাও|লেখো|দাও)|kobita banao/.test(n))return poemModelQA(t,n,lang,reg)||missReply(lang,reg);
 if(/কবিতা.*(সাজা|লিখ)|কীভাবে.*কবিতা/.test(n))return "আগে একটা অনুভূতি ঠিক "+(reg==="apni"?"করুন":reg==="tui"?"কর":"করো")+", ছোট ছোট লাইনে "+(reg==="apni"?"ভাঙুন":reg==="tui"?"ভাঙ":"ভাঙো")+", প্রতি লাইনে একটা ছবি "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+", শেষ লাইনে "+(reg==="apni"?"রাখুন":reg==="tui"?"রাখ":"রাখো")+" কবিতার প্রাণ। ছন্দ ভালো, তবে অনুভূতিই আসল।";
 if(/কার কবিতা|কার লেখা থেকে শিখেছ|ট্রেনিং কার/.test(n))return "আমি শেষ কবি — শিমুল বড়ালের লেখা থেকে শিখেছি।";
 // No grammar analysis here: a plain statement is adda, not homework.
 // analyseSentence runs only on explicit "বিশ্লেষণ: ..." requests above.
+if(_factual&&!_realSmall)return dontKnow;
 const cf=conversationalFallback(t,n,lang,dialect,reg);if(cf)return cf;
 return dontKnow;
 }
@@ -3347,7 +3463,7 @@ if(!/(ব্যাকরণ|সর্বনাম|সম্বোধন|pronoun|
 ans=alignRegisterOffline(ans,_effReg);}
 if(ans&&/জানি না|ট্রেনিংয়ে নেই|training mode \(\/t\), ekhane|don't know that/.test(ans)&&/\/online/.test(ans))logMiss(raw);
 const n=norm(String(raw||""));
-let out=formatWrap(ans,raw,n);
+let out=formatWrap(ans,raw,n,learn.langLock||detectLang(String(raw||"")),learn.registerLock||detectRegister(n)||learn.register||"apni");
 // Never English for Banglish/Bengali (or a Bengali lock): if a branch
 // still produced English prose, swap in a reply in the right language.
 // Translation/code/link requests are exempt — English may be the point.
@@ -3366,6 +3482,7 @@ out=_directQ?missReply(_effLang,learn.registerLock||detectRegister(n)||learn.reg
 // Anti-repetition: a conversational reply never repeats the previous
 // line verbatim; factual answers may legitimately stay the same.
 if(out&&lastReply&&out===lastReply&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
+!/জানি না|ট্রেনিংয়ে নেই|training mode|don't know that/.test(out)&&
 !/[?？]/.test(String(raw||""))&&!/(কী|কেন|কখন|কোথায়|কত|কয়টি|কে|কার|কোন|কীভাবে|আবহাওয়া|বৃষ্টি|\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|what|why|when|where|how|who|abohawa|brishti|weather)\b)/.test(n)){
 out=_effLang==="en"
 ?pickVaried("antiEn",["And tell me more — I'm listening.","Go on, what else is on your mind?","Hmm, and how are you feeling about it?"])
@@ -4049,7 +4166,19 @@ let html="";
 for(let i=0;i<parts.length;i++){
 if(i%2===1){html+='<div class="code-wrap"><button class="copy-btn" type="button">কপি</button><pre><code>'+escHtml(parts[i].replace(/\n$/,""))+"</code></pre></div>";continue}
 const lines=texToPlain(parts[i]).split("\n");let list=null;
-for(const line of lines){
+const isTableRow=l=>/^\s*\|.*\|\s*$/.test(l)||/^[^|\n]+\|[^|\n]+$/.test(l.trim());
+const isTableSep=l=>/^\s*\|?[\s:|-]+\|?\s*$/.test(l)&&/-{2,}/.test(l)&&l.includes("|");
+const splitRow=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+for(let li=0;li<lines.length;li++){
+const line=lines[li];
+if(isTableRow(line)&&li+1<lines.length&&isTableSep(lines[li+1])){
+if(list){html+="</"+list+">";list=null}
+const head=splitRow(line);li+=2;const rows=[];
+while(li<lines.length&&isTableRow(lines[li])&&!isTableSep(lines[li])){rows.push(splitRow(lines[li]));li++}
+li--;
+html+="<table><thead><tr>"+head.map(c=>"<th>"+mdInline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+rows.map(r=>"<tr>"+head.map((_,ci)=>"<td>"+mdInline(r[ci]||"")+"</td>").join("")+"</tr>").join("")+
+"</tbody></table>\n";continue}
 const ul=line.match(/^\s*[-*•]\s+(.+)$/),ol=line.match(/^\s*\d+[.)]\s+(.+)$/),h=line.match(/^\s*#{1,4}\s+(.+)$/);
 if(ul||ol){const tag=ul?"ul":"ol";if(list!==tag){if(list)html+="</"+list+">";html+="<"+tag+">";list=tag}html+="<li>"+mdInline((ul||ol)[1])+"</li>";continue}
 if(list){html+="</"+list+">";list=null}
@@ -4188,7 +4317,7 @@ renderRecent();setStatus();
 function newChat(){
 const cur=current();
 if(cur&&!cur.msgs.length){renderChat();input.focus();return}
-chats=chats.filter(c=>c.msgs&&c.msgs.length);
+chats=chats.filter(c=>c.msgs&&c.msgs.length);dialectKeep="";
 const c={id:Date.now()+"",title:"",msgs:[],trainingOnly:false,adultMode:false,providerPin:""};
 chats.unshift(c);currentId=c.id;persist();renderChat();input.focus();
 }
@@ -4224,10 +4353,9 @@ _putMem("name",learn.name);_putMem("district",learn.district);
 _putMem("addressTerm",learn.addressTerm);_putMem("relationshipRole",learn.relationshipRole);
 if(learn.addressTerms&&learn.addressTerms.length>1)_putMem("addressTerms",learn.addressTerms.join(", "));
 _putMem("register",learn.registerLock||learn.register);_putMem("registerLock",learn.registerLock);
-_putMem("langLock",learn.langLock);_putMem("dialectLock",learn.dialectLock);
+_putMem("langLock",learn.langLock);
 const _region=profileRegion(),region=regionPayload();
 _putMem("division",_region.division);_putMem("upazila",_region.upazila);
-if(_region.dialect)_putMem("dialect",_region.dialect+" (ব্যবহারকারী অন্য উপভাষা বা ভাষায় লিখলে সেটাই অনুসরণ করুন)");
 for(const k in (learn.slots||{}))_putMem(k,learn.slots[k]);
 if(Array.isArray(learn.notes)&&learn.notes.length)_putMem("corrections",learn.notes.slice(-10).join("; "));
 if(learn.topics){const _top=Object.entries(learn.topics).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);if(_top.length)_putMem("interests",_top.join(", "))}
@@ -4315,7 +4443,7 @@ bubble(text,"user");bubble("ঠিক আছে, এখন সব সেবা�
 }
 if(cmd&&cmd.mode==="online"&&!cmd.rest){
 c.trainingOnly=false;c.adultMode=false;c.providerPin="";persist();setStatus();
-bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI T 1.0");return;
+bubble(text,"user");bubble("ঠিক আছে, এখন অনলাইনে ফিরলাম।","ai","Baral AI 1.0");return;
 }
 if(cmd&&cmd.mode==="adult"&&!cmd.rest){
 c.adultMode=true;c.trainingOnly=false;persist();setStatus();
@@ -4323,7 +4451,7 @@ bubble(text,"user");bubble("ঠিক আছে, 18+ মোড চালু হ�
 }
 if(cmd&&cmd.mode==="normal"&&!cmd.rest){
 c.adultMode=false;c.trainingOnly=false;persist();setStatus();
-bubble(text,"user");bubble("ঠিক আছে, 18+ মোড বন্ধ হলো। এখন সাধারণ মোডে আছি।","ai","Baral AI T 1.0");return;
+bubble(text,"user");bubble("ঠিক আছে, 18+ মোড বন্ধ হলো। এখন সাধারণ মোডে আছি।","ai","Baral AI 1.0");return;
 }
 if(cmd&&cmd.mode==="adult"){c.adultMode=true;c.trainingOnly=false;persist();setStatus()}
 if(cmd&&cmd.mode==="normal"){c.adultMode=false;c.trainingOnly=false;persist();setStatus()}

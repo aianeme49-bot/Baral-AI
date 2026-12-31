@@ -727,7 +727,7 @@ export function providerChain(env = process.env) {
       label: "OpenCode",
       url: "https://opencode.ai/inference/openai/v1/chat/completions",
       key: env.OPENCODE_API_KEY,
-      model: env.OPENCODE_MODEL || "deepseek-v4.1-flash-free",
+      model: env.OPENCODE_MODEL || "big-pickle",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own

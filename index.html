@@ -2691,9 +2691,10 @@ return "মিস লগে মোট "+log.length+"টি মিস আছে�
 // ---- quiz mode (questions from QA pool; score kept) ----
 let quizState=null,mathState=null;
 function quizPool(){return PACK_QA.filter(([qs,a])=>a.length<=140&&qs[0].length>=8)}
+function quizKeyword(q,a){const s=String(a).replace(/[।.!?]+$/,"").trim();const quoted=s.match(/['"“”‘’]([^'"“”‘’]{2,40})['"“”‘’]/);if(quoted)return quoted[1].trim();const m=s.match(/(?:হলো|হচ্ছে|নাম|উত্তর|এককথায়)\s*[:：]?\s*(.+)$/);let tail=(m?m[1]:s).trim();const words=tail.split(/\s+/).filter(Boolean);const stop=/^(বাংলাদেশের|বাংলাদেশ|জাতীয়|একটি|একটা|হলো|হচ্ছে|নাম|উত্তর|এর|র)$/;const content=words.filter(w=>!stop.test(w));return (content[content.length-1]||words[words.length-1]||s).replace(/[।,]+$/,"");}
 function quizQuestion(){
 const pool=quizPool();const item=pool[quizState.idx%pool.length];quizState.idx++;
-quizState.current={q:item[0][0],a:item[1]};quizState.total++;
+quizState.current={q:item[0][0],a:item[1],answer_keyword:quizKeyword(item[0][0],item[1])};quizState.total++;
 return "প্রশ্ন "+quizState.total+": "+item[0][0].replace(/[?？]$/,"")+"?";
 }
 function quizStart(reg){
@@ -2702,13 +2703,13 @@ const first=quizQuestion();
 return adaptReg("চলো কুইজ শুরু করি! আমি প্রশ্ন করব, তুমি উত্তর দেবে। থামতে চাইলে 'কুইজ শেষ' লেখো।\n"+first,reg);
 }
 function quizAnswer(raw,n,reg){
-if(/কুইজ শেষ|কুইজ বন্ধ|আর খেলব না|quiz (shesh|end|stop|bondho)|^(থামো|বন্ধ করো|exit|stop)$/.test(n)){
+if(/কুইজ শেষ|কুইজ থেকে বের হও|কুইজ বন্ধ|আর খেলব না|quiz (shesh|end|stop|bondho)|^(থামো|বের হও|বন্ধ করো|exit|stop)$/.test(n)){
 const s=quizState;quizState=null;
 return adaptReg("কুইজ শেষ! তোমার চূড়ান্ত স্কোর "+s.score+"/"+Math.max(0,s.total- (s.current?1:0))+"। আবার খেলতে চাইলে 'কুইজ শুরু করো' লেখো।",reg);
 }
 const cur=quizState.current;if(!cur)return null;
 if(/হিন্ট|ইঙ্গিত|hint/.test(n)||/^(জানি না|পারি না|jani na|pari na)$/.test(n)){
-let _ans=String(cur.a).replace(/[।.!?]+$/,"").trim();
+let _ans=String(cur.answer_keyword||quizKeyword(cur.q,cur.a)).trim();
 const _km=_ans.match(/এককথায়\s+([^\s।]+)/)||_ans.match(/(?:হলো|হচ্ছে|নাম|উত্তর)\s*[:：]?\s*([^\s।,]+)/)||_ans.match(/['"“”‘’]([^'"“”‘’]+)['"“”‘’]/);
 if(_km)_ans=_km[1];
 const _first=[..._ans.replace(/^['"“”‘’]/,"")][0]||"";
@@ -2728,7 +2729,7 @@ const userNums=bnDigits(raw).match(/\d+/g)||[];
 let correct=false;
 if(!/জানি না|পারি না|jani na|pari na/.test(n)){
 if(nums.length&&userNums.some(x=>nums.includes(x)))correct=true;
-else if(keys.some(w=>n.includes(w)))correct=true;
+else if((cur.answer_keyword&&n.includes(norm(cur.answer_keyword)))||keys.some(w=>n.includes(w)))correct=true;
 }
 if(correct)quizState.score++;
 const head=correct?"সঠিক উত্তর!":"হলো না। সঠিক উত্তর: "+cur.a;

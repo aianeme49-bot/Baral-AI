@@ -647,6 +647,7 @@ export function providerChain(env = process.env) {
       model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     },
     {
+      // Activate Ge2 env
       // Second Gemini key (family member's own account, with consent).
       name: "gemini2",
       label: "Gemini",

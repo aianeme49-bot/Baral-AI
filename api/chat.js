@@ -725,7 +725,7 @@ export function providerChain(env = process.env) {
       // the free model rotates out.
       name: "opencode",
       label: "OpenCode",
-      url: "https://opencode.ai/zen/v1/chat/completions",
+      url: "https://opencode.ai/inference/openai/v1/chat/completions",
       key: env.OPENCODE_API_KEY,
       model: env.OPENCODE_MODEL || "deepseek-v4.1-flash-free",
     },

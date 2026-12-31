@@ -521,8 +521,14 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba" };
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", ki: "kilo" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", kilo: "Ki" };
+// A provider counts as configured with a URL and either a key or an
+// explicitly keyless free lane (Kilo). Every configured check goes
+// through this so a keyless provider is never skipped as "no-key".
+export function providerConfigured(p) {
+  return Boolean(p && p.url && (p.key || p.keyless));
+}
 export function normalizeProviderPin(raw) {
   const v = String(raw || "").trim().toLowerCase();
   if (!v) return "";
@@ -632,6 +638,23 @@ export function providerChain(env = process.env) {
       model: hfModel,
     });
   }
+  // Kilo free gateway (code "Ki") — LAST fallback only, owner order
+  // 2026-12-30 after a live test: keyless, cost 0, Bangla + exact
+  // identity line OK, Sylheti answered in standard Bangla, and the
+  // kilo-auto/free router was unreliable (empty reply, then 75-90s
+  // timeouts), so one direct free model is called instead. Free
+  // limit is per server IP (shared by all visitors) and free
+  // prompts may be logged / used for training upstream — that is
+  // why it sits after every keyed provider, never as primary.
+  // KILO_API_KEY / KILO_MODEL in Vercel can override without code.
+  chain.push({
+    name: "kilo",
+    label: "Kilo",
+    url: "https://api.kilo.ai/api/gateway/chat/completions",
+    key: env.KILO_API_KEY || "",
+    keyless: true,
+    model: env.KILO_MODEL || "upstage/solar-mini-4-5-free",
+  });
   return chain;
 }
 
@@ -686,7 +709,7 @@ function applyCooldown(chain, pin, attempts) {
   for (const p of chain) {
     if (!avail.includes(p)) {
       attempts.push({ provider: p.name, status: "cooldown-skip" });
-      if (p.key && p.url) skippedConfigured++;
+      if (providerConfigured(p)) skippedConfigured++;
     }
   }
   return { chain: avail, skippedConfigured };
@@ -1071,7 +1094,7 @@ function continuationTemperature(temperature) {
 // every transform. Returns {text, changes:[category,...]} —
 // categories only, never reply content, so it is safe to log.
 const PROVIDER_NAME =
-  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
 const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
 const INTERNAL_MODEL_ID =
   /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;
@@ -1592,10 +1615,9 @@ async function callProvider(provider, messages, fetchImpl, systemPrompt = SYSTEM
 const STREAM_TIMEOUT_MS = PROVIDER_TIMEOUT_MS * 2 + 10000; // idle gap between tokens
 
 function providerHeaders(provider) {
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${provider.key}`,
-  };
+  const headers = { "Content-Type": "application/json" };
+  // Keyless free lanes (Kilo) must not send "Bearer undefined".
+  if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
   if (provider.name === "openrouter") {
     headers["HTTP-Referer"] = process.env.SITE_URL?.trim() || "https://baral-ai-pink.vercel.app";
     headers["X-Title"] = "Baral AI";
@@ -1741,7 +1763,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   let pinFailureKind = "limit";
   const attempts = [];
   let chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
-  if (pin && (!chain.length || !chain[0].key || !chain[0].url)) {
+  if (pin && (!chain.length || !providerConfigured(chain[0]))) {
     return { reply: null, provider: null, model: null, code: "", attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
   }
   const cooldown = applyCooldown(chain, pin, attempts);
@@ -1754,7 +1776,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   }));
   for (const provider of chain) {
     if (signal?.aborted) break;
-    if (!provider.key || !provider.url) {
+    if (!providerConfigured(provider)) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
     }
@@ -1898,7 +1920,7 @@ function orderForQuestion(chain, messages) {
     pref = ["gemini", "gemma", "groq", "sambanova", "mistral", "cohere", "cloudflare", "openrouter"];
   const ordered = pref.map(by).filter(Boolean);
   // Providers not named in a preference list (the optional Ba/HF
-  // model) go last, in chain order — existing order is preserved
+  // model, then keyless Ki) go last, in chain order — existing order is preserved
   // exactly, and the optional provider is still reached as a
   // fallback (or directly via its /ba pin).
   for (const p of chain) if (!ordered.includes(p)) ordered.push(p);
@@ -1916,7 +1938,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
   let pinFailureKind = "limit";
   const attempts = [];
   let chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
-  if (pin && (!chain.length || !chain[0].key || !chain[0].url)) {
+  if (pin && (!chain.length || !providerConfigured(chain[0]))) {
     return { reply: null, provider: null, model: null, code: "", attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
   }
   const cooldown = applyCooldown(chain, pin, attempts);
@@ -1928,7 +1950,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
   }));
   for (const provider of chain) {
     if (signal?.aborted) break;
-    if (!provider.key || !provider.url) {
+    if (!providerConfigured(provider)) {
       attempts.push({ provider: provider.name, status: "no-key" });
       continue;
     }
@@ -2093,7 +2115,7 @@ export default async function handler(req, res) {
       version: "1.0",
       providers: chain.map((p) => ({
         code: CODE_BY_PROVIDER[p.name] || "",
-        configured: Boolean(p.key && p.url),
+        configured: providerConfigured(p),
       })),
     });
   }
@@ -2206,7 +2228,7 @@ async function handlePost(req, res) {
         attempts: publicAttempts(result.attempts),
       });
     }
-    const anyKey = providerChain().some((p) => p.key && p.url);
+    const anyKey = providerChain().some((p) => providerConfigured(p));
     return sendJson(res, anyKey ? 502 : 503, {
       error: anyKey
         ? "দুঃখিত, এখন সবগুলো সেবাই ব্যস্ত বা সীমায় পৌঁছে গেছে। একটু পরে আবার চেষ্টা করো।"

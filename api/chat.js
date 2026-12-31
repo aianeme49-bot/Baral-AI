@@ -1,4 +1,3 @@
-// Activate Va env
 // Baral AI — backend router (Vercel serverless function)
 // UI -> POST /api/chat -> Router/Policy -> provider chain (smart order,
 // fallback, trim-retry, auto-continue). Provider/model names are NEVER
@@ -749,7 +748,7 @@ export function providerChain(env = process.env) {
       label: "Vaaya",
       url: "https://vaaya.ai/api/llm/v1/chat/completions",
       key: env.VAAYA_API_KEY,
-      model: env.VAAYA_MODEL || "vaaya/free",
+      model: env.VAAYA_MODEL || "openai/gpt-oss-120b:free",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own

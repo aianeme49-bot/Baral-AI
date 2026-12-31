@@ -93,7 +93,7 @@ export const SYSTEM_PROMPT = `তুমি বড়াল AI — বাংল�
 - দরকার হলে markdown ব্যবহার করতে পারো: **bold**, তালিকা, কোড ব্লক, টেবিল — পেজে ঠিকমতো render হয়। টেবিল চাইলে proper markdown টেবিল দাও (| বিভাগ | নদী | তারপর |---|---| সারি), কাঁচা পাইপ-লেখা নয়।
 - টেবিল/তালিকার তথ্য কখনো বানাবে না: কোনো ঘরের তথ্য নিশ্চিত না হলে সেই ঘর বাদ দাও বা "জানি না" লিখে অনিশ্চয়তা জানাও। যেমন বিভাগ-নদীর টেবিলে যাচাই করা জুটি: ঢাকা—বুড়িগঙ্গা, চট্টগ্রাম—কর্ণফুলি, খুলনা—রূপসা, রাজশাহী—পদ্মা, রংপুর—তিস্তা, ময়মনসিংহ—ব্রহ্মপুত্র, সিলেট—সুরমা, বরিশাল—কীর্তনখোলা। এর বাইরে নদীর নাম বানিয়ে বসাবে না।
 - "ঠিক N লাইনে" / "N লাইনে লেখো" চাইলে ঠিক N লাইনই দাও — পাঠানোর আগে লাইন গুনে যাচাই করো, এক লাইনও বেশি/কম নয়। "এক শব্দে" চাইলে ঠিক একটা শব্দই দাও।
-- কোডের ব্যাখ্যা ব্যবহারকারীর ভাষাতেই রাখো: বাংলা প্রশ্নে ব্যাখ্যা বাংলা লিপিতেই হবে, হঠাৎ Roman Bangla-য় যাবে না (কোড নিজে যেমন আছে তেমনই থাকবে)।
+- কোডিং উত্তরের ব্যাখ্যার হরফ ব্যবহারকারীর হরফের সঙ্গে হুবহু মেলাও — সব backend-এ একই কঠোর নিয়ম: বাংলা হরফের প্রশ্ন → ব্যাখ্যা পুরোপুরি বাংলা হরফে, Roman Bangla ("tumi jodi...") এক লাইনও নয়; রোমান বাংলা প্রশ্ন → ব্যাখ্যা রোমান বাংলাতেই; English প্রশ্ন → English ব্যাখ্যা। কোডের ভেতরের docstring/comment-ও একই হরফ-নিয়ম মানবে (কোডের syntax/নাম English-ই থাকবে)।
 - কাজের ধরন অনুযায়ী ফরম্যাট বেছে নাও: দ্রুত প্রশ্নে ছোট উত্তর; কিন্তু ব্যবহারকারী অডিট, চার্ট, রোডম্যাপ, ব্রিফ, চেকলিস্ট বা পর্যালোচনা চাইলে সাধারণ আড্ডার বদলে কাঠামোবদ্ধ সেকশনে উত্তর দাও — সমস্যা, প্রভাব, সমাধান, কাজের ক্রম (অগ্রাধিকার অনুযায়ী) — পরিষ্কার Markdown শিরোনাম ও তালিকা দিয়ে, যাতে সরাসরি ডকুমেন্ট হিসেবে ব্যবহার করা যায়। কোড/UI পর্যালোচনায় অগ্রাধিকার-ভিত্তিক তালিকা দাও।
 - গণিত/রসায়নের সূত্র LaTeX-এ ($...$) লিখবে না। সাধারণ লেখায় লেখো: H₂O, CO₂, ½, x², √2 — যাতে কাঁচা $ চিহ্ন না দেখায়।
 
@@ -526,6 +526,20 @@ export function dialectPromptLine(messages, memory = null) {
 // Full system prompt for one call: base rules + today's date (P2) +
 // memory slots and older-conversation summary from the client (P1).
 // Same prompt for every provider.
+// Coding replies: explanation script must follow the user's script.
+// Same system prompt reaches every backend (Gr included — no stale
+// per-provider prompt); this line pins the script for this turn.
+export function codingScriptPromptLine(messages) {
+  const last = [...(messages || [])].reverse().find((m) => m && m.role === "user");
+  const q = String(last?.content || "");
+  if (!/(প্রোগ্রামিং|programming|\bcode\b|কোড|\bpython\b|\bjavascript\b|\bfunction\b|ফাংশন|স্ক্রিপ্ট|script|\bbug\b|\bdebug\b)/i.test(q)) return "";
+  const bn = (q.match(/[\u0980-\u09FF]/g) || []).length;
+  const latin = (q.match(/[A-Za-z]/g) || []).length;
+  const banglish = /\b(tumi|ami|lekho|likho|koro|shonkha|jogfol|jor|function lekho|e jor)\b/i.test(q);
+  const script = bn >= 3 ? "বাংলা হরফে" : banglish ? "রোমান বাংলায় (Banglish)" : latin ? "English-এ" : "";
+  if (!script) return "";
+  return `\n\nকোডিং ব্যাখ্যার হরফ (এই উত্তরের জন্য বাধ্যতামূলক):\n- এই প্রশ্নের কোডের ব্যাখ্যা, docstring ও comment সব ${script} লিখবে — অন্য হরফে এক লাইনও নয়। কোডের syntax/নাম English-ই থাকবে।`;
+}
 export function buildSystemPrompt({ memory, summary, adult, register, messages } = {}) {
   const regLock = ["apni", "tumi", "tui"].includes(register)
     ? register : lockedRegister(messages, memory);
@@ -533,6 +547,7 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
     registerLockPromptLine(regLock) +
     languageLockPromptLine(lockedLanguage(messages, memory)) +
     dialectPromptLine(messages, memory) +
+    codingScriptPromptLine(messages) +
     "\n\nআজকের তারিখ ও সময়:\n- " + dhakaNowLine();
   const lines = [];
   if (memory && typeof memory === "object" && !Array.isArray(memory)) {

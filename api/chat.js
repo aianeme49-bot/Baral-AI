@@ -601,8 +601,8 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", va: "vaaya", fw: "fireworks", sf: "siliconflow", ki: "kilo", ov: "ovh", po: "pollinations" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", vaaya: "Va", fireworks: "Fw", siliconflow: "Sf", kilo: "Ki", ovh: "Ov", pollinations: "Po" };
+export const PIN_CODES = { ge: "gemini", ge2: "gemini2", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", va: "vaaya", fw: "fireworks", sf: "siliconflow", ki: "kilo", ov: "ovh", po: "pollinations" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemini2: "Ge2", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", vaaya: "Va", fireworks: "Fw", siliconflow: "Sf", kilo: "Ki", ovh: "Ov", pollinations: "Po" };
 // A provider counts as configured with a URL and either a key or an
 // explicitly keyless free lane (Kilo). Every configured check goes
 // through this so a keyless provider is never skipped as "no-key".
@@ -644,6 +644,14 @@ export function providerChain(env = process.env) {
       label: "Gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: env.GEMINI_API_KEY,
+      model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    },
+    {
+      // Second Gemini key (family member's own account, with consent).
+      name: "gemini2",
+      label: "Gemini",
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      key: env.GEMINI_API_KEY_2,
       model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     },
     {
@@ -2128,18 +2136,18 @@ function orderForQuestion(chain, messages) {
   // ভাগ্য (fate) is not ভাগ (division), গুণী is not গুণ, and a memory
   // "কোড" question is not a programming question.
   if (/(প্রোগ্রামিং|programming|\bcode\b|কোড\s*(লিখ|ঠিক|দাও|বানাও|চালাও)|\bpython\b|\bjavascript\b|\bbug\b|\bfunction\b|\bhtml\b|\bcss\b)/.test(q))
-    pref = ["mistral", "groq", "gemini", "sambanova", "cohere", "cloudflare", "gemma", "openrouter"];
+    pref = ["mistral", "groq", "gemini", "gemini2", "sambanova", "cohere", "cloudflare", "gemma", "openrouter"];
   else if (/(গণিত|\bmath\b|হিসাব|যোগফল|ভাগফল|গুণফল|বিয়োগ|সমীকরণ|\balgebra\b|\bgeometry\b)/.test(q) ||
            /(?<![\p{L}\p{M}])(যোগ|ভাগ|গুণ)(?![\p{L}\p{M}])/u.test(q))
-    pref = ["groq", "gemini", "sambanova", "mistral", "cohere", "cloudflare", "gemma", "openrouter"];
+    pref = ["groq", "gemini", "gemini2", "sambanova", "mistral", "cohere", "cloudflare", "gemma", "openrouter"];
   else if (/(কবিতা|গল্প|\bpoem\b|\bstory\b|লেখো|রচনা|চিঠি)/.test(q))
-    pref = ["gemini", "cohere", "mistral", "sambanova", "groq", "cloudflare", "gemma", "openrouter"];
+    pref = ["gemini", "gemini2", "cohere", "mistral", "sambanova", "groq", "cloudflare", "gemma", "openrouter"];
   else if (/(\benglish\b|\btranslate\b|অনুবাদ|\bgrammar\b)/.test(q))
-    pref = ["mistral", "gemini", "cohere", "groq", "sambanova", "cloudflare", "gemma", "openrouter"];
+    pref = ["mistral", "gemini", "gemini2", "cohere", "groq", "sambanova", "cloudflare", "gemma", "openrouter"];
   else if (q.length > 600)
-    pref = ["gemini", "sambanova", "cohere", "mistral", "groq", "cloudflare", "gemma", "openrouter"];
+    pref = ["gemini", "gemini2", "sambanova", "cohere", "mistral", "groq", "cloudflare", "gemma", "openrouter"];
   else
-    pref = ["gemini", "gemma", "groq", "sambanova", "mistral", "cohere", "cloudflare", "openrouter"];
+    pref = ["gemini", "gemini2", "gemma", "groq", "sambanova", "mistral", "cohere", "cloudflare", "openrouter"];
   const ordered = pref.map(by).filter(Boolean);
   // Providers not named in a preference list (the optional Ba/HF
   // model, then keyless Ki) go last, in chain order — existing order is preserved

@@ -4030,7 +4030,7 @@ weatherChoice:(()=>{try{const wc=m.weatherChoice;if(!wc||typeof wc!=="object")re
 ts:Number(m.ts)||0}));
 return{id:String(c.id||Date.now()+Math.random()).slice(0,80),title:typeof c.title==="string"?c.title.slice(0,60):"",msgs,
 trainingOnly:!!c.trainingOnly,adultMode:!!c.adultMode,
-providerPin:["ge","gm","gr","sa","mi","co","cf","or","ba","za","io","oc","cl","va","ki","ov","po"].includes(c.providerPin)?c.providerPin:""};
+providerPin:["ge","gm","gr","sa","mi","co","cf","or","ba","za","io","oc","cl","va","fw","sf","ki","ov","po"].includes(c.providerPin)?c.providerPin:""};
 }
 function sanitizeChats(arr){
 if(!Array.isArray(arr))return[];

@@ -710,13 +710,13 @@ export function providerChain(env = process.env) {
     },
     {
       // io.net IO Intelligence (code "Io") — owner order 2026-12-31.
-      // Console showed $0.00 credit balance at signup, so this may
-      // fall through until free credits appear; IO_MODEL overrides.
+      // Only Tier-1 models run on the free Standard plan (verified
+      // 2026-12-31: gemma-4-31b-it + nemotron variants); IO_MODEL overrides.
       name: "ionet",
       label: "io.net",
       url: "https://api.intelligence.io.solutions/api/v1/chat/completions",
       key: env.IO_API_KEY,
-      model: env.IO_MODEL || "DeepSeek-V4-Flash",
+      model: env.IO_MODEL || "google/gemma-4-31b-it",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own

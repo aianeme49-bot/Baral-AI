@@ -601,8 +601,8 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", va: "vaaya", ki: "kilo", ov: "ovh", po: "pollinations" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", vaaya: "Va", kilo: "Ki", ovh: "Ov", pollinations: "Po" };
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", va: "vaaya", fw: "fireworks", sf: "siliconflow", ki: "kilo", ov: "ovh", po: "pollinations" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", vaaya: "Va", fireworks: "Fw", siliconflow: "Sf", kilo: "Ki", ovh: "Ov", pollinations: "Po" };
 // A provider counts as configured with a URL and either a key or an
 // explicitly keyless free lane (Kilo). Every configured check goes
 // through this so a keyless provider is never skipped as "no-key".
@@ -749,6 +749,24 @@ export function providerChain(env = process.env) {
       url: "https://vaaya.ai/api/llm/v1/chat/completions",
       key: env.VAAYA_API_KEY,
       model: env.VAAYA_MODEL || "openai/gpt-oss-120b:free",
+    },
+    {
+      // Fireworks (code "Fw") — $1 starter credit, no card;
+      // account suspends when credit ends. FIREWORKS_MODEL overrides.
+      name: "fireworks",
+      label: "Fireworks",
+      url: "https://api.fireworks.ai/inference/v1/chat/completions",
+      key: env.FIREWORKS_API_KEY,
+      model: env.FIREWORKS_MODEL || "accounts/fireworks/models/glm-5p3-flash",
+    },
+    {
+      // SiliconFlow (code "Sf") — $1 starter credit.
+      // SILICONFLOW_MODEL overrides.
+      name: "siliconflow",
+      label: "SiliconFlow",
+      url: "https://api.siliconflow.com/v1/chat/completions",
+      key: env.SILICONFLOW_API_KEY,
+      model: env.SILICONFLOW_MODEL || "deepseek-ai/DeepSeek-V4.1-Flash-1214",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own
@@ -1245,7 +1263,7 @@ function continuationTemperature(temperature) {
 // every transform. Returns {text, changes:[category,...]} —
 // categories only, never reply content, so it is safe to log.
 const PROVIDER_NAME =
-  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|OpenCode|Zen|CLōD|Clod|Trinity Mini|OVHcloud|Pollinations|Vaaya|MiMo|Nemotron|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|OpenCode|Zen|CLōD|Clod|Trinity Mini|OVHcloud|Pollinations|Vaaya|Fireworks|SiliconFlow|MiMo|Nemotron|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
 const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
 const INTERNAL_MODEL_ID =
   /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;

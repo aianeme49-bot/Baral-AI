@@ -601,8 +601,8 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", ki: "kilo" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", kilo: "Ki" };
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", cl: "clod", ki: "kilo", ov: "ovh", po: "pollinations" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", clod: "Cl", kilo: "Ki", ovh: "Ov", pollinations: "Po" };
 // A provider counts as configured with a URL and either a key or an
 // explicitly keyless free lane (Kilo). Every configured check goes
 // through this so a keyless provider is never skipped as "no-key".
@@ -778,6 +778,23 @@ export function providerChain(env = process.env) {
     key: env.KILO_API_KEY || "",
     keyless: true,
     model: env.KILO_MODEL || "upstage/solar-mini-4-5-free",
+  });
+  // Emergency keyless lanes (owner order 2026-12-31), after Ki:
+  // OVHcloud anonymous (2 req/min/IP/model, often rate-limited on
+  // shared server IP) and Pollinations Classic anonymous (~30/day/IP).
+  // Pollinations terms ban explicit generation via API, so it is
+  // filtered out whenever adult mode is on (see route functions).
+  chain.push({
+    name: "ovh", label: "OVHcloud",
+    url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    key: env.OVH_API_KEY || "", keyless: true,
+    model: env.OVH_MODEL || "gpt-oss-120b",
+  });
+  chain.push({
+    name: "pollinations", label: "Pollinations",
+    url: "https://text.pollinations.ai/openai",
+    key: env.POLLINATIONS_API_KEY || "", keyless: true,
+    model: env.POLLINATIONS_MODEL || "openai-fast",
   });
   return chain;
 }
@@ -1218,7 +1235,7 @@ function continuationTemperature(temperature) {
 // every transform. Returns {text, changes:[category,...]} —
 // categories only, never reply content, so it is safe to log.
 const PROVIDER_NAME =
-  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|OpenCode|Zen|CLōD|Clod|Trinity Mini|MiMo|Nemotron|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|OpenCode|Zen|CLōD|Clod|Trinity Mini|OVHcloud|Pollinations|MiMo|Nemotron|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
 const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
 const INTERNAL_MODEL_ID =
   /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;
@@ -1939,6 +1956,7 @@ export async function routeChatStream(messages, { env = process.env, fetchImpl =
   let pinFailureKind = "limit";
   const attempts = [];
   let chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
+  if (adult) chain = chain.filter((p) => p.name !== "pollinations");
   if (pin && (!chain.length || !providerConfigured(chain[0]))) {
     return { reply: null, provider: null, model: null, code: "", attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
   }
@@ -2114,6 +2132,7 @@ export async function routeChat(messages, { env = process.env, fetchImpl = fetch
   let pinFailureKind = "limit";
   const attempts = [];
   let chain = pin ? pinnedChain(env, pin) : orderForQuestion(providerChain(env), messages);
+  if (adult) chain = chain.filter((p) => p.name !== "pollinations");
   if (pin && (!chain.length || !providerConfigured(chain[0]))) {
     return { reply: null, provider: null, model: null, code: "", attempts: [{ provider: PIN_CODES[pin], status: "no-key" }], pinned: pin, pinError: "unconfigured" };
   }

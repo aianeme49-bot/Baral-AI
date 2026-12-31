@@ -2415,6 +2415,12 @@ const lm=n.match(/(এক|দুই|তিন|চার|পাঁচ|ছয়|�
 if(lm){
 const map={"এক":1,"দুই":2,"তিন":3,"চার":4,"পাঁচ":5,"ছয়":6,"সাত":7,"আট":8,"নয়":9,"দশ":10};
 const k=map[lm[1]]||parseInt(lm[1]||lm[2],10)||3;
+// Poem pack/bachcha reply: header + footer are not poem lines and the
+// footer stays last, separate — count/trim only the poem body.
+if(/^✍️/.test(answer)&&answer.includes("\n\n")){
+ const seg=answer.split("\n\n");
+ if(seg.length>=3){const body=seg.slice(1,-1).join("\n").split("\n").filter(Boolean);
+  return seg[0]+"\n\n"+body.slice(0,k).join("\n")+"\n\n"+seg[seg.length-1];}}
 let parts=answer.split(/\n+/).map(s=>s.trim()).filter(Boolean);
 if(parts.length<k)parts=answer.split(/।\s*/).map(s=>s.trim()).filter(Boolean);
 if(parts.length<k){const w=answer.replace(/[।.!?]/g," ").split(/\s+/).filter(Boolean);
@@ -3221,8 +3227,84 @@ for(let i=0;i+2<w.length;i++){
 const k=w[i]+" "+w[i+1];
 (next[k]=next[k]||[]).push(w[i+2]);}}
 return {lines,starts,next,lineSet};}
+// ---- Poem pack v4 (31 Dec 2026): 18 topics, 39 complete original
+// poems (4/8 lines), 5 chhora. Topic poem requests in /t use these
+// complete poems; named-writer requests still use the bachcha model
+// above; unknown topic = honest miss, never another topic's poem.
+const POEM_PACK_V4={"topics":[{"t":"বন্ধুত্ব","a":["বন্ধুত্ব","বন্ধু","বন্ধুত্বের","bondhutto","bondhu","সাথি"],"ex":[],"p":[["বন্ধু মানে পাশে থাকা সুখে আর দুখে,","হাসি ভাগ করে নেওয়া প্রতিটি মুখে।","ঝড় এলে হাত ধরে রাখে যে জন,","সেই তো বন্ধু, সেই আপনজন।","দূরে গেলেও মনে থাকে তার টান,","বন্ধুত্বে নেই কোনো হিসাবের গান।","জীবন পথে চলি দুজনে মিলে,","বন্ধুর হাসিতে মন ওঠে দুলে।"],["বন্ধু তুমি আলোর মতো অন্ধকার রাতে,","হাত বাড়িয়ে দাও তুমি বিপদের সাথে।","কথা না বললেও বোঝো মনের ভাষা,","বন্ধুত্ব মানেই নির্ভরতার আশা।"],["স্কুলের মাঠে শুরু হয়েছিল চেনা,","একসাথে খেলা, একসাথে কেনা।","বছর গড়ায়, বদলায় দিন,","বন্ধুত্ব থাকে চির অমলিন।","সুখের খবরে আগে তাকে বলি,","দুখের দিনে তার কাছেই চলি।","এমন বন্ধু পাওয়া ভাগ্যের দান,","রাখব তাকে বুকে, দেব সম্মান।"]]},{"t":"ঈদ","a":["ঈদ","ঈদের","eid","eid mubarak"],"ex":[],"p":[["রোজার শেষে উঠল আকাশে ঈদের চাঁদ,","খুশির জোয়ারে ভাসল সবার প্রাণ।","সকালে উঠে নতুন জামা পরে,","ঈদগাহে যাই সারি বেঁধে ধরে।","নামাজ শেষে কোলাকুলি সবার সাথে,","ভালোবাসা ছড়াই হাতে হাতে।","সেমাই-মিষ্টি ঘরে ঘরে বিলাই,","ঈদের খুশি সবার মাঝে ছড়াই।"],["ঈদ এসেছে খুশি নিয়ে দ্বারে,","হাসি ফুটেছে শিশুর মুখে তারে।","গরিব-ধনী এক কাতারে দাঁড়ায়,","ঈদের দিনে ভেদাভেদ হারায়।"],["চাঁদ দেখে কাল হেসেছিল মন,","আজ ঈদের সকাল, রোদ ঝলমল ক্ষণ।","মায়ের হাতে সেমাইয়ের বাটি,","বাবার পকেটে সালামির খাঁটি।","বন্ধুদের সাথে ঘুরি সারাদিন,","ঈদের আনন্দ বাজে রিনরিন।","সবার জন্য দোয়া করি প্রাণে,","ঈদ মোবারক বলি গানে গানে।"]]},{"t":"মা","a":["মা","মায়ের","ma","মাকে"],"ex":[],"p":[["মা মানে ভোরের আলো, মা মানে ঘর,","মায়ের আঁচলে লুকায় সব ডর।","জ্বর এলে মা জাগে সারারাত ধরে,","কপালে হাত রাখে মমতা ভরে।","নিজে না খেয়ে খাওয়ায় আমায়,","মায়ের ঋণ শোধ হবে কি হায়।","পৃথিবীর সব সুখ একদিকে রাখি,","মায়ের হাসিটাই সবচেয়ে দামি।"],["মায়ের কোলে মাথা রাখলে ঘুম আসে চোখে,","সব কষ্ট ভুলে যাই মায়েরই মুখে।","মা ডাক শুনলে মন হয় শান্ত,","মা ছাড়া জীবন বড়ই ক্লান্ত।"],["ছোটবেলায় মা শেখাত হাঁটতে ধরে হাত,","ভুল করলে বকত, তবু দিত ভাত।","বড় হয়ে আজ বুঝি তার মানে,","মায়ের দোয়া থাকে প্রতি ক্ষণে।","দূরে থাকলেও ফোনে শুনি স্বর,","'খেয়েছিস বাবা?' — সেই চেনা ঘর।","মা তুমি থাকো সুস্থ সারাজীবন,","তোমার পায়ে আমার সব নিবেদন।"]]},{"t":"বর্ষার নদী","a":["বর্ষার নদী","বর্ষার নদীর","borshar nodi","বর্ষা"],"ex":[],"p":[["বর্ষা এলে নদী ফুলে ওঠে জলে,","ঢেউয়ের তালে নৌকা দোলে দোলে।","মেঘের গর্জন, বৃষ্টির ধারা,","নদীর বুকে জলের ফোয়ারা।","মাঝি গায় গান ভাটিয়ালি সুরে,","পাল তুলে যায় দূর থেকে দূরে।","বর্ষার নদী প্রাণেরই টান,","জলে জলে ভরে ওঠে গান।"],["বর্ষার নদী ছুটে চলে বেগে,","দুই পাড় ভাসে বৃষ্টির মেঘে।","কচুরিপানা ভেসে যায় স্রোতে,","মাছের ঝাঁক খেলে জলের পথে।"]]},{"t":"নদী","a":["নদী","নদীর","nodi"],"ex":[],"p":[["নদী বয়ে যায় নিজেরই ছন্দে,","ঢেউ ওঠে নামে আনন্দে আনন্দে।","তীরে বসে দেখি জলের খেলা,","সূর্য ডোবে, নামে সন্ধ্যাবেলা।","নৌকা ভাসে দূর গাঁয়ের পানে,","মাঝির গান ভেসে আসে কানে।","নদী শেখায় চলতে হয় ধীরে,","থামলেই জীবন হারায় ভিড়ে।"],["ছোট্ট নদী গ্রামের পাশে বয়,","তার জলে আকাশের ছবি রয়।","ছেলেরা সাঁতার কাটে দুপুরে,","নদীর হাওয়া বয় মন জুড়ে।"]]},{"t":"বৃষ্টি","a":["বৃষ্টি","বৃষ্টির","brishti","bristi"],"ex":[],"p":[["টাপুর টুপুর বৃষ্টি পড়ে ছাদে,","মনটা আমার নাচে আহ্লাদে।","জানালা দিয়ে দেখি জলের ধারা,","ভিজে গেছে পথ, ভিজেছে পাড়া।","কদম ফুলের গন্ধ ভেসে আসে,","বৃষ্টির দিনে মন ভালোবাসে।","চায়ের কাপে ধোঁয়া ওঠে ধীরে,","বৃষ্টি মানেই স্মৃতি ফিরে ফিরে।"],["বৃষ্টি নামল ঝমঝমিয়ে,","মাটির গন্ধ উঠল ছড়িয়ে।","ছাতা হাতে ছুটল সবাই,","বৃষ্টি ভেজা দিনের বড়াই।"]]},{"t":"প্রেম","a":["প্রেম","ভালোবাসা","prem","bhalobasa","valobasa"],"ex":[],"p":[["তোমার চোখে দেখেছি আকাশ,","তোমার হাসিতে ফুলের সুবাস।","প্রেম মানে শুধু পাশে থাকা,","নীরবতাতেও কথা রাখা।","হাত ধরে চলি জীবনের পথে,","সুখ-দুখ ভাগ করি একসাথে।","তুমি আছ বলেই দিনটা রঙিন,","ভালোবাসা থাকুক চিরদিন।"],["প্রেম এলে মনে বাজে বাঁশি,","তোমার মুখে ফোটে যে হাসি।","দূরে থাকলেও কাছে মনে হয়,","ভালোবাসা কখনো হারায় না, রয়।"]]},{"t":"গ্রাম","a":["গ্রাম","আমার গ্রাম","gram"],"ex":["সংগ্রাম"],"p":[["আমার গ্রামে সবুজ মাঠের সারি,","ধানক্ষেতে হাওয়া দেয় পাড়ি।","পুকুর পাড়ে বটগাছের ছায়া,","গ্রামের বাতাসে মাটির মায়া।","সকালে পাখির ডাকে ঘুম ভাঙে,","কৃষক যায় মাঠে লাঙল কাঁধে।","শহর যতই ডাকুক আমায়,","গ্রামের টানেই মন ফিরে যায়।"],["ছোট্ট গ্রাম নদীর ধারে,","সন্ধ্যা নামে ধীরে ধীরে।","জোনাকি জ্বলে ঝোপের মাঝে,","গ্রামের রাত স্বপ্নে সাজে।"]]},{"t":"শীতের সকাল","a":["শীতের সকাল","শীত","shiter shokal","shit"],"ex":[],"p":[["কুয়াশা ঢাকা শীতের সকালে,","শিশির জমে ঘাসের আঁচলে।","রোদ উঠলে সোনা ঝরে গায়ে,","মনটা নাচে হালকা হাওয়ায়ে।","খেজুর রসে ভরা কলসি হাতে,","গাছি নামে ভোরের সাথে।","ভাপা পিঠার গন্ধ আসে ঘরে,","শীতের সকাল মনকে টানে ধরে।"],["শীতের সকালে কাঁপে গা,","লেপের ভেতর আরামটা।","রোদে বসে খাই মুড়ি,","শীতের দিনে মজা ভারি।"]]},{"t":"চাঁদ","a":["চাঁদ","চাঁদের","chad","chand","জোছনা"],"ex":[],"p":[["আকাশ জুড়ে চাঁদ উঠেছে হেসে,","জোছনা ঝরে নীরব দেশে।","গাছের পাতায় রুপালি আলো,","চাঁদের রাতে মন লাগে ভালো।","নদীর জলে চাঁদের ছায়া কাঁপে,","স্বপ্নেরা সব চুপিচুপি ডাকে।","চাঁদ তুমি থাকো আকাশের গায়,","তোমার আলোয় পথ চিনে যায়।"],["ছোট্ট চাঁদ আকাশের কোণে,","তাকিয়ে থাকে আপন মনে।","তারারা সব ঘিরে থাকে তাকে,","রাতের গল্প চাঁদই রাখে।"]]},{"t":"দেশ","a":["দেশ","বাংলাদেশ","desh","bangladesh"],"ex":["দেশলাই","বিদেশ","পরদেশ"],"p":[["আমার দেশের মাটি সোনার চেয়ে দামি,","সবুজ মাঠে লাল সূর্যের নামি।","পতাকা ওড়ে আকাশের গায়,","শহীদের রক্তে রঙিন সে হায়।","নদী-নালা, হাওর-বাঁওড় ভরা,","বাংলাদেশ আমার প্রাণের ধরা।","দেশের জন্য কাজ করি প্রাণে,","ভালোবাসা রাখি গানে গানে।"],["বাংলাদেশ আমার জন্মভূমি,","তোমার মাটিতে মাথা নমি।","ভাষার জন্য দিয়েছে প্রাণ,","রাখব ধরে দেশের মান।"]]},{"t":"মন","a":["মন","মনের","mon"],"ex":[],"p":[["মনটা আমার পাখির মতো ওড়ে,","কখনো হাসে, কখনো কাঁদে ঘোরে।","মনের ভেতর হাজার কথা জমে,","বলতে গেলেই শব্দ যায় থমে।","মন ভালো থাকলে দিনটা রঙিন,","মন খারাপ হলে সবই মলিন।","মনকে রাখি যত্নে ধরে,","শান্তি আসে নিজের ঘরে।"],["মনের কথা মনই জানে,","কেউ বোঝে না তার মানে।","হাসির আড়ালে লুকায় ব্যথা,","মন বোঝে শুধু মনের কথা।"]]},{"t":"দুঃখ","a":["দুঃখ","কষ্ট","dukkho","kosto"],"ex":[],"p":[["দুঃখ এলে চোখে আসে জল,","মনটা তখন হয় যে বিকল।","তবু জানি রাত পেরোলেই ভোর,","দুঃখের পরেই সুখেরই দোর।","কষ্ট সয়ে মানুষ হয় বড়,","ভাঙা মনেই শক্তি জড়ো।","আজকের ব্যথা কাল হবে গল্প,","হাসব আবার, সময়টা অল্প।"],["দুঃখ আমার সঙ্গী হলো,","চোখের জলে বুক ভাসল।","তবু আশা ছাড়ি না আমি,","আলো আসবে, জানি আমি।"]]},{"t":"বাবা","a":["বাবা","বাবার","baba"],"ex":[],"p":[["বাবা মানে ছায়া মাথার ওপরে,","কষ্ট লুকায় নিজেরই ভেতরে।","রোদে পুড়ে আনে সংসারের ভাত,","নিজে কম খেয়ে দেয় সবার পাত।","বাবার হাত ধরে শিখেছি চলা,","তার কাছেই প্রথম কথা বলা।","বাবা তুমি থাকো সুস্থ ভালো,","তোমার দোয়ায় জীবন আলো।"],["বাবার মুখে কম কথা, বেশি কাজ,","তার ঘামেই গড়ে ওঠে আজ।","বুঝি এখন বড় হয়ে আমি,","বাবার ভালোবাসা কত দামি।"]]},{"t":"স্বাধীনতা","a":["স্বাধীনতা","বিজয়","shadhinota","bijoy"],"ex":[],"p":[["স্বাধীনতা এসেছে রক্তের দামে,","শহীদের নাম লেখা প্রতি গ্রামে।","লাল-সবুজ পতাকা ওড়ে হাওয়ায়,","বিজয়ের গান বাজে বাংলায়।","মুক্তির জন্য যারা দিল প্রাণ,","তাদের তরে জানাই সম্মান।","স্বাধীন দেশে মাথা উঁচু রাখি,","সত্যের পথে চলি, না করি ফাঁকি।"],["বিজয়ের দিনে হাসে দেশ,","আনন্দের নেই কোনো শেষ।","শহীদ স্মরণে নীরব হই,","তাদের ঋণ ভুলি না কই।"]]},{"t":"নতুন বছর","a":["নতুন বছর","নববর্ষের","পহেলা বৈশাখের","নববর্ষ","পহেলা বৈশাখ","notun bochor","noboborsho"],"ex":[],"p":[["নতুন বছর এলো দুয়ারে,","পুরনো দুঃখ যাক যে সরে।","নতুন আশা বুকে নিয়ে চলি,","ভালো কাজের কথা বলি।","বৈশাখের হাওয়ায় মন দোলে,","রঙিন স্বপ্ন চোখে খেলে।","সবার জীবন হোক যে সুন্দর,","নতুন বছর আনুক আলোর ভোর।"],["পহেলা বৈশাখ সকাল বেলা,","মেলায় জমে মানুষের মেলা।","পান্তা-ইলিশ, রঙিন শাড়ি,","নতুন বছরে খুশির বাড়ি।"]]},{"t":"প্রকৃতি","a":["প্রকৃতি","গাছ","prokriti"],"ex":[],"p":[["সবুজ গাছে পাখির বাসা,","ফুলের গন্ধে মনটা ভাসা।","প্রকৃতি দেয় ছায়া আর ফল,","তার বুকেই জীবনের জল।","গাছ কাটলে হারায় প্রাণ,","রাখতে হবে তার সম্মান।","একটি গাছ লাগাই আজই,","সবুজ হোক পৃথিবী সাজি।"],["ফুল ফুটেছে বাগান জুড়ে,","প্রজাপতি ওড়ে ঘুরে ঘুরে।","প্রকৃতির রূপ দেখে মন ভরে,","শান্তি নামে হৃদয় জুড়ে।"]]},{"t":"স্কুল","a":["স্কুল","বিদ্যালয়","school"],"ex":[],"p":[["স্কুলের ঘণ্টা বাজে টং টং,","বইয়ের ব্যাগে স্বপ্নের রং।","শিক্ষক শেখান অ আ ক খ,","জ্ঞানের আলোয় মন হয় সখ।","বন্ধুদের সাথে খেলা মাঠে,","টিফিন ভাগ করি একসাথে।","স্কুল জীবন সোনার দিন,","মনে থাকে চিরদিন।"],["সকালে উঠে স্কুলে যাই,","নতুন পাঠে মন বসাই।","পড়াশোনা করলে পরে,","সফল হব জীবন ভরে।"]]}],"chhora":[["টুনটুনি পাখি ডালে বসে,","গান গায় সে হেসে হেসে।","সকাল হলে রোদ ওঠে,","মনটা তখন নেচে ওঠে।"],["আয় আয় চাঁদ মামা,","টিপ দিয়ে যা।","চাঁদের কপালে চাঁদ,","টিপ দিয়ে যা।"],["হাট্টিমা টিম টিম,","তারা মাঠে পাড়ে ডিম।","তাদের খাড়া দুটো শিং,","হাট্টিমা টিম টিম।"],["বৃষ্টি পড়ে টাপুর টুপুর,","নদে এলো বান।","শিব ঠাকুরের বিয়ে হলো,","তিন কন্যা দান।"],["খোকন খোকন ডাক পাড়ি,","খোকন গেল কার বাড়ি।","আয়রে খোকন ফিরে আয়,","দুধ মাখা ভাত কাকে খায়।"]],"footer":"আরেকটা চাইলে বলো “আরেকটা কবিতা লেখো” — বিষয় বা লেখকের নামও বলতে পারো।","miss":"এই বিষয়ে আমার ট্রেনিংয়ে কবিতা নেই, বানিয়ে বলব না। /online লিখে অনলাইন মোডে জিজ্ঞাসা করলে ভালো কবিতা পেতে পারো। অথবা /help লিখে দেখো আমি কী কী পারি।"};
+const _packPoemState={topic:"",count:8,idx:{},chhora:0,plain:0};
+function _packAliasHit(raw,n,alias){
+ if(/^[a-z ]+$/.test(alias))return new RegExp("(^|[^a-z])"+alias.replace(/ /g,"\\s+")+"(?=$|[^a-z])").test(n);
+ const esc=alias.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ // Bengali word-boundary: alias must not be glued inside a false-friend
+ // word (দেশ inside দেশলাই/বিদেশ, গ্রাম inside সংগ্রাম, মা inside আমার);
+ // a possessive/locative suffix (এর/র/কে/তে/য়/ও) may follow.
+ return new RegExp("(^|[\\s,;:!?।\"“”'()\\-])"+esc+"(এর|র|কে|তে|য়|ও)?(?=$|[\\s,;:!?।\"”'()\\-])").test(raw);}
+function _packTopic(raw,n){
+ let best=null,bestLen=0;
+ for(const tp of POEM_PACK_V4.topics)for(const a of tp.a){
+  if(a.length>bestLen&&_packAliasHit(raw,n,a)){best=tp;bestLen=a.length}}
+ return best;}
+function _packLineCount(raw,n){
+ const digits=String(raw).replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c));
+ const m=digits.match(/(\d+)\s*(?:লাইন|line)/i);if(m)return parseInt(m[1],10);
+ const words={"দুই":2,"তিন":3,"চার":4,"পাঁচ":5,"ছয়":6,"সাত":7,"আট":8,"দশ":10};
+ for(const w in words)if(new RegExp(w+"\\s*লাইন").test(raw))return words[w];
+ return 0;}
+function _packPoem(tp,count,explicitCount){
+ // Rotate through the topic's poems, never the same poem twice in a
+ // row. Exact line count when asked; on "আরেকটা" keep the count if a
+ // different poem of that count exists, else give the topic's other
+ // poem (e.g. নদী has one 8-line + one 4-line).
+ const last=_packPoemState.lastIdx&&_packPoemState.lastIdx[tp.t];
+ let cand=tp.p.map((p,i)=>i).filter(i=>tp.p[i].length===count);
+ if(!explicitCount&&cand.filter(i=>i!==last).length===0)cand=tp.p.map((p,i)=>i);
+ if(!cand.length)cand=tp.p.map((p,i)=>i).filter(i=>tp.p[i].length>count);
+ if(!cand.length)return POEM_PACK_V4.miss;
+ let pick=cand.find(i=>i!==last);
+ if(pick===undefined)pick=cand[0];
+ (_packPoemState.lastIdx=_packPoemState.lastIdx||{})[tp.t]=pick;
+ _packPoemState.topic=tp.t;_packPoemState.count=tp.p[pick].length;
+ lastIntent="poem";lastTopic=tp.t;
+ const lines=tp.p[pick].slice(0,explicitCount?count:tp.p[pick].length);
+ return "✍️ "+tp.t+" নিয়ে কবিতা —\n\n"+lines.join("\n")+"\n\n"+POEM_PACK_V4.footer;}
+function poemPackQA(raw,n,lang,reg){
+ // ছড়া: from the chhora list, no header/footer (pack rule).
+ if(/(ছড়া|chhora|chora)/.test(n)&&/(লেখো|লিখো|বানাও|দাও|শোনাও|বলো|lekho|likho|banao|dao|shonao|bolo)/.test(n)){
+  const c=POEM_PACK_V4.chhora[_packPoemState.chhora++%POEM_PACK_V4.chhora.length];
+  lastIntent="poem";return c.join("\n");}
+ const wantsPoem=/^\/kobita(?=$|[\s:\-])/i.test(raw)||
+  /(কবিতা|kobita|poem).{0,40}(বানাও|বানান|লেখো|লিখো|লিখে|লেখ|দাও|শোনাও|বলো|banao|lekho|likho|write|dao|shonao)/.test(n)||
+  /(বানাও|লেখো|লিখো|লেখ|শোনাও|বলো).{0,20}কবিতা/.test(n)||
+  /(মতো|ধরনে|স্টাইলে|style).{0,20}কবিতা/.test(n)||
+  /^একটা কবিতা/.test(n)||/(কবিতা|kobita)\s*$/.test(n.trim());
+ if(!wantsPoem)return null;
+ if(!/^\/kobita/i.test(raw)&&/(মানে|অর্থ|কীভাবে|কিভাবে|কেমন করে)/.test(n))return null;
+ // Named writer -> bachcha writer-style model (existing behaviour).
+ const aliases=Object.keys(POEM_ALIASES).sort((a,b)=>b.length-a.length);
+ for(const a of aliases){if(a!=="অপেক্ষা"&&raw.includes(a))return null}
+ const count=_packLineCount(raw,n)||8;
+ const tp=_packTopic(raw,n);
+ const again=/(আরেকটা|আর একটা|arekta|another)/.test(n);
+ if(tp)return _packPoem(tp,count,!!_packLineCount(raw,n));
+ if(again&&_packPoemState.topic){
+  const last=POEM_PACK_V4.topics.find(x=>x.t===_packPoemState.topic);
+  if(last)return _packPoem(last,_packLineCount(raw,n)||_packPoemState.count||8,!!_packLineCount(raw,n));}
+ // Explicit unknown topic -> honest miss (pack rule), never a poem
+ // on some other topic dressed as the asked one.
+ const xm=raw.match(/^(.+?)\s+(?:নিয়ে|বিষয়ে|উপরে)\s+.*কবিতা/)||
+          n.match(/^([a-z ]+?)\s+niye\s+.*kobita/);
+ if(xm&&!/আরেকটা|arekta/.test(n)){
+  const phrase=xm[1].replace(/^(একটা|একটি|আমার|তোমার)\s+/,"").trim();
+  if(phrase&&phrase.split(/\s+/).length<=4)return POEM_PACK_V4.miss;}
+ const em=raw.match(/^([\u0980-\u09FF]+(?:\s+[\u0980-\u09FF]+)?)(?:এর|র)\s+কবিতা\s+(?:লেখো|লিখো|বানাও|দাও|শোনাও)/);
+ if(em&&em[1].trim().split(/\s+/).length<=2)return POEM_PACK_V4.miss;
+ // Plain poem request: complete pack poem, rotating topics.
+ const plain=POEM_PACK_V4.topics[_packPoemState.plain++%POEM_PACK_V4.topics.length];
+ return _packPoem(plain,count,!!_packLineCount(raw,n));}
 function poemModelQA(t,n,lang,reg){
 const raw=String(t||"").trim();
+const _pack=poemPackQA(raw,n,lang,reg);if(_pack)return _pack;
 const isCmd=/^\/kobita(?=$|[\s:\-])/i.test(raw);
 const wantsPoem=isCmd||
 /(কবিতা|kobita|poem).{0,40}(বানাও|বানান|লেখো|লিখো|লিখে|লেখ|দাও|শোনাও|banao|likho|write)/.test(n)||
@@ -3265,8 +3347,9 @@ if(!chain.starts.length)return theme?missReply(lang||"bn",reg||"apni"):"";
 if(theme&&writer&&!Object.keys(chain.starts).some(l=>themeKeys.some(k=>l.includes(k)))&&
 !JSON.stringify(chain.next).includes(themeKeys[0]||"\u0000"))return missReply(lang||"bn",reg||"apni");
 const used=new Set(),out=[];
-for(let i=0;i<8;i++){const l=_poemLine(chain,i<4?theme:"",used);if(l)out.push(l);}
-if(out.length<4)return "";
+const wantLines=_packLineCount(raw,n)||8;
+for(let i=0;i<wantLines;i++){const l=_poemLine(chain,i<4?theme:"",used);if(l)out.push(l);}
+if(out.length<Math.min(4,wantLines))return "";
 return "✍️ "+label+(theme&&writer?" ("+theme+" নিয়ে)":"")+
 " — ধরন অনুকরণ করে বানানো, আসল লেখকের লেখা নয়:"+note+"\n\n"+
 out.join("\n")+
@@ -3483,7 +3566,7 @@ out=_directQ?missReply(_effLang,learn.registerLock||detectRegister(n)||learn.reg
 // Anti-repetition: a conversational reply never repeats the previous
 // line verbatim; factual answers may legitimately stay the same.
 if(out&&lastReply&&out===lastReply&&out!==IDENTITY&&out!==CREATOR&&out!==MODEL_LINE&&
-!/জানি না|ট্রেনিংয়ে নেই|training mode|don't know that/.test(out)&&
+!/জানি না|ট্রেনিংয়ে নেই|ট্রেনিংয়ে কবিতা নেই|training mode|don't know that/.test(out)&&
 !/[?？]/.test(String(raw||""))&&!/(কী|কেন|কখন|কোথায়|কত|কয়টি|কে|কার|কোন|কীভাবে|আবহাওয়া|বৃষ্টি|\b(ki|keno|kokhon|kothay|koto|ke|kar|kon|kivabe|what|why|when|where|how|who|abohawa|brishti|weather)\b)/.test(n)){
 out=_effLang==="en"
 ?pickVaried("antiEn",["And tell me more — I'm listening.","Go on, what else is on your mind?","Hmm, and how are you feeling about it?"])

@@ -601,8 +601,8 @@ export function buildSystemPrompt({ memory, summary, adult, register, messages }
 
 // Owner's secret provider-pin (research): two-letter code -> provider.
 // When pinned, ONLY that provider is tried — no silent fallback.
-export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", ki: "kilo" };
-export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", kilo: "Ki" };
+export const PIN_CODES = { ge: "gemini", gm: "gemma", gr: "groq", sa: "sambanova", mi: "mistral", co: "cohere", cf: "cloudflare", or: "openrouter", ba: "huggingface", za: "zai", io: "ionet", oc: "opencode", ki: "kilo" };
+export const CODE_BY_PROVIDER = { gemini: "Ge", gemma: "Gm", groq: "Gr", sambanova: "Sa", mistral: "Mi", cohere: "Co", cloudflare: "Cf", openrouter: "Or", huggingface: "Ba", zai: "Za", ionet: "Io", opencode: "Oc", kilo: "Ki" };
 // A provider counts as configured with a URL and either a key or an
 // explicitly keyless free lane (Kilo). Every configured check goes
 // through this so a keyless provider is never skipped as "no-key".
@@ -717,6 +717,17 @@ export function providerChain(env = process.env) {
       url: "https://api.intelligence.io.solutions/api/v1/chat/completions",
       key: env.IO_API_KEY,
       model: env.IO_MODEL || "nvidia/nemotron-3.5-lightning",
+    },
+    {
+      // OpenCode Zen (code "Oc") — owner asked 2026-12-31 for a way
+      // to use its app-only free models; official Zen API key route
+      // (free models $0, rotating list). OPENCODE_MODEL overrides if
+      // the free model rotates out.
+      name: "opencode",
+      label: "OpenCode",
+      url: "https://opencode.ai/zen/v1/chat/completions",
+      key: env.OPENCODE_API_KEY,
+      model: env.OPENCODE_MODEL || "deepseek-v4.1-flash-free",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own
@@ -1196,7 +1207,7 @@ function continuationTemperature(temperature) {
 // every transform. Returns {text, changes:[category,...]} —
 // categories only, never reply content, so it is safe to log.
 const PROVIDER_NAME =
-  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
+  "(?:Gemini|Gemma|Groq|SambaNova|Mistral|Cohere|Cloudflare|OpenRouter|Hugging ?Face|Z\.AI|io\.net|OpenCode|Zen|MiMo|Nemotron|DeepSeek|GLM(?:-\d(?:\.\d)?)?|Kilo(?: Code)?|Solar Mini|ChatGPT|GPT-\\d(?:\\.\\d)?|Claude|Llama|DeepSeek|Qwen|Meta AI|Google AI|Bard)";
 const COMPANY_NAME = "(?:Google|Meta|OpenAI|Anthropic)";
 const INTERNAL_MODEL_ID =
   /\b(?:openai\/gpt-oss-[\w.-]+|gpt-oss-[\w.-]+|gemini-[\w.-]+|gemma-[\w.-]+|llama-?\d[\w.-]*|mistral-[\w.-]+|command-[a-z][\w.-]*|@cf\/[\w./-]+)/gi;

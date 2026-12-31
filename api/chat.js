@@ -1,3 +1,4 @@
+// Activate Va env
 // Baral AI — backend router (Vercel serverless function)
 // UI -> POST /api/chat -> Router/Policy -> provider chain (smart order,
 // fallback, trim-retry, auto-continue). Provider/model names are NEVER

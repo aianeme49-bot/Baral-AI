@@ -694,7 +694,7 @@ export function providerChain(env = process.env) {
       label: "OpenRouter",
       url: "https://openrouter.ai/api/v1/chat/completions",
       key: env.OPENROUTER_API_KEY,
-      model: env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free",
+      model: env.OPENROUTER_MODEL || "nvidia/nemotron-3.5-lightning:free",
     },
     {
       // Z.AI GLM free flash (code "Za") — owner order 2026-12-31,
@@ -716,7 +716,7 @@ export function providerChain(env = process.env) {
       label: "io.net",
       url: "https://api.intelligence.io.solutions/api/v1/chat/completions",
       key: env.IO_API_KEY,
-      model: env.IO_MODEL || "google/gemma-4-31b-it",
+      model: env.IO_MODEL || "nvidia/nemotron-3.5-lightning",
     },
   ];
   // Optional owner model on Hugging Face (code "Ba" — Baral's own
